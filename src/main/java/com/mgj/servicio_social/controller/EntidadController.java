@@ -2,6 +2,9 @@ package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.service.EntidadService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,37 +16,46 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/entidades")
 @RequiredArgsConstructor
+@Tag(name = "Entidades Generales", description = "Gestión de las instituciones educativas y de servicio social (receptores/emisores)")
 public class EntidadController {
 
     private final EntidadService service;
 
+    @Operation(summary = "Consultar directorio de entidades", description = "Devuelve una lista comprensiva de todas las instituciones y organizaciones inscritas.")
     @GetMapping
     public ResponseEntity<List<Entidad>> findAll() {
         return ResponseEntity.ok(service.findAll());
     }
 
+    @Operation(summary = "Ver detalles de entidad", description = "Recupera la información completa (NIT, perfil, contactos) de una entidad.")
     @GetMapping("/{id}")
-    public ResponseEntity<Entidad> findById(@PathVariable UUID id) {
+    public ResponseEntity<Entidad> findById(@Parameter(description = "UUID base de la entidad") @PathVariable UUID id) {
         return ResponseEntity.ok(service.findById(id));
     }
 
+    @Operation(summary = "Entidades por municipio", description = "Filtra el listado de organizaciones según su ubicación en un municipio.")
     @GetMapping("/municipio/{municipioId}")
-    public ResponseEntity<List<Entidad>> findByMunicipio(@PathVariable UUID municipioId) {
+    public ResponseEntity<List<Entidad>> findByMunicipio(@Parameter(description = "UUID del municipio") @PathVariable UUID municipioId) {
         return ResponseEntity.ok(service.findByMunicipioId(municipioId));
     }
 
+    @Operation(summary = "Registrar o enlazar entidad", description = "Crea un registro formal para una nueva universidad o centro asociado.")
     @PostMapping
     public ResponseEntity<Entidad> create(@RequestBody Entidad entity) {
         return new ResponseEntity<>(service.save(entity), HttpStatus.CREATED);
     }
 
+    @Operation(summary = "Modificar información institucional", description = "Actualiza los datos administrativos (NIT, teléfono, perfiles) de la entidad seleccionada.")
     @PutMapping("/{id}")
-    public ResponseEntity<Entidad> update(@PathVariable UUID id, @RequestBody Entidad entity) {
+    public ResponseEntity<Entidad> update(
+            @Parameter(description = "El UUID identificador de la entidad a modificar") @PathVariable UUID id, 
+            @RequestBody Entidad entity) {
         return ResponseEntity.ok(service.update(id, entity));
     }
 
+    @Operation(summary = "Deshabilitar o borrar entidad", description = "Elimina o inactiva institucionalmente el registro de una entidad del padrón general.")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@Parameter(description = "UUID de la entidad a eliminar") @PathVariable UUID id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
     }

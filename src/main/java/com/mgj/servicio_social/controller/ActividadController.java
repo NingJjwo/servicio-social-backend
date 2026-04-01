@@ -2,6 +2,9 @@ package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.model.Actividad;
 import com.mgj.servicio_social.service.ActividadService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,37 +16,46 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/actividades")
 @RequiredArgsConstructor
+@Tag(name = "Actividades", description = "Gestión de las actividades específicas creadas bajo una Oferta de Servicio Social")
 public class ActividadController {
 
     private final ActividadService service;
 
+    @Operation(summary = "Consultar todas las actividades", description = "Devuelve el catálogo completo de actividades sin filtros.")
     @GetMapping
     public ResponseEntity<List<Actividad>> findAll() {
         return ResponseEntity.ok(service.findAll());
     }
 
+    @Operation(summary = "Buscar actividad por ID", description = "Obtiene los detalles específicos de una actividad mediante su identificador único (UUID).")
     @GetMapping("/{id}")
-    public ResponseEntity<Actividad> findById(@PathVariable UUID id) {
+    public ResponseEntity<Actividad> findById(@Parameter(description = "Identificador de la actividad") @PathVariable UUID id) {
         return ResponseEntity.ok(service.findById(id));
     }
 
+    @Operation(summary = "Listar actividades por oferta", description = "Recupera todas las actividades asociadas a una Oferta de Servicio Social en particular.")
     @GetMapping("/oferta/{ofertaId}")
-    public ResponseEntity<List<Actividad>> findByOfertaEntidad(@PathVariable UUID ofertaId) {
+    public ResponseEntity<List<Actividad>> findByOfertaEntidad(@Parameter(description = "Identificador de la oferta") @PathVariable UUID ofertaId) {
         return ResponseEntity.ok(service.findByOfertaEntidadId(ofertaId));
     }
 
+    @Operation(summary = "Registrar nueva actividad", description = "Crea una nueva actividad asignada a una oferta existente.")
     @PostMapping
     public ResponseEntity<Actividad> create(@RequestBody Actividad entity) {
         return new ResponseEntity<>(service.save(entity), HttpStatus.CREATED);
     }
 
+    @Operation(summary = "Actualizar actividad", description = "Modifica los detalles (título, fechas, descripción) de una actividad existente.")
     @PutMapping("/{id}")
-    public ResponseEntity<Actividad> update(@PathVariable UUID id, @RequestBody Actividad entity) {
+    public ResponseEntity<Actividad> update(
+            @Parameter(description = "Identificador de la actividad a modificar") @PathVariable UUID id, 
+            @RequestBody Actividad entity) {
         return ResponseEntity.ok(service.update(id, entity));
     }
 
+    @Operation(summary = "Eliminar actividad", description = "Elimina permanentemente una actividad del registro.")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@Parameter(description = "Identificador de la actividad a eliminar") @PathVariable UUID id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
     }

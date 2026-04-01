@@ -2,6 +2,9 @@ package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.service.OfertaEntidadService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,39 +14,48 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/ofertas")
+@RequestMapping("/api/ofertas-entidad")
 @RequiredArgsConstructor
+@Tag(name = "Ofertas de Servicio", description = "Gestión de las plazas y cupos ofertados por las entidades para los estudiantes")
 public class OfertaEntidadController {
 
     private final OfertaEntidadService service;
 
+    @Operation(summary = "Ver todas las ofertas vigentes e históricas", description = "Captura el directorio absoluto de todos los cupos y descripciones de las ofertas listadas globalmente.")
     @GetMapping
     public ResponseEntity<List<OfertaEntidad>> findAll() {
         return ResponseEntity.ok(service.findAll());
     }
 
+    @Operation(summary = "Analizar detalles de oferta", description = "Visualiza cupos, fechas permitidas y perfil buscado en una oferta concreta.")
     @GetMapping("/{id}")
-    public ResponseEntity<OfertaEntidad> findById(@PathVariable UUID id) {
+    public ResponseEntity<OfertaEntidad> findById(@Parameter(description = "Identificador propio de la oferta") @PathVariable UUID id) {
         return ResponseEntity.ok(service.findById(id));
     }
 
+    @Operation(summary = "Agrupar ofertas por entidad", description = "Facilita ver todas las plazas laborales e investigativas que tiene abiertas una entidad de servicio social específica.")
     @GetMapping("/entidad-ss/{entidadId}")
-    public ResponseEntity<List<OfertaEntidad>> findByEntidadSs(@PathVariable UUID entidadId) {
+    public ResponseEntity<List<OfertaEntidad>> findByEntidadSs(@Parameter(description = "UUID referencial del centro o empresa") @PathVariable UUID entidadId) {
         return ResponseEntity.ok(service.findByEntidadSsId(entidadId));
     }
 
+    @Operation(summary = "Pregonar nueva oferta", description = "Abre un nuevo conjunto de cupos detallando un flujo formativo con fechas definidas mediante la entidad emisora.")
     @PostMapping
     public ResponseEntity<OfertaEntidad> create(@RequestBody OfertaEntidad entity) {
         return new ResponseEntity<>(service.save(entity), HttpStatus.CREATED);
     }
 
+    @Operation(summary = "Reestructurar oferta", description = "Edita los cupos remanentes, la narrativa de la oferta o los periodos de habilitación previamente pactados.")
     @PutMapping("/{id}")
-    public ResponseEntity<OfertaEntidad> update(@PathVariable UUID id, @RequestBody OfertaEntidad entity) {
+    public ResponseEntity<OfertaEntidad> update(
+            @Parameter(description = "ID UUID referencial a reestructurar") @PathVariable UUID id, 
+            @RequestBody OfertaEntidad entity) {
         return ResponseEntity.ok(service.update(id, entity));
     }
 
+    @Operation(summary = "Retirar oferta del portafolio", description = "Si ya no se requieren practicantes o fue un error, borra drásticamente la oferta disponible de la base activa.")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@Parameter(description = "UUID exacto de la directiva/oferta descartada") @PathVariable UUID id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
     }
