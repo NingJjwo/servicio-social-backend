@@ -1,0 +1,42 @@
+package com.mgj.servicio_social.model;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Entity
+@Table(name = "ss_actividad", schema = "ss")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Actividad {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", updatable = false, nullable = false)
+    private UUID id;
+
+    @Column(name = "titulo", nullable = false)
+    private String titulo;
+
+    @Column(name = "descripcion", columnDefinition = "TEXT", nullable = false)
+    private String descripcion;
+
+    @Column(name = "tipo", nullable = false)
+    private String tipo;
+
+    @Column(name = "hora_inicio", nullable = false)
+    private LocalDateTime horaInicio;
+
+    @Column(name = "hora_fin", nullable = false)
+    private LocalDateTime horaFin;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_oferta_ent_ss", nullable = false)
+    @ToString.Exclude
+    private OfertaEntidad ofertaEntidad;
+}
