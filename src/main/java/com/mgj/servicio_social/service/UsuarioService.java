@@ -37,6 +37,11 @@ public class UsuarioService {
     public List<Usuario> findByRol(BigDecimal rol) {
         return repository.findByRol(rol);
     }
+
+    @Transactional(readOnly = true)
+    public List<Usuario> findByActivo(Boolean activo) {
+        return repository.findByActivo(activo);
+    }
     
     @Transactional(readOnly = true)
     public List<Usuario> findByEntidadEducativaId(UUID entidadId) {
