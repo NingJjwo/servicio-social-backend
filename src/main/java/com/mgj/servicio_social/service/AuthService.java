@@ -41,7 +41,6 @@ public class AuthService {
             throw new IllegalArgumentException("Ya existe un usuario registrado con el correo: " + request.getCorreo());
         }
 
-
         String keycloakId = createUserInKeycloak(request);
         log.info("Usuario creado en Keycloak con ID: {}", keycloakId);
 

@@ -19,16 +19,12 @@ public class WebConfig {
     public CorsFilter corsFilter() {
         CorsConfiguration config = new CorsConfiguration();
 
-        // Orígenes permitidos (Angular local + prod)
         config.setAllowedOrigins(allowedOrigins);
 
-        // Métodos HTTP permitidos
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
 
-        // Headers permitidos (incluyendo Authorization para los JWT)
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
 
-        // Necesario para que el navegador envíe las cookies de sesión si aplica
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

@@ -25,11 +25,7 @@ public class KeycloakAdminConfig {
     @Value("${keycloak.admin.password}")
     private String adminPassword;
 
-    /**
-     * Bean del cliente administrativo de Keycloak.
-     * Se conecta al reino 'master' con las credenciales del admin
-     * para poder crear/modificar usuarios programáticamente.
-     */
+    
     @Bean
     public Keycloak keycloakAdminClient() {
         return KeycloakBuilder.builder()
