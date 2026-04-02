@@ -38,3 +38,7 @@ out/
 
 #ENVIRONMENT VARIABLES
 .env
+
+### Database Dumps ###
+# Binary dumps are regenerated from source - never commit sensitive data
+db/init/*.sql
