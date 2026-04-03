@@ -29,44 +29,36 @@ public class UsuarioController {
 
     @Operation(summary = "Examinar un usuario en particular", description = "Recoge los datos del perfil privado de un usuario partiendo estrictamente de su UUID referencial.")
     @GetMapping("/{id}")
-    public ResponseEntity<Usuario> findById(@Parameter(description = "Identificador central de base de datos") @PathVariable UUID id) {
+    public ResponseEntity<Usuario> findById(
+            @Parameter(description = "Identificador central de base de datos") @PathVariable UUID id) {
         return ResponseEntity.ok(service.findById(id));
-    }
-
-    @Operation(summary = "Validar correo de usuario", description = "Sondea la existencia y carga los datos de perfil usando únicamente un formato de correo o e-mail válido.")
-    @GetMapping("/correo/{correo}")
-    public ResponseEntity<Usuario> findByCorreo(@Parameter(description = "Cadena de texto con el formato de correo") @PathVariable String correo) {
-        return ResponseEntity.ok(service.findByCorreo(correo));
     }
 
     @Operation(summary = "Filtrar integrantes de universidad", description = "Produce el catálogo de estudiantes y decanos que pertenecen nativamente a la misma universidad.")
     @GetMapping("/entidad-educativa/{entidadId}")
-    public ResponseEntity<List<Usuario>> findByEntidadEducativa(@Parameter(description = "ID raíz de la facultad/universidad") @PathVariable UUID entidadId) {
+    public ResponseEntity<List<Usuario>> findByEntidadEducativa(
+            @Parameter(description = "ID raíz de la facultad/universidad") @PathVariable UUID entidadId) {
         return ResponseEntity.ok(service.findByEntidadEducativaId(entidadId));
     }
 
     @Operation(summary = "Usuarios inactivos o activos", description = "Separa funcionalmente la cantidad de perfiles dados de baja temporal frente a los habilitados.")
     @GetMapping("/estado/{activo}")
-    public ResponseEntity<List<Usuario>> findByActivo(@Parameter(description = "Booleano que señala si están habilitados (true) o suspendidos (false)") @PathVariable Boolean activo) {
+    public ResponseEntity<List<Usuario>> findByActivo(
+            @Parameter(description = "Booleano que señala si están habilitados (true) o suspendidos (false)") @PathVariable Boolean activo) {
         return ResponseEntity.ok(service.findByActivo(activo));
     }
 
     @Operation(summary = "Participantes por entidad receptora", description = "Extrae todos los usuarios asignados operativamente a una entidad de servicio social.")
     @GetMapping("/entidad-ss/{entidadId}")
-    public ResponseEntity<List<Usuario>> findByEntidadSs(@Parameter(description = "UUID base de la entidad receptora") @PathVariable UUID entidadId) {
+    public ResponseEntity<List<Usuario>> findByEntidadSs(
+            @Parameter(description = "UUID base de la entidad receptora") @PathVariable UUID entidadId) {
         return ResponseEntity.ok(service.findByEntidadSsId(entidadId));
-    }
-
-    @Operation(summary = "Crear nuevo usuario", description = "Suma oficialmente un nuevo participante (ya sea un alumno, docente vinculador o empleador) al servicio unificado.")
-    @PostMapping
-    public ResponseEntity<Usuario> create(@RequestBody Usuario entity) {
-        return new ResponseEntity<>(service.save(entity), HttpStatus.CREATED);
     }
 
     @Operation(summary = "Sincronizar correcciones de perfil", description = "Actúa cambiando de golpe números de teléfono, correos de contacto o las respectivas contraseñas vinculadas.")
     @PutMapping("/{id}")
     public ResponseEntity<Usuario> update(
-            @Parameter(description = "UUID personal referenciado a cambiar") @PathVariable UUID id, 
+            @Parameter(description = "UUID personal referenciado a cambiar") @PathVariable UUID id,
             @RequestBody Usuario entity) {
         return ResponseEntity.ok(service.update(id, entity));
     }

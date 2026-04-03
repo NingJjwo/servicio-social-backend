@@ -14,8 +14,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
 
     Optional<Usuario> findByCorreo(String correo);
 
-    List<Usuario> findByRol(BigDecimal rol);
-
     List<Usuario> findByActivo(Boolean activo);
 
     List<Usuario> findByEntidadEducativa_Id(UUID entidadId);

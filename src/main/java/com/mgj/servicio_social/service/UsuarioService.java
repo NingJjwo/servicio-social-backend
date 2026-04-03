@@ -28,21 +28,10 @@ public class UsuarioService {
     }
 
     @Transactional(readOnly = true)
-    public Usuario findByCorreo(String correo) {
-        return repository.findByCorreo(correo)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado con correo: " + correo));
-    }
-
-    @Transactional(readOnly = true)
-    public List<Usuario> findByRol(BigDecimal rol) {
-        return repository.findByRol(rol);
-    }
-
-    @Transactional(readOnly = true)
     public List<Usuario> findByActivo(Boolean activo) {
         return repository.findByActivo(activo);
     }
-    
+
     @Transactional(readOnly = true)
     public List<Usuario> findByEntidadEducativaId(UUID entidadId) {
         return repository.findByEntidadEducativa_Id(entidadId);
@@ -54,14 +43,6 @@ public class UsuarioService {
     }
 
     @Transactional
-    public Usuario save(Usuario entity) {
-        if (repository.existsByCorreo(entity.getCorreo())) {
-            throw new RuntimeException("El correo ya está registrado");
-        }
-        return repository.save(entity);
-    }
-
-    @Transactional
     public Usuario update(UUID id, Usuario entity) {
         Usuario existing = findById(id);
         existing.setIdentificacion(entity.getIdentificacion());
@@ -70,7 +51,6 @@ public class UsuarioService {
         existing.setApellidos(entity.getApellidos());
         existing.setTelefono(entity.getTelefono());
         existing.setDireccion(entity.getDireccion());
-        existing.setRol(entity.getRol());
         existing.setEntidadEducativa(entity.getEntidadEducativa());
         existing.setEntidadSs(entity.getEntidadSs());
         existing.setActivo(entity.getActivo());
