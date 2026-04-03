@@ -8,38 +8,34 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-public record RegisterRequestDTO(
+@Data
+public class RegisterRequestDTO {
+
     @NotBlank(message = "El número de identificación es obligatorio")
-    String identificacion,
+    private String identificacion;
 
     @NotNull(message = "El tipo de identificación es obligatorio")
-    UUID idTipoIdentificacion,
+    private UUID idTipoIdentificacion;
 
     @NotBlank(message = "Los nombres son obligatorios")
-    String nombres,
+    private String nombres;
 
     @NotBlank(message = "Los apellidos son obligatorios")
-    String apellidos,
+    private String apellidos;
 
     @NotBlank(message = "El teléfono es obligatorio")
-    String telefono,
+    private String telefono;
 
     @NotBlank(message = "La dirección es obligatoria")
-    String direccion,
+    private String direccion;
 
     @Email(message = "El correo no tiene un formato válido")
     @NotBlank(message = "El correo es obligatorio")
-    String correo,
+    private String correo;
 
     @NotBlank(message = "La contraseña es obligatoria")
-    String clave,
+    private String clave;
 
-    @NotNull(message = "El rol es obligatorio")
-    BigDecimal rol,
-
-    @NotNull(message = "La entidad educativa es obligatoria")
-    UUID idEntidadEducativa,
-
-    @NotNull(message = "La entidad de servicio social es obligatoria")
-    UUID idEntidadSs
-) {}
+    private UUID idEntidadEducativa;
+    private UUID idEntidadSs;
+}

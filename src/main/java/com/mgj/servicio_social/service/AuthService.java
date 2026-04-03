@@ -33,67 +33,59 @@ public class AuthService {
     @Value("${keycloak.realm}")
     private String realm;
 
-    
     @Transactional
     public void register(RegisterRequestDTO request) {
 
-        if (usuarioRepository.existsByCorreo(request.correo())) {
-            throw new IllegalArgumentException("Ya existe un usuario registrado con el correo: " + request.correo());
+        if (usuarioRepository.existsByCorreo(request.getCorreo())) {
+            throw new IllegalArgumentException("Ya existe un usuario registrado con el correo: " + request.getCorreo());
         }
 
-        String keycloakId = createUserInKeycloak(request);
-        log.info("Usuario creado en Keycloak con ID: {}", keycloakId);
-
         TipoIdentificacion tipoIdentificacion = tipoIdentificacionRepository
-                .findById(request.idTipoIdentificacion())
+                .findById(request.getIdTipoIdentificacion())
                 .orElseThrow(() -> new IllegalArgumentException("Tipo de identificación no encontrado"));
 
         Entidad entidadEducativa = entidadRepository
-                .findById(request.idEntidadEducativa())
+                .findById(request.getIdEntidadEducativa())
                 .orElseThrow(() -> new IllegalArgumentException("Entidad educativa no encontrada"));
 
         Entidad entidadSs = entidadRepository
-                .findById(request.idEntidadSs())
+                .findById(request.getIdEntidadSs())
                 .orElseThrow(() -> new IllegalArgumentException("Entidad de servicio social no encontrada"));
 
-
         Usuario usuario = Usuario.builder()
-                .identificacion(request.identificacion())
+                .identificacion(request.getIdentificacion())
                 .tipoIdentificacion(tipoIdentificacion)
-                .nombres(request.nombres())
-                .apellidos(request.apellidos())
-                .telefono(request.telefono())
-                .direccion(request.direccion())
-                .correo(request.correo())
-                .clave(keycloakId)
-                .rol(request.rol())
+                .nombres(request.getNombres())
+                .apellidos(request.getApellidos())
+                .telefono(request.getTelefono())
+                .direccion(request.getDireccion())
+                .correo(request.getCorreo())
                 .entidadEducativa(entidadEducativa)
                 .entidadSs(entidadSs)
                 .activo(true)
                 .build();
 
+        createUserInKeycloak(request, usuario);
+
         usuarioRepository.save(usuario);
-        log.info("Usuario '{}' registrado exitosamente en la base de datos.", request.correo());
+        log.info("Usuario '{}' registrado exitosamente en la base de datos.", request.getCorreo());
     }
 
-    private String createUserInKeycloak(RegisterRequestDTO request) {
-       
+    private String createUserInKeycloak(RegisterRequestDTO request, Usuario usuario) {
+
         CredentialRepresentation credential = new CredentialRepresentation();
         credential.setType(CredentialRepresentation.PASSWORD);
-        credential.setValue(request.clave());
+        credential.setValue(request.getClave());
         credential.setTemporary(false);
 
-
         UserRepresentation userRepresentation = new UserRepresentation();
-        userRepresentation.setUsername(request.correo());
-        userRepresentation.setEmail(request.correo());
-        userRepresentation.setFirstName(request.nombres());
-        userRepresentation.setLastName(request.apellidos());
+        userRepresentation.setUsername(request.getCorreo());
+        userRepresentation.setEmail(request.getCorreo());
+        userRepresentation.setId(usuario.getId().toString());
         userRepresentation.setEnabled(true);
         userRepresentation.setEmailVerified(true);
         userRepresentation.setCredentials(List.of(credential));
 
-   
         UsersResource usersResource = keycloakAdminClient.realm(realm).users();
 
         try (Response response = usersResource.create(userRepresentation)) {

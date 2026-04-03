@@ -34,28 +34,22 @@ public class Usuario {
     @Column(name = "apellidos", nullable = false)
     private String apellidos;
 
+    @Column(name = "correo", nullable = false)
+    private String correo;
+
     @Column(name = "telefono", nullable = false)
     private String telefono;
 
     @Column(name = "direccion", nullable = false)
     private String direccion;
 
-    @Column(name = "correo", unique = true, nullable = false)
-    private String correo;
-
-    @Column(name = "clave", nullable = false)
-    private String clave;
-
-    @Column(name = "rol", nullable = false)
-    private BigDecimal rol;
-
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_ent_edu", nullable = false)
+    @JoinColumn(name = "id_ent_edu", nullable = true)
     @ToString.Exclude
     private Entidad entidadEducativa;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_ent_ss", nullable = false)
+    @JoinColumn(name = "id_ent_ss", nullable = true)
     @ToString.Exclude
     private Entidad entidadSs;
 
