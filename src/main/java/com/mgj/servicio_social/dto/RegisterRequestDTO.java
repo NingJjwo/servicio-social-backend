@@ -36,12 +36,6 @@ public class RegisterRequestDTO {
     @NotBlank(message = "La contraseña es obligatoria")
     private String clave;
 
-    @NotNull(message = "El rol es obligatorio")
-    private BigDecimal rol;
-
-    @NotNull(message = "La entidad educativa es obligatoria")
     private UUID idEntidadEducativa;
-
-    @NotNull(message = "La entidad de servicio social es obligatoria")
     private UUID idEntidadSs;
 }
