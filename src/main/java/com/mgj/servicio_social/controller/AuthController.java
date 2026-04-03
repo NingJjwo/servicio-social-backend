@@ -31,7 +31,7 @@ public class AuthController {
                 .status(HttpStatus.CREATED)
                 .body(Map.of(
                     "message", "Usuario registrado exitosamente.",
-                    "correo", request.getCorreo()
+                    "correo", request.correo()
                 ));
     }
 }
