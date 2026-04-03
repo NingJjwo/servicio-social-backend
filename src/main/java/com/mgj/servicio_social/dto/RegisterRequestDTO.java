@@ -3,39 +3,37 @@ package com.mgj.servicio_social.dto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import lombok.Data;
 
-import java.math.BigDecimal;
 import java.util.UUID;
 
-@Data
-public class RegisterRequestDTO {
+public record RegisterRequestDTO(
 
     @NotBlank(message = "El número de identificación es obligatorio")
-    private String identificacion;
+    String identificacion,
 
     @NotNull(message = "El tipo de identificación es obligatorio")
-    private UUID idTipoIdentificacion;
+    UUID idTipoIdentificacion,
 
     @NotBlank(message = "Los nombres son obligatorios")
-    private String nombres;
+    String nombres,
 
     @NotBlank(message = "Los apellidos son obligatorios")
-    private String apellidos;
+    String apellidos,
 
     @NotBlank(message = "El teléfono es obligatorio")
-    private String telefono;
+    String telefono,
 
     @NotBlank(message = "La dirección es obligatoria")
-    private String direccion;
+    String direccion,
 
     @Email(message = "El correo no tiene un formato válido")
     @NotBlank(message = "El correo es obligatorio")
-    private String correo;
+    String correo,
 
     @NotBlank(message = "La contraseña es obligatoria")
-    private String clave;
+    String clave,
 
-    private UUID idEntidadEducativa;
-    private UUID idEntidadSs;
-}
+    UUID idEntidadEducativa,
+    UUID idEntidadSs
+
+) {}
