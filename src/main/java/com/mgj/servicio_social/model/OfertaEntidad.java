@@ -7,6 +7,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 @Entity
 @Table(name = "ss_oferta_entidad", schema = "ss")
 @Getter
@@ -22,8 +24,8 @@ public class OfertaEntidad {
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JsonIgnore
     @JoinColumn(name = "id_ent_ss", nullable = false)
-    @ToString.Exclude
     private Entidad entidad;
 
     @Column(name = "nombre", nullable = false)

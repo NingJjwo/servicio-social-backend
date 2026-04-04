@@ -1,11 +1,17 @@
 package com.mgj.servicio_social.service;
 
+import com.mgj.servicio_social.dto.postulacionDTO.PostulacionRequestDTO;
+import com.mgj.servicio_social.dto.postulacionDTO.PostulacionResponseDTO;
 import com.mgj.servicio_social.model.PostulacionEstudiante;
-import com.mgj.servicio_social.model.PostulacionEstudianteId;
 import com.mgj.servicio_social.repository.PostulacionEstudianteRepository;
+import com.mgj.servicio_social.repository.UsuarioRepository;
+import com.mgj.servicio_social.repository.OfertaEntidadRepository;
+import com.mgj.servicio_social.model.Usuario;
+import com.mgj.servicio_social.model.OfertaEntidad;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.stream.Collectors;
 
 import java.util.List;
 import java.util.UUID;
@@ -15,45 +21,93 @@ import java.util.UUID;
 public class PostulacionEstudianteService {
 
     private final PostulacionEstudianteRepository repository;
+    private final UsuarioRepository usuarioRepository;
+    private final OfertaEntidadRepository ofertaEntidadRepository;
 
     @Transactional(readOnly = true)
-    public List<PostulacionEstudiante> findAll() {
-        return repository.findAll();
+    public List<PostulacionResponseDTO> findAll() {
+        return repository.findAll().stream()
+                .map(this::mapToResponseDTO)
+                .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public PostulacionEstudiante findById(PostulacionEstudianteId id) {
+    public PostulacionResponseDTO findById(UUID id) {
         return repository.findById(id)
+                .map(this::mapToResponseDTO)
                 .orElseThrow(() -> new RuntimeException("PostulacionEstudiante no encontrada"));
     }
 
     @Transactional(readOnly = true)
-    public List<PostulacionEstudiante> findByEstudianteId(UUID estudianteId) {
-        return repository.findById_IdEstudiante(estudianteId);
+    public List<PostulacionResponseDTO> findByEstudianteId(UUID estudianteId) {
+        return repository.findByEstudianteId(estudianteId).stream()
+                .map(this::mapToResponseDTO)
+                .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public List<PostulacionEstudiante> findByOfertaEntidadId(UUID ofertaId) {
-        return repository.findById_IdOfertaEntSs(ofertaId);
+    public List<PostulacionResponseDTO> findByOfertaEntidadId(UUID ofertaId) {
+        return repository.findByOfertaEntidadId(ofertaId).stream()
+                .map(this::mapToResponseDTO)
+                .collect(Collectors.toList());
     }
 
     @Transactional
-    public PostulacionEstudiante save(PostulacionEstudiante entity) {
-        if (entity.getId() != null && entity.getId().getId() == null) {
-            entity.getId().setId(java.util.UUID.randomUUID());
+    public PostulacionResponseDTO save(PostulacionRequestDTO dto) {
+        PostulacionEstudiante entity = new PostulacionEstudiante();
+        entity.setId(UUID.randomUUID());
+        entity.setEstado(dto.estado());
+        entity.setFechaAceptado(dto.fechaAceptado());
+
+        if (dto.idEstudiante() != null) {
+            Usuario estudiante = usuarioRepository.findById(dto.idEstudiante())
+                    .orElseThrow(() -> new RuntimeException("Estudiante no encontrado"));
+            entity.setEstudiante(estudiante);
         }
-        return repository.save(entity);
+
+        if (dto.idOfertaEntSs() != null) {
+            OfertaEntidad oferta = ofertaEntidadRepository.findById(dto.idOfertaEntSs())
+                    .orElseThrow(() -> new RuntimeException("OfertaEntidad no encontrada"));
+            entity.setOfertaEntidad(oferta);
+        }
+
+        return mapToResponseDTO(repository.save(entity));
     }
 
     @Transactional
-    public PostulacionEstudiante update(PostulacionEstudianteId id, PostulacionEstudiante entity) {
-        PostulacionEstudiante existing = findById(id);
-        existing.setEstado(entity.getEstado());
-        return repository.save(existing);
+    public PostulacionResponseDTO update(UUID id, PostulacionRequestDTO dto) {
+        PostulacionEstudiante existing = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("PostulacionEstudiante no encontrada"));
+
+        existing.setEstado(dto.estado());
+        existing.setFechaAceptado(dto.fechaAceptado());
+
+        if (dto.idEstudiante() != null) {
+            Usuario estudiante = usuarioRepository.findById(dto.idEstudiante())
+                    .orElseThrow(() -> new RuntimeException("Estudiante no encontrado"));
+            existing.setEstudiante(estudiante);
+        }
+
+        if (dto.idOfertaEntSs() != null) {
+            OfertaEntidad oferta = ofertaEntidadRepository.findById(dto.idOfertaEntSs())
+                    .orElseThrow(() -> new RuntimeException("OfertaEntidad no encontrada"));
+            existing.setOfertaEntidad(oferta);
+        }
+
+        return mapToResponseDTO(repository.save(existing));
     }
 
     @Transactional
-    public void delete(PostulacionEstudianteId id) {
+    public void delete(UUID id) {
         repository.deleteById(id);
+    }
+
+    private PostulacionResponseDTO mapToResponseDTO(PostulacionEstudiante entity) {
+        return new PostulacionResponseDTO(
+                entity.getId(),
+                entity.getEstudiante() != null ? entity.getEstudiante().getId() : null,
+                entity.getOfertaEntidad() != null ? entity.getOfertaEntidad().getId() : null,
+                entity.getEstado(),
+                entity.getFechaAceptado());
     }
 }
