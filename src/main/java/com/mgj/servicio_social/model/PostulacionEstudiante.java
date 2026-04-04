@@ -1,7 +1,12 @@
 package com.mgj.servicio_social.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.sql.Timestamp;
+import java.util.UUID;
 
 @Entity
 @Table(name = "ss_postulacion_estudiante", schema = "ss")
@@ -12,19 +17,26 @@ import lombok.*;
 @Builder
 public class PostulacionEstudiante {
 
-    @EmbeddedId
-    private PostulacionEstudianteId id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", updatable = false, nullable = false)
+    private UUID id;
 
     @Column(name = "estado", nullable = false)
     private Boolean estado;
 
+    @Column(name = "fecha_aceptado", nullable = true)
+    private Timestamp fechaAceptado;
+
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_estudiante", insertable = false, updatable = false)
+    @JsonIgnore
+    @JoinColumn(name = "id_estudiante", nullable = false)
     @ToString.Exclude
     private Usuario estudiante;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_oferta_ent_ss", insertable = false, updatable = false)
+    @JsonIgnore
+    @JoinColumn(name = "id_oferta_ent_ss", nullable = false)
     @ToString.Exclude
     private OfertaEntidad ofertaEntidad;
 }
