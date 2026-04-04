@@ -5,8 +5,7 @@ import com.mgj.servicio_social.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
+import com.mgj.servicio_social.dto.usuarioDTO.UsuarioResponseDTO;
 import java.util.List;
 import java.util.UUID;
 
@@ -17,14 +16,27 @@ public class UsuarioService {
     private final UsuarioRepository repository;
 
     @Transactional(readOnly = true)
-    public List<Usuario> findAll() {
-        return repository.findAll();
+    public UsuarioResponseDTO findById(UUID id) {
+        Usuario usuario = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        return new UsuarioResponseDTO(
+                usuario.getIdentificacion(),
+                usuario.getTipoIdentificacion() != null ? usuario.getTipoIdentificacion().getTipo() : null,
+                usuario.getNombres(),
+                usuario.getApellidos(),
+                usuario.getCorreo(),
+                usuario.getTelefono(),
+                usuario.getDireccion(),
+                usuario.getEntidadEducativa() != null ? usuario.getEntidadEducativa().getNombre() : null,
+                usuario.getEntidadSs() != null ? usuario.getEntidadSs().getNombre() : null,
+                usuario.getActivo()
+        );
     }
 
     @Transactional(readOnly = true)
-    public Usuario findById(UUID id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+    public Usuario findByCorreo(String correo) {
+        return repository.findByCorreo(correo)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado con correo: " + correo));
     }
 
     @Transactional(readOnly = true)
@@ -43,8 +55,17 @@ public class UsuarioService {
     }
 
     @Transactional
+    public Usuario save(Usuario entity) {
+        if (repository.existsByCorreo(entity.getCorreo())) {
+            throw new RuntimeException("El correo ya está registrado");
+        }
+        return repository.save(entity);
+    }
+
+    @Transactional
     public Usuario update(UUID id, Usuario entity) {
-        Usuario existing = findById(id);
+        Usuario existing = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         existing.setIdentificacion(entity.getIdentificacion());
         existing.setTipoIdentificacion(entity.getTipoIdentificacion());
         existing.setNombres(entity.getNombres());

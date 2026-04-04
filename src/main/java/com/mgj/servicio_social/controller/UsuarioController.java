@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.mgj.servicio_social.dto.usuarioDTO.UsuarioResponseDTO;
 
 import java.util.List;
 import java.util.UUID;
@@ -21,15 +22,9 @@ public class UsuarioController {
 
     private final UsuarioService service;
 
-    @Operation(summary = "Padrón completo de usuarios", description = "Fuerza la entrega de una lista completa con todos y cada uno de los actores involucrados en la plataforma.")
-    @GetMapping
-    public ResponseEntity<List<Usuario>> findAll() {
-        return ResponseEntity.ok(service.findAll());
-    }
-
     @Operation(summary = "Examinar un usuario en particular", description = "Recoge los datos del perfil privado de un usuario partiendo estrictamente de su UUID referencial.")
     @GetMapping("/{id}")
-    public ResponseEntity<Usuario> findById(
+    public ResponseEntity<UsuarioResponseDTO> findById(
             @Parameter(description = "Identificador central de base de datos") @PathVariable UUID id) {
         return ResponseEntity.ok(service.findById(id));
     }
