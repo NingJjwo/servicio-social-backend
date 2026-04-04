@@ -5,6 +5,8 @@ import lombok.*;
 
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 @Entity
 @Table(name = "ss_municipio", schema = "ss")
 @Getter
@@ -23,6 +25,7 @@ public class Municipio {
     private String nombre;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JsonIgnore
     @JoinColumn(name = "id_departamento", nullable = false)
     @ToString.Exclude
     private Departamento departamento;

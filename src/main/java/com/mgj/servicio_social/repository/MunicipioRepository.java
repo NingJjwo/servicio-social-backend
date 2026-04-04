@@ -10,7 +10,5 @@ import java.util.UUID;
 @Repository
 public interface MunicipioRepository extends JpaRepository<Municipio, UUID> {
 
-    List<Municipio> findByDepartamento_Id(UUID departamentoId);
-
-    List<Municipio> findByNombreContainingIgnoreCase(String nombre);
+    List<Municipio> findByDepartamento_IdOrderByNombreAsc(UUID departamentoId);
 }
