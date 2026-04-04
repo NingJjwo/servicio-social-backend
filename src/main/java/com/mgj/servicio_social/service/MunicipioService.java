@@ -16,36 +16,8 @@ public class MunicipioService {
     private final MunicipioRepository repository;
 
     @Transactional(readOnly = true)
-    public List<Municipio> findAll() {
-        return repository.findAll();
-    }
-
-    @Transactional(readOnly = true)
-    public Municipio findById(UUID id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Municipio no encontrado"));
-    }
-
-    @Transactional(readOnly = true)
     public List<Municipio> findByDepartamentoId(UUID departamentoId) {
-        return repository.findByDepartamento_Id(departamentoId);
+        return repository.findByDepartamento_IdOrderByNombreAsc(departamentoId);
     }
 
-    @Transactional
-    public Municipio save(Municipio entity) {
-        return repository.save(entity);
-    }
-
-    @Transactional
-    public Municipio update(UUID id, Municipio entity) {
-        Municipio existing = findById(id);
-        existing.setNombre(entity.getNombre());
-        existing.setDepartamento(entity.getDepartamento());
-        return repository.save(existing);
-    }
-
-    @Transactional
-    public void delete(UUID id) {
-        repository.deleteById(id);
-    }
 }

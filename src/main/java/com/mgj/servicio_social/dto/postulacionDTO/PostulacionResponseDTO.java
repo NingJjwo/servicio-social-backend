@@ -5,8 +5,7 @@ import java.util.UUID;
 
 public record PostulacionResponseDTO(
         UUID id,
-        UUID idEstudiante,
-        UUID idOfertaEntSs,
+        String nombreOferta,
         Boolean estado,
         Timestamp fechaAceptado) {
 }

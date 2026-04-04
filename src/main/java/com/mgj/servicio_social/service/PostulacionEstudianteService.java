@@ -103,10 +103,18 @@ public class PostulacionEstudianteService {
     }
 
     private PostulacionResponseDTO mapToResponseDTO(PostulacionEstudiante entity) {
+        String nombreFinal = null;
+        if (entity.getOfertaEntidad() != null) {
+            String nombreOferta = entity.getOfertaEntidad().getNombre();
+            String nombreEntidad = (entity.getOfertaEntidad().getEntidad() != null) 
+                    ? entity.getOfertaEntidad().getEntidad().getNombre() 
+                    : "Entidad desconocida";
+            nombreFinal = nombreEntidad + " · " + nombreOferta;
+        }
+
         return new PostulacionResponseDTO(
                 entity.getId(),
-                entity.getEstudiante() != null ? entity.getEstudiante().getId() : null,
-                entity.getOfertaEntidad() != null ? entity.getOfertaEntidad().getId() : null,
+                nombreFinal,
                 entity.getEstado(),
                 entity.getFechaAceptado());
     }
