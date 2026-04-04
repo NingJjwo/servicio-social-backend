@@ -10,5 +10,5 @@ import java.util.UUID;
 @Repository
 public interface DepartamentoRepository extends JpaRepository<Departamento, UUID> {
 
-    List<Departamento> findByNombreContainingIgnoreCase(String nombre);
+    List<Departamento> findAllByOrderByNombreAsc();
 }
