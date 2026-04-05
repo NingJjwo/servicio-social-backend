@@ -19,6 +19,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -44,15 +46,20 @@ public class AuthService {
                 .findById(request.idTipoIdentificacion())
                 .orElseThrow(() -> new IllegalArgumentException("Tipo de identificación no encontrado"));
 
-        Entidad entidadEducativa = entidadRepository
-                .findById(request.idEntidadEducativa())
-                .orElseThrow(() -> new IllegalArgumentException("Entidad educativa no encontrada"));
+        Entidad entidadEducativa = Optional.ofNullable(request.idEntidadEducativa())
+                .map(id -> entidadRepository.findById(id)
+                    .orElseThrow(() -> new IllegalArgumentException("Entidad educativa no encontrada")))
+                .orElse(null);
 
-        Entidad entidadSs = entidadRepository
-                .findById(request.idEntidadSs())
-                .orElseThrow(() -> new IllegalArgumentException("Entidad de servicio social no encontrada"));
+        Entidad entidadSs = Optional.ofNullable(request.idEntidadSs())
+                .map(id -> entidadRepository.findById(id)
+                    .orElseThrow(() -> new IllegalArgumentException("Entidad de servicio social no encontrada")))
+                .orElse(null);
+
+        UUID keycloakId = createUserInKeycloak(request);
 
         Usuario usuario = Usuario.builder()
+                .id(keycloakId) 
                 .identificacion(request.identificacion())
                 .tipoIdentificacion(tipoIdentificacion)
                 .nombres(request.nombres())
@@ -65,13 +72,11 @@ public class AuthService {
                 .activo(true)
                 .build();
 
-        createUserInKeycloak(request, usuario);
-
         usuarioRepository.save(usuario);
-        log.info("Usuario '{}' registrado exitosamente en la base de datos.", request.correo());
+        log.info("Usuario '{}' (ID: {}) sincronizado correctamente entre Keycloak y DB.", request.correo(), keycloakId);
     }
 
-    private String createUserInKeycloak(RegisterRequestDTO request, Usuario usuario) {
+    private UUID createUserInKeycloak(RegisterRequestDTO request) {
 
         CredentialRepresentation credential = new CredentialRepresentation();
         credential.setType(CredentialRepresentation.PASSWORD);
@@ -80,8 +85,9 @@ public class AuthService {
 
         UserRepresentation userRepresentation = new UserRepresentation();
         userRepresentation.setUsername(request.correo());
+        userRepresentation.setFirstName(request.nombres());
+        userRepresentation.setLastName(request.apellidos());
         userRepresentation.setEmail(request.correo());
-        userRepresentation.setId(usuario.getId().toString());
         userRepresentation.setEnabled(true);
         userRepresentation.setEmailVerified(true);
         userRepresentation.setCredentials(List.of(credential));
@@ -91,11 +97,13 @@ public class AuthService {
         try (Response response = usersResource.create(userRepresentation)) {
             if (response.getStatus() == 201) {
                 String location = response.getHeaderString("Location");
-                return location.substring(location.lastIndexOf("/") + 1);
+                String idStr = location.substring(location.lastIndexOf("/") + 1);
+                return UUID.fromString(idStr);
             } else if (response.getStatus() == 409) {
                 throw new IllegalArgumentException("El correo ya existe en el sistema de autenticación.");
             } else {
-                throw new RuntimeException("Error al crear usuario en Keycloak. Status: " + response.getStatus());
+                log.error("Error al crear usuario en Keycloak. Status: {}", response.getStatus());
+                throw new RuntimeException("Error al crear la cuenta de usuario.");
             }
         }
     }

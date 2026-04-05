@@ -1,6 +1,7 @@
 package com.mgj.servicio_social.config;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -19,7 +20,7 @@ public class SecurityConfig {
 
     private final JwtAuthConverter jwtAuthConverter;
     
-    @org.springframework.beans.factory.annotation.Value("${springdoc.api-docs.enabled:true}")
+    @Value("${springdoc.api-docs.enabled:true}")
     private boolean swaggerEnabled;
 
     @Bean
@@ -28,15 +29,16 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .cors(Customizer.withDefaults())
             .authorizeHttpRequests(auth -> {
+                auth.requestMatchers("/api/auth/register").permitAll();
+                auth.requestMatchers("/api/tipos-identificacion/**", "/api/entidades/**").permitAll();
+                
                 if (swaggerEnabled) {
-                    auth.requestMatchers(
-                        "/v3/api-docs/**",
-                        "/swagger-ui/**",
-                        "/swagger-ui.html"
-                    ).permitAll();
+                    auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
                 }
-                auth.requestMatchers("/api/auth/register").permitAll()
-                    .anyRequest().authenticated();
+
+                auth.requestMatchers("/error").permitAll();
+                
+                auth.anyRequest().authenticated();
             })
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthConverter))
