@@ -63,6 +63,7 @@ public class AuthService {
                 .entidadEducativa(entidadEducativa)
                 .entidadSs(entidadSs)
                 .activo(true)
+                .id(java.util.UUID.randomUUID())
                 .build();
 
         createUserInKeycloak(request, usuario);
@@ -80,11 +81,17 @@ public class AuthService {
 
         UserRepresentation userRepresentation = new UserRepresentation();
         userRepresentation.setUsername(request.correo());
+        userRepresentation.setFirstName(request.nombres());
+        userRepresentation.setLastName(request.apellidos());
         userRepresentation.setEmail(request.correo());
         userRepresentation.setId(usuario.getId().toString());
         userRepresentation.setEnabled(true);
         userRepresentation.setEmailVerified(true);
         userRepresentation.setCredentials(List.of(credential));
+        
+        userRepresentation.setAttributes(java.util.Map.of(
+            "id", List.of(usuario.getId().toString())
+        ));
 
         UsersResource usersResource = keycloakAdminClient.realm(realm).users();
 
