@@ -30,6 +30,7 @@ public class SecurityConfig {
             .cors(Customizer.withDefaults())
             .authorizeHttpRequests(auth -> {
                 auth.requestMatchers("/api/auth/register").permitAll();
+                auth.requestMatchers("/api/tipos-identificacion/**", "/api/entidades/**").permitAll();
                 
                 if (swaggerEnabled) {
                     auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
