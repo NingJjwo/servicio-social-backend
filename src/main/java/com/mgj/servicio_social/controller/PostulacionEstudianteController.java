@@ -22,12 +22,6 @@ public class PostulacionEstudianteController {
 
     private final PostulacionEstudianteService service;
 
-    @Operation(summary = "Lista general de postulaciones", description = "Devuelve todo el registro histórico y actual de postulaciones de los estudiantes a distintas plazas.")
-    @GetMapping
-    public ResponseEntity<List<PostulacionResponseDTO>> findAll() {
-        return ResponseEntity.ok(service.findAll());
-    }
-
     @Operation(summary = "Detalles de postulación asignada", description = "Verifica el estado (ACEPTADO, PENDIENTE, RECHAZADO) de una aplicación específica.")
     @GetMapping("/{id}")
     public ResponseEntity<PostulacionResponseDTO> findById(
@@ -55,19 +49,15 @@ public class PostulacionEstudianteController {
         return new ResponseEntity<>(service.save(dto), HttpStatus.CREATED);
     }
 
-    @Operation(summary = "Avalar o rechazar postulación", description = "Permite a la entidad o administración decidir sobre la aceptación (ajustar estado boolean) del estudiante.")
-    @PutMapping("/{id}")
-    public ResponseEntity<PostulacionResponseDTO> update(
-            @Parameter(description = "Identificador central") @PathVariable UUID id,
-            @RequestBody PostulacionRequestDTO dto) {
-        return ResponseEntity.ok(service.update(id, dto));
+    @Operation(summary = "Aceptar postulación", description = "Marca la postulación como aceptada y elimina las demás del mismo estudiante.")
+    @PatchMapping("/{id}/aceptar")
+    public ResponseEntity<PostulacionResponseDTO> aceptarPostulacion(@PathVariable UUID id) {
+        return ResponseEntity.ok(service.aceptarPostulacion(id));
     }
 
-    @Operation(summary = "Anular aplicación", description = "El estudiante o administrador cancela drásticamente la postulación de la base de datos.")
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(
-            @Parameter(description = "Identificador central") @PathVariable UUID id) {
-        service.delete(id);
-        return ResponseEntity.noContent().build();
+    @Operation(summary = "Rechazar postulación", description = "Marca la postulación como rechazada.")
+    @PatchMapping("/{id}/rechazar")
+    public ResponseEntity<PostulacionResponseDTO> rechazarPostulacion(@PathVariable UUID id) {
+        return ResponseEntity.ok(service.rechazarPostulacion(id));
     }
 }

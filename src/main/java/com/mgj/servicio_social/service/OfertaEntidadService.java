@@ -78,6 +78,7 @@ public class OfertaEntidadService {
         }
 
         return new OfertaResponseDTO(
+                entity.getId(),
                 entity.getNombre(),
                 nombreEntidad,
                 municipio,

@@ -1,8 +1,10 @@
 package com.mgj.servicio_social.dto.ofertaDTO;
 
 import java.sql.Timestamp;
+import java.util.UUID;
 
 public record OfertaResponseDTO(
+        UUID id,
         String nombre,
         String nombreEntidad,
         String municipio,
