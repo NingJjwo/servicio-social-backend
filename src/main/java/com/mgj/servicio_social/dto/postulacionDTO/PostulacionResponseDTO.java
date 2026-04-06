@@ -7,5 +7,6 @@ public record PostulacionResponseDTO(
         UUID id,
         String nombreOferta,
         Boolean estado,
-        Timestamp fechaAceptado) {
+        Timestamp fechaAceptado,
+        Boolean rechazado) {
 }

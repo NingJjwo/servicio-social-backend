@@ -28,6 +28,9 @@ public class PostulacionEstudiante {
     @Column(name = "fecha_aceptado", nullable = true)
     private Timestamp fechaAceptado;
 
+    @Column(name = "rechazado", nullable = false)
+    private Boolean rechazado;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JsonIgnore
     @JoinColumn(name = "id_estudiante", nullable = false)

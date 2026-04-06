@@ -12,4 +12,5 @@ public interface PostulacionEstudianteRepository extends JpaRepository<Postulaci
 
     List<PostulacionEstudiante> findByEstudianteId(UUID idEstudiante);
     List<PostulacionEstudiante> findByOfertaEntidadId(UUID idOfertaEntSs);
+    void deleteByEstudianteIdAndIdNot(UUID idEstudiante, UUID idPostulacion);
 }

@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 
 import java.util.List;
 import java.util.UUID;
+import java.sql.Timestamp;
 
 @Service
 @RequiredArgsConstructor
@@ -23,13 +24,6 @@ public class PostulacionEstudianteService {
     private final PostulacionEstudianteRepository repository;
     private final UsuarioRepository usuarioRepository;
     private final OfertaEntidadRepository ofertaEntidadRepository;
-
-    @Transactional(readOnly = true)
-    public List<PostulacionResponseDTO> findAll() {
-        return repository.findAll().stream()
-                .map(this::mapToResponseDTO)
-                .collect(Collectors.toList());
-    }
 
     @Transactional(readOnly = true)
     public PostulacionResponseDTO findById(UUID id) {
@@ -56,8 +50,9 @@ public class PostulacionEstudianteService {
     public PostulacionResponseDTO save(PostulacionRequestDTO dto) {
         PostulacionEstudiante entity = new PostulacionEstudiante();
         entity.setId(UUID.randomUUID());
-        entity.setEstado(dto.estado());
-        entity.setFechaAceptado(dto.fechaAceptado());
+        entity.setEstado(false);
+        entity.setFechaAceptado(null);
+        entity.setRechazado(false);
 
         if (dto.idEstudiante() != null) {
             Usuario estudiante = usuarioRepository.findById(dto.idEstudiante())
@@ -75,39 +70,37 @@ public class PostulacionEstudianteService {
     }
 
     @Transactional
-    public PostulacionResponseDTO update(UUID id, PostulacionRequestDTO dto) {
+    public PostulacionResponseDTO rechazarPostulacion(UUID id) {
         PostulacionEstudiante existing = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("PostulacionEstudiante no encontrada"));
-
-        existing.setEstado(dto.estado());
-        existing.setFechaAceptado(dto.fechaAceptado());
-
-        if (dto.idEstudiante() != null) {
-            Usuario estudiante = usuarioRepository.findById(dto.idEstudiante())
-                    .orElseThrow(() -> new RuntimeException("Estudiante no encontrado"));
-            existing.setEstudiante(estudiante);
-        }
-
-        if (dto.idOfertaEntSs() != null) {
-            OfertaEntidad oferta = ofertaEntidadRepository.findById(dto.idOfertaEntSs())
-                    .orElseThrow(() -> new RuntimeException("OfertaEntidad no encontrada"));
-            existing.setOfertaEntidad(oferta);
-        }
-
+        existing.setRechazado(true);
         return mapToResponseDTO(repository.save(existing));
     }
 
     @Transactional
-    public void delete(UUID id) {
-        repository.deleteById(id);
+    public PostulacionResponseDTO aceptarPostulacion(UUID id) {
+        PostulacionEstudiante existing = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("PostulacionEstudiante no encontrada"));
+
+        existing.setEstado(true);
+        existing.setRechazado(false);
+        existing.setFechaAceptado(new Timestamp(System.currentTimeMillis()));
+
+        PostulacionEstudiante saved = repository.save(existing);
+
+        if (saved.getEstudiante() != null) {
+            repository.deleteByEstudianteIdAndIdNot(saved.getEstudiante().getId(), id);
+        }
+
+        return mapToResponseDTO(saved);
     }
 
     private PostulacionResponseDTO mapToResponseDTO(PostulacionEstudiante entity) {
         String nombreFinal = null;
         if (entity.getOfertaEntidad() != null) {
             String nombreOferta = entity.getOfertaEntidad().getNombre();
-            String nombreEntidad = (entity.getOfertaEntidad().getEntidad() != null) 
-                    ? entity.getOfertaEntidad().getEntidad().getNombre() 
+            String nombreEntidad = (entity.getOfertaEntidad().getEntidad() != null)
+                    ? entity.getOfertaEntidad().getEntidad().getNombre()
                     : "Entidad desconocida";
             nombreFinal = nombreEntidad + " · " + nombreOferta;
         }
@@ -116,6 +109,7 @@ public class PostulacionEstudianteService {
                 entity.getId(),
                 nombreFinal,
                 entity.getEstado(),
-                entity.getFechaAceptado());
+                entity.getFechaAceptado(),
+                entity.getRechazado());
     }
 }
