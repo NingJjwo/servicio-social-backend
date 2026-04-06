@@ -21,17 +21,13 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/register")
-    @Operation(
-        summary = "Registrar nuevo usuario",
-        description = "Creacion de un nuevo usuario en la plataforma."
-    )
+    @Operation(summary = "Registrar nuevo usuario", description = "Creacion de un nuevo usuario en la plataforma.")
     public ResponseEntity<Map<String, String>> register(@Valid @RequestBody RegisterRequestDTO request) {
         authService.register(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(Map.of(
-                    "message", "Usuario registrado exitosamente.",
-                    "correo", request.correo()
-                ));
+                        "message", "Usuario registrado exitosamente.",
+                        "correo", request.correo()));
     }
 }
