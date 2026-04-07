@@ -19,32 +19,31 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private final JwtAuthConverter jwtAuthConverter;
-    
+
     @Value("${springdoc.api-docs.enabled:true}")
     private boolean swaggerEnabled;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(AbstractHttpConfigurer::disable)
-            .cors(Customizer.withDefaults())
-            .authorizeHttpRequests(auth -> {
-                auth.requestMatchers("/api/auth/register").permitAll();
-                auth.requestMatchers("/api/health/**").permitAll();
-                auth.requestMatchers("/api/tipos-identificacion/**", "/api/entidades/**").permitAll();
-                
-                if (swaggerEnabled) {
-                    auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
-                }
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(Customizer.withDefaults())
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers("/api/auth/register").permitAll();
+                    auth.requestMatchers("/api/health/**").permitAll();
+                    auth.requestMatchers("/api/tipos-identificacion/**", "/api/entidades/**").permitAll();
 
-                auth.requestMatchers("/error").permitAll();
-                
-                auth.anyRequest().authenticated();
-            })
-            .oauth2ResourceServer(oauth2 -> oauth2
-                .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthConverter))
-            )
-            .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+                    if (swaggerEnabled) {
+                        auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
+                    }
+
+                    auth.requestMatchers("/error").permitAll();
+
+                    auth.anyRequest().authenticated();
+                })
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthConverter)))
+                .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         return http.build();
     }
