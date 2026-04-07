@@ -4,13 +4,14 @@ import java.sql.Timestamp;
 import java.util.UUID;
 
 public record OfertaResponseDTO(
-        UUID id,
-        String nombre,
-        String nombreEntidad,
-        String municipio,
-        String departamento,
-        String descripcion,
-        Timestamp fechaInicio,
-        Timestamp fechaFin,
-        Integer cupos) {
+                UUID id,
+                String imageUrl,
+                String nombre,
+                String nombreEntidad,
+                String municipio,
+                String departamento,
+                String descripcion,
+                Timestamp fechaInicio,
+                Timestamp fechaFin,
+                Integer cupos) {
 }

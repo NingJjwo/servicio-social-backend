@@ -22,6 +22,9 @@ public class Entidad {
     @Column(name = "\"NIT\"", nullable = false)
     private String nit;
 
+    @Column(name = "image", nullable = true)
+    private String image;
+
     @Column(name = "nombre", nullable = false)
     private String nombre;
 

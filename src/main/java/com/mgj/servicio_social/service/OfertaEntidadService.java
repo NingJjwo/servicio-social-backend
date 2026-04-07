@@ -17,6 +17,8 @@ import java.util.stream.Collectors;
 public class OfertaEntidadService {
 
     private final OfertaEntidadRepository repository;
+    private final ImageService imageService;
+
 
     @Transactional(readOnly = true)
     public List<OfertaResponseDTO> findAll() {
@@ -66,9 +68,11 @@ public class OfertaEntidadService {
         String nombreEntidad = "Sin entidad";
         String municipio = "N/A";
         String departamento = "N/A";
+        String imageUrl = null;
 
         if (entity.getEntidad() != null) {
             nombreEntidad = entity.getEntidad().getNombre();
+            imageUrl = imageService.getImageUrl(entity.getEntidad().getImage());
             if (entity.getEntidad().getMunicipio() != null) {
                 municipio = entity.getEntidad().getMunicipio().getNombre();
                 if (entity.getEntidad().getMunicipio().getDepartamento() != null) {
@@ -79,6 +83,7 @@ public class OfertaEntidadService {
 
         return new OfertaResponseDTO(
                 entity.getId(),
+                imageUrl,
                 entity.getNombre(),
                 nombreEntidad,
                 municipio,
