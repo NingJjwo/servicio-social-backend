@@ -1,5 +1,6 @@
 package com.mgj.servicio_social.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -35,8 +36,14 @@ public class Actividad {
     @Column(name = "hora_fin", nullable = false)
     private LocalDateTime horaFin;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_oferta_ent_ss", nullable = false)
     @ToString.Exclude
     private OfertaEntidad ofertaEntidad;
+
+    @OneToMany(mappedBy = "actividad", cascade = CascadeType.ALL, orphanRemoval = true)
+    @ToString.Exclude
+    private java.util.List<ActividadEstudiante> estudiantes;
+
 }

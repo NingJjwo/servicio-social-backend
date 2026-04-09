@@ -1,7 +1,6 @@
 package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.model.ActividadEstudiante;
-import com.mgj.servicio_social.model.ActividadEstudianteId;
 import com.mgj.servicio_social.service.ActividadEstudianteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -29,24 +28,23 @@ public class ActividadEstudianteController {
     }
 
     @Operation(summary = "Obtener seguimiento específico", description = "Recupera la calificación, asistencia y evidencias exactas de un cruce entre actividad y estudiante.")
-    @GetMapping("/{id}/{idActividad}/{idEstudiante}")
+    @GetMapping("/{id}")
     public ResponseEntity<ActividadEstudiante> findById(
-            @Parameter(description = "ID del registro") @PathVariable UUID id,
-            @Parameter(description = "ID de la actividad") @PathVariable UUID idActividad,
-            @Parameter(description = "ID del estudiante") @PathVariable UUID idEstudiante) {
-        ActividadEstudianteId compositeId = new ActividadEstudianteId(id, idActividad, idEstudiante);
-        return ResponseEntity.ok(service.findById(compositeId));
+            @Parameter(description = "ID del registro") @PathVariable UUID id) {
+        return ResponseEntity.ok(service.findById(id));
     }
 
     @Operation(summary = "Listar asistentes de una actividad", description = "Filtra todos los registros asociados exclusivamente a una actividad puntual.")
     @GetMapping("/actividad/{actividadId}")
-    public ResponseEntity<List<ActividadEstudiante>> findByActividad(@Parameter(description = "UUID de la actividad base") @PathVariable UUID actividadId) {
+    public ResponseEntity<List<ActividadEstudiante>> findByActividad(
+            @Parameter(description = "UUID de la actividad base") @PathVariable UUID actividadId) {
         return ResponseEntity.ok(service.findByActividadId(actividadId));
     }
 
     @Operation(summary = "Historial por estudiante", description = "Obtiene todo el conjunto de tareas y asistencias correspondientes a un único estudiante.")
     @GetMapping("/estudiante/{estudianteId}")
-    public ResponseEntity<List<ActividadEstudiante>> findByEstudiante(@Parameter(description = "UUID del usuario/estudiante") @PathVariable UUID estudianteId) {
+    public ResponseEntity<List<ActividadEstudiante>> findByEstudiante(
+            @Parameter(description = "UUID del usuario/estudiante") @PathVariable UUID estudianteId) {
         return ResponseEntity.ok(service.findByEstudianteId(estudianteId));
     }
 
@@ -57,24 +55,18 @@ public class ActividadEstudianteController {
     }
 
     @Operation(summary = "Calificar o modificar evidencias", description = "Ajusta las notas, observaciones o estado de asistencia del registro.")
-    @PutMapping("/{id}/{idActividad}/{idEstudiante}")
+    @PutMapping("/{id}")
     public ResponseEntity<ActividadEstudiante> update(
             @Parameter(description = "ID del registro") @PathVariable UUID id,
-            @Parameter(description = "ID de la actividad") @PathVariable UUID idActividad,
-            @Parameter(description = "ID del estudiante") @PathVariable UUID idEstudiante,
             @RequestBody ActividadEstudiante entity) {
-        ActividadEstudianteId compositeId = new ActividadEstudianteId(id, idActividad, idEstudiante);
-        return ResponseEntity.ok(service.update(compositeId, entity));
+        return ResponseEntity.ok(service.update(id, entity));
     }
 
     @Operation(summary = "Eliminar seguimiento", description = "Borra el registro de la participación de un estudiante frente a una actividad.")
-    @DeleteMapping("/{id}/{idActividad}/{idEstudiante}")
+    @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(
-            @Parameter(description = "ID del registro") @PathVariable UUID id,
-            @Parameter(description = "ID de la actividad") @PathVariable UUID idActividad,
-            @Parameter(description = "ID del estudiante") @PathVariable UUID idEstudiante) {
-        ActividadEstudianteId compositeId = new ActividadEstudianteId(id, idActividad, idEstudiante);
-        service.delete(compositeId);
+            @Parameter(description = "ID del registro") @PathVariable UUID id) {
+        service.delete(id);
         return ResponseEntity.noContent().build();
     }
 }
