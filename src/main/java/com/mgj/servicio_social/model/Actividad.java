@@ -6,6 +6,7 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "ss_actividad", schema = "ss")
@@ -29,6 +30,9 @@ public class Actividad {
 
     @Column(name = "tipo", nullable = false)
     private String tipo;
+
+    @Column(name = "valor_horas", nullable = false)
+    private BigDecimal valorHoras;
 
     @Column(name = "hora_inicio", nullable = false)
     private LocalDateTime horaInicio;
