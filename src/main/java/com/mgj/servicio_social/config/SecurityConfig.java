@@ -32,6 +32,7 @@ public class SecurityConfig {
                     auth.requestMatchers("/api/auth/register").permitAll();
                     auth.requestMatchers("/api/health/**").permitAll();
                     auth.requestMatchers("/api/tipos-identificacion/**", "/api/entidades/**").permitAll();
+                    auth.requestMatchers("/api/usuarios/entidad-educativa/**").permitAll();
 
                     if (swaggerEnabled) {
                         auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();

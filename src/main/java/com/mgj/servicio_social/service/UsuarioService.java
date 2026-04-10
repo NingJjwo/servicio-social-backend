@@ -46,7 +46,7 @@ public class UsuarioService {
 
     @Transactional(readOnly = true)
     public List<Usuario> findByEntidadEducativaId(UUID entidadId) {
-        return repository.findByEntidadEducativa_Id(entidadId);
+        return repository.findByEntidadEducativa_IdAndGradoIsNotNull(entidadId);
     }
 
     @Transactional(readOnly = true)

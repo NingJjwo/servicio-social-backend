@@ -43,6 +43,12 @@ public class Usuario {
     @Column(name = "direccion", nullable = false)
     private String direccion;
 
+    @Column(name = "genero", length = 20)
+    private String genero;
+
+    @Column(name = "grado")
+    private Integer grado;
+
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_ent_edu", nullable = true)
