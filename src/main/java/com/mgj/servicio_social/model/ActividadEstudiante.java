@@ -3,6 +3,7 @@ package com.mgj.servicio_social.model;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import lombok.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "ss_actividad_estudiante", schema = "ss")
@@ -13,8 +14,10 @@ import lombok.*;
 @Builder
 public class ActividadEstudiante {
 
-    @EmbeddedId
-    private ActividadEstudianteId id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", updatable = false, nullable = false)
+    private java.util.UUID id;
 
     @Column(name = "asistencia", nullable = false)
     private Boolean asistencia;
@@ -37,13 +40,15 @@ public class ActividadEstudiante {
     @Column(name = "horas_validadas")
     private BigDecimal horasValidadas;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_actividad", insertable = false, updatable = false)
+    @JoinColumn(name = "id_actividad", nullable = false)
     @ToString.Exclude
     private Actividad actividad;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_estudiante", insertable = false, updatable = false)
+    @JoinColumn(name = "id_estudiante", nullable = false)
     @ToString.Exclude
     private Usuario estudiante;
 }

@@ -4,9 +4,11 @@ import java.sql.Timestamp;
 import java.util.UUID;
 
 public record PostulacionResponseDTO(
-        UUID id,
-        String nombreOferta,
-        Boolean estado,
-        Timestamp fechaAceptado,
-        Boolean rechazado) {
+                UUID id,
+                UUID idEstudiante,
+                UUID idOfertaEntSs,
+                String nombreOferta,
+                Boolean estado,
+                Timestamp fechaAceptado,
+                Boolean rechazado) {
 }

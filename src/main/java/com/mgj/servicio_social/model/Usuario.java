@@ -5,6 +5,8 @@ import lombok.*;
 
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 @Entity
 @Table(name = "ss_usuario", schema = "ss")
 @Getter
@@ -41,11 +43,13 @@ public class Usuario {
     @Column(name = "direccion", nullable = false)
     private String direccion;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_ent_edu", nullable = true)
     @ToString.Exclude
     private Entidad entidadEducativa;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_ent_ss", nullable = true)
     @ToString.Exclude
@@ -58,4 +62,9 @@ public class Usuario {
 
     @Column(name = "activo", nullable = false)
     private Boolean activo;
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "estudiante", cascade = CascadeType.ALL, orphanRemoval = true)
+    @ToString.Exclude
+    private java.util.List<ActividadEstudiante> actividades;
 }

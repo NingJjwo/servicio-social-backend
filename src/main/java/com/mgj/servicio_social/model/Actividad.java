@@ -1,10 +1,12 @@
 package com.mgj.servicio_social.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "ss_actividad", schema = "ss")
@@ -29,14 +31,23 @@ public class Actividad {
     @Column(name = "tipo", nullable = false)
     private String tipo;
 
+    @Column(name = "valor_horas", nullable = false)
+    private BigDecimal valorHoras;
+
     @Column(name = "hora_inicio", nullable = false)
     private LocalDateTime horaInicio;
 
     @Column(name = "hora_fin", nullable = false)
     private LocalDateTime horaFin;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_oferta_ent_ss", nullable = false)
     @ToString.Exclude
     private OfertaEntidad ofertaEntidad;
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "actividad", cascade = CascadeType.ALL, orphanRemoval = true)
+    @ToString.Exclude
+    private java.util.List<ActividadEstudiante> actividadEstudiante;
 }

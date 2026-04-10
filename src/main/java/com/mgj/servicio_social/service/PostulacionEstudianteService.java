@@ -49,7 +49,6 @@ public class PostulacionEstudianteService {
     @Transactional
     public PostulacionResponseDTO save(PostulacionRequestDTO dto) {
         PostulacionEstudiante entity = new PostulacionEstudiante();
-        entity.setId(UUID.randomUUID());
         entity.setEstado(false);
         entity.setFechaAceptado(null);
         entity.setRechazado(false);
@@ -107,6 +106,8 @@ public class PostulacionEstudianteService {
 
         return new PostulacionResponseDTO(
                 entity.getId(),
+                entity.getEstudiante().getId(),
+                entity.getOfertaEntidad().getId(),
                 nombreFinal,
                 entity.getEstado(),
                 entity.getFechaAceptado(),

@@ -56,10 +56,12 @@ public class AuthService {
                     .orElseThrow(() -> new IllegalArgumentException("Entidad de servicio social no encontrada")))
                 .orElse(null);
 
-        UUID keycloakId = createUserInKeycloak(request);
+        UUID backendId = UUID.randomUUID();
+
+        createUserInKeycloak(request, backendId);
 
         Usuario usuario = Usuario.builder()
-                .id(keycloakId) 
+                .id(backendId) 
                 .identificacion(request.identificacion())
                 .tipoIdentificacion(tipoIdentificacion)
                 .nombres(request.nombres())
@@ -73,15 +75,8 @@ public class AuthService {
                 .build();
 
         usuarioRepository.save(usuario);
-        log.info("Usuario '{}' (ID: {}) sincronizado correctamente entre Keycloak y DB.", request.correo(), keycloakId);
     }
-
-    private UUID createUserInKeycloak(RegisterRequestDTO request) {
-
-        CredentialRepresentation credential = new CredentialRepresentation();
-        credential.setType(CredentialRepresentation.PASSWORD);
-        credential.setValue(request.clave());
-        credential.setTemporary(false);
+    private void createUserInKeycloak(RegisterRequestDTO request, UUID backendId) {
 
         UserRepresentation userRepresentation = new UserRepresentation();
         userRepresentation.setUsername(request.correo());
@@ -90,7 +85,10 @@ public class AuthService {
         userRepresentation.setEmail(request.correo());
         userRepresentation.setEnabled(true);
         userRepresentation.setEmailVerified(true);
-        userRepresentation.setCredentials(List.of(credential));
+        
+        String uuidStr = backendId.toString();
+        userRepresentation.singleAttribute("id", uuidStr);
+        userRepresentation.singleAttribute("identificacion", request.identificacion());
 
         if (request.idEntidadEducativa() != null) {
             userRepresentation.setAttributes(java.util.Map.of("ss-id", List.of(request.idEntidadEducativa().toString())));
@@ -101,12 +99,17 @@ public class AuthService {
         try (Response response = usersResource.create(userRepresentation)) {
             if (response.getStatus() == 201) {
                 String location = response.getHeaderString("Location");
-                String idStr = location.substring(location.lastIndexOf("/") + 1);
-                return UUID.fromString(idStr);
+                String keycloakIdStr = location.substring(location.lastIndexOf("/") + 1);
+                CredentialRepresentation credential = new CredentialRepresentation();
+                credential.setType(CredentialRepresentation.PASSWORD);
+                credential.setValue(request.clave());
+                credential.setTemporary(false);
+                
+                usersResource.get(keycloakIdStr).resetPassword(credential);
             } else if (response.getStatus() == 409) {
                 throw new IllegalArgumentException("El correo ya existe en el sistema de autenticación.");
             } else {
-                log.error("Error al crear usuario en Keycloak. Status: {}", response.getStatus());
+                log.error("Error al crear usuario en Keycloak. Status: {}. Response: {}", response.getStatus(), response.readEntity(String.class));
                 throw new RuntimeException("Error al crear la cuenta de usuario.");
             }
         }
