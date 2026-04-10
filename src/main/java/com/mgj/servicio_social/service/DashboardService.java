@@ -33,6 +33,7 @@ public class DashboardService {
     private final UsuarioRepository usuarioRepository;
     private final ConfiguracionRepository configuracionRepository;
     private final ActividadEstudianteRepository actividadEstudianteRepository;
+    private final EntidadRepository entidadRepository;
 
     private static final String META_CLAVE = "META_HORAS_SS";
 
@@ -128,7 +129,7 @@ public class DashboardService {
     @Transactional(readOnly = true)
     public DetalleEstudianteDTO getDetalleEstudiante(UUID id) {
         Usuario u = usuarioRepository.findById(id).orElseThrow();
-        List<ActividadEstudiante> activities = actividadEstudianteRepository.findById_IdEstudiante(id);
+        List<ActividadEstudiante> activities = actividadEstudianteRepository.findByEstudiante_Id(id);
 
         DetalleEstudianteDTO.Perfil perfil = new DetalleEstudianteDTO.Perfil(u.getIdentificacion(), u.getCorreo(), u.getTelefono());
         
@@ -154,11 +155,15 @@ public class DashboardService {
     }
 
     @Transactional
-    public void updateMetaHoras(String valor) {
-        Configuracion c = configuracionRepository.findByClave(META_CLAVE)
-                .orElse(Configuracion.builder().clave(META_CLAVE).descripcion("Meta de horas").build());
-        c.setValor(valor);
-        configuracionRepository.save(c);
+    public void updateMetaHoras(UUID idEntEdu, String valor) {
+        Entidad entidad = entidadRepository.findById(idEntEdu)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Entidad no encontrada"));
+        try {
+            entidad.setMetaHoras(Double.parseDouble(valor));
+            entidadRepository.save(entidad);
+        } catch (NumberFormatException e) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "El valor de la meta debe ser un número");
+        }
     }
 
     @Transactional(readOnly = true)

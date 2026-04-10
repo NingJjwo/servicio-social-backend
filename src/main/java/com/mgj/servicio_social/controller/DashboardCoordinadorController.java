@@ -50,9 +50,9 @@ public class DashboardCoordinadorController {
     }
 
     @PutMapping("/configuracion")
-    public ResponseEntity<Map<String, String>> updateConfiguracion(@RequestBody Map<String, String> config) {
+    public ResponseEntity<Map<String, String>> updateConfiguracion(JwtAuthenticationToken token, @RequestBody Map<String, String> config) {
         if (config.containsKey("meta_horas")) {
-            dashboardService.updateMetaHoras(config.get("meta_horas"));
+            dashboardService.updateMetaHoras(getEntidadEduId(token), config.get("meta_horas"));
             return ResponseEntity.ok(Map.of("message", "Configuración actualizada"));
         }
         return ResponseEntity.badRequest().build();

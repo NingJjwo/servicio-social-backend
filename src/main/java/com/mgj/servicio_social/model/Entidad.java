@@ -43,6 +43,9 @@ public class Entidad {
     @Column(name = "activo", nullable = false)
     private Boolean activo;
 
+    @Column(name = "meta_horas")
+    private Double metaHoras;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_municipio", nullable = false)
     @ToString.Exclude
