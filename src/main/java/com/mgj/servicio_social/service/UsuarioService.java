@@ -8,6 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mgj.servicio_social.dto.usuarioDTO.UsuarioResponseDTO;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -18,7 +20,11 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public UsuarioResponseDTO findById(UUID id) {
         Usuario usuario = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+        return mapToResponseDTO(usuario);
+    }
+
+    private UsuarioResponseDTO mapToResponseDTO(Usuario usuario) {
         return new UsuarioResponseDTO(
                 usuario.getIdentificacion(),
                 usuario.getTipoIdentificacion() != null ? usuario.getTipoIdentificacion().getTipo() : null,
@@ -29,8 +35,8 @@ public class UsuarioService {
                 usuario.getDireccion(),
                 usuario.getEntidadEducativa() != null ? usuario.getEntidadEducativa().getNombre() : null,
                 usuario.getEntidadSs() != null ? usuario.getEntidadSs().getNombre() : null,
-                usuario.getActivo()
-        );
+                usuario.getGrado() != null ? usuario.getGrado().getNombre() : null,
+                usuario.getActivo());
     }
 
     @Transactional(readOnly = true)
@@ -63,19 +69,32 @@ public class UsuarioService {
     }
 
     @Transactional
-    public Usuario update(UUID id, Usuario entity) {
+    public UsuarioResponseDTO update(UUID id, Usuario entity) {
         Usuario existing = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
-        existing.setIdentificacion(entity.getIdentificacion());
-        existing.setTipoIdentificacion(entity.getTipoIdentificacion());
-        existing.setNombres(entity.getNombres());
-        existing.setApellidos(entity.getApellidos());
-        existing.setTelefono(entity.getTelefono());
-        existing.setDireccion(entity.getDireccion());
-        existing.setEntidadEducativa(entity.getEntidadEducativa());
-        existing.setEntidadSs(entity.getEntidadSs());
-        existing.setActivo(entity.getActivo());
-        return repository.save(existing);
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+
+        if (entity.getIdentificacion() != null)
+            existing.setIdentificacion(entity.getIdentificacion());
+        if (entity.getTipoIdentificacion() != null)
+            existing.setTipoIdentificacion(entity.getTipoIdentificacion());
+        if (entity.getNombres() != null)
+            existing.setNombres(entity.getNombres());
+        if (entity.getApellidos() != null)
+            existing.setApellidos(entity.getApellidos());
+        if (entity.getTelefono() != null)
+            existing.setTelefono(entity.getTelefono());
+        if (entity.getDireccion() != null)
+            existing.setDireccion(entity.getDireccion());
+        if (entity.getEntidadEducativa() != null)
+            existing.setEntidadEducativa(entity.getEntidadEducativa());
+        if (entity.getEntidadSs() != null)
+            existing.setEntidadSs(entity.getEntidadSs());
+        if (entity.getGrado() != null)
+            existing.setGrado(entity.getGrado());
+        if (entity.getActivo() != null)
+            existing.setActivo(entity.getActivo());
+
+        return mapToResponseDTO(repository.save(existing));
     }
 
     @Transactional

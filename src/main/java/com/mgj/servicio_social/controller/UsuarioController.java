@@ -51,7 +51,7 @@ public class UsuarioController {
 
     @Operation(summary = "Sincronizar correcciones de perfil", description = "Actúa cambiando de golpe números de teléfono, correos de contacto o las respectivas contraseñas vinculadas.")
     @PutMapping("/{id}")
-    public ResponseEntity<Usuario> update(
+    public ResponseEntity<UsuarioResponseDTO> update(
             @Parameter(description = "UUID personal referenciado a cambiar") @PathVariable UUID id,
             @RequestBody Usuario entity) {
         return ResponseEntity.ok(service.update(id, entity));

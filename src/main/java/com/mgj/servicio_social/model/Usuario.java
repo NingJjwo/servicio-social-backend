@@ -51,6 +51,11 @@ public class Usuario {
     @ToString.Exclude
     private Entidad entidadSs;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_grado", nullable = true)
+    @ToString.Exclude
+    private Grado grado;
+
     @Column(name = "activo", nullable = false)
     private Boolean activo;
 }
