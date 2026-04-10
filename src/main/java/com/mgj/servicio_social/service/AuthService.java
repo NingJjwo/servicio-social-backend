@@ -69,6 +69,8 @@ public class AuthService {
                 .telefono(request.telefono())
                 .direccion(request.direccion())
                 .correo(request.correo())
+                .genero(request.genero())
+                .grado(request.grado())
                 .entidadEducativa(entidadEducativa)
                 .entidadSs(entidadSs)
                 .activo(true)
@@ -89,6 +91,10 @@ public class AuthService {
         String uuidStr = backendId.toString();
         userRepresentation.singleAttribute("id", uuidStr);
         userRepresentation.singleAttribute("identificacion", request.identificacion());
+        
+        if (request.idEntidadEducativa() != null) {
+            userRepresentation.singleAttribute("id_ent_edu", request.idEntidadEducativa().toString());
+        }
 
         if (request.idEntidadEducativa() != null) {
             userRepresentation.setAttributes(java.util.Map.of("ss-id", List.of(request.idEntidadEducativa().toString())));

@@ -33,6 +33,11 @@ public record RegisterRequestDTO(
     @NotBlank(message = "La contraseña es obligatoria")
     String clave,
 
+    @NotBlank(message = "El género es obligatorio")
+    String genero,
+
+    Integer grado,
+
     UUID idEntidadEducativa,
     UUID idEntidadSs
 

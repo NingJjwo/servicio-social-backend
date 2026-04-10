@@ -41,5 +41,15 @@ public class OfertaEntidad {
     private LocalDateTime fechaFin;
 
     @Column(name = "cupos", nullable = false)
-    private BigDecimal cupos;
+    private Integer cupos;
+
+    @Column(name = "horario", columnDefinition = "TEXT")
+    private String horario;
+
+    @Column(name = "requisitos", columnDefinition = "TEXT")
+    private String requisitos;
+
+    @Column(name = "estado", nullable = false, columnDefinition = "varchar(255) default 'PENDIENTE'")
+    @Builder.Default
+    private String estado = "PENDIENTE";
 }
