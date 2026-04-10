@@ -13,4 +13,6 @@ public interface ActividadEstudianteRepository extends JpaRepository<ActividadEs
     List<ActividadEstudiante> findByActividad_Id(UUID idActividad);
 
     List<ActividadEstudiante> findByEstudiante_Id(UUID idEstudiante);
+
+    boolean existsByActividad_IdAndEstudiante_Id(UUID idActividad, UUID idEstudiante);
 }

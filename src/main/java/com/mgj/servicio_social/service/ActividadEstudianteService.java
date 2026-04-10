@@ -9,10 +9,17 @@ import com.mgj.servicio_social.repository.ActividadRepository;
 import com.mgj.servicio_social.repository.ActividadEstudianteRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -24,6 +31,9 @@ public class ActividadEstudianteService {
     private final ActividadEstudianteRepository repository;
     private final ActividadRepository actividadRepository;
     private final UsuarioRepository usuarioRepository;
+
+    @Value("${app.actividades-folder}")
+    private String actividadesFolder;
 
     @Transactional(readOnly = true)
     public List<ActividadEstudianteResponseDTO> findAll() {
@@ -55,20 +65,80 @@ public class ActividadEstudianteService {
 
     @Transactional
     public ActividadEstudianteResponseDTO save(ActividadEstudianteRequestDTO dto) {
+        // Validar si el estudiante ya registró esta actividad
+        if (repository.existsByActividad_IdAndEstudiante_Id(dto.idActividad(), dto.idEstudiante())) {
+            throw new RuntimeException("El estudiante ya ha registrado evidencia para esta actividad");
+        }
+
         Actividad actividad = actividadRepository.findById(dto.idActividad())
                 .orElseThrow(() -> new RuntimeException("Actividad no encontrada"));
         Usuario estudiante = usuarioRepository.findById(dto.idEstudiante())
                 .orElseThrow(() -> new RuntimeException("Estudiante no encontrado"));
 
+        String nombreArchivo = null;
+        if (dto.archivoEvidencia() != null && !dto.archivoEvidencia().isEmpty()) {
+            nombreArchivo = guardarArchivo(dto.archivoEvidencia(), actividad, estudiante);
+        }
+
         ActividadEstudiante entity = ActividadEstudiante.builder()
                 .actividad(actividad)
                 .estudiante(estudiante)
-                .archivoEvidencia(dto.archivoEvidencia())
+                .archivoEvidencia(nombreArchivo)
                 .retroalimentacionEst(dto.retroalimentacionEst())
                 .asistencia(false)
                 .build();
 
         return convertToResponseDTO(repository.save(entity));
+    }
+
+    private String guardarArchivo(MultipartFile file, Actividad actividad, Usuario estudiante) {
+        try {
+            String extension = getFileExtension(file.getOriginalFilename());
+            String nombreBase = toCamelCase(actividad.getTitulo()) + estudiante.getIdentificacion();
+            String nombreFinal = nombreBase + (extension.isEmpty() ? "" : "." + extension);
+
+            Path root = Paths.get(actividadesFolder);
+            if (!Files.exists(root)) {
+                Files.createDirectories(root);
+            }
+
+            Files.copy(file.getInputStream(), root.resolve(nombreFinal), StandardCopyOption.REPLACE_EXISTING);
+            return nombreFinal;
+        } catch (IOException e) {
+            throw new RuntimeException("Error al guardar el archivo de evidencia: " + e.getMessage());
+        }
+    }
+
+    private String toCamelCase(String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        
+        // Remover acentos y caracteres especiales básicos
+        String normalized = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .replaceAll("[^a-zA-Z0-9\\s]", "");
+
+        String[] words = normalized.split("\\s+");
+        StringBuilder result = new StringBuilder();
+
+        for (int i = 0; i < words.length; i++) {
+            String word = words[i].toLowerCase();
+            if (i > 0 && !word.isEmpty()) {
+                result.append(Character.toUpperCase(word.charAt(0)))
+                        .append(word.substring(1));
+            } else {
+                result.append(word);
+            }
+        }
+        return result.toString();
+    }
+
+    private String getFileExtension(String filename) {
+        if (filename == null || !filename.contains(".")) {
+            return "";
+        }
+        return filename.substring(filename.lastIndexOf(".") + 1);
     }
 
     @Transactional

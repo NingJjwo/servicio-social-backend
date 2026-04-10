@@ -51,8 +51,8 @@ public class ActividadEstudianteController {
     }
 
     @Operation(summary = "Registrar control de actividad", description = "Toma nota de asistencia o califica a un estudiante sobre una actividad en ejecución.")
-    @PostMapping
-    public ResponseEntity<ActividadEstudianteResponseDTO> create(@RequestBody ActividadEstudianteRequestDTO dto) {
+    @PostMapping(consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ActividadEstudianteResponseDTO> create(@ModelAttribute ActividadEstudianteRequestDTO dto) {
         return new ResponseEntity<>(service.save(dto), HttpStatus.CREATED);
     }
 
