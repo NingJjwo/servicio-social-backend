@@ -92,6 +92,10 @@ public class AuthService {
         userRepresentation.setEmailVerified(true);
         userRepresentation.setCredentials(List.of(credential));
 
+        if (request.idEntidadEducativa() != null) {
+            userRepresentation.setAttributes(java.util.Map.of("ss-id", List.of(request.idEntidadEducativa().toString())));
+        }
+
         UsersResource usersResource = keycloakAdminClient.realm(realm).users();
 
         try (Response response = usersResource.create(userRepresentation)) {
