@@ -31,6 +31,7 @@ public class AuthService {
     private final UsuarioRepository usuarioRepository;
     private final TipoIdentificacionRepository tipoIdentificacionRepository;
     private final EntidadRepository entidadRepository;
+    private final EmailService emailService;
 
     @Value("${keycloak.realm}")
     private String realm;
@@ -77,6 +78,10 @@ public class AuthService {
                 .build();
 
         usuarioRepository.save(usuario);
+
+        if (request.grado() != null) {
+            emailService.sendStudentCredentials(request.correo(), request.nombres(), request.clave());
+        }
     }
     private void createUserInKeycloak(RegisterRequestDTO request, UUID backendId) {
 
