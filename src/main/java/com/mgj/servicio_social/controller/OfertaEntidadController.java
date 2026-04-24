@@ -44,16 +44,16 @@ public class OfertaEntidadController {
 
     @Operation(summary = "Pregonar nueva oferta", description = "Abre un nuevo conjunto de cupos detallando un flujo formativo con fechas definidas mediante la entidad emisora.")
     @PostMapping
-    public ResponseEntity<OfertaResponseDTO> create(@RequestBody OfertaEntidad entity) {
-        return new ResponseEntity<>(service.save(entity), HttpStatus.CREATED);
+    public ResponseEntity<OfertaResponseDTO> create(@jakarta.validation.Valid @RequestBody com.mgj.servicio_social.dto.ofertaDTO.OfertaRequestDTO dto) {
+        return new ResponseEntity<>(service.save(dto), HttpStatus.CREATED);
     }
 
     @Operation(summary = "Reestructurar oferta", description = "Edita los cupos remanentes, la narrativa de la oferta o los periodos de habilitación previamente pactados.")
     @PutMapping("/{id}")
     public ResponseEntity<OfertaResponseDTO> update(
             @Parameter(description = "ID UUID referencial a reestructurar") @PathVariable UUID id,
-            @RequestBody OfertaEntidad entity) {
-        return ResponseEntity.ok(service.update(id, entity));
+            @jakarta.validation.Valid @RequestBody com.mgj.servicio_social.dto.ofertaDTO.OfertaRequestDTO dto) {
+        return ResponseEntity.ok(service.update(id, dto));
     }
 
     @Operation(summary = "Retirar oferta del portafolio", description = "Si ya no se requieren practicantes o fue un error, borra drásticamente la oferta disponible de la base activa.")

@@ -28,6 +28,13 @@ public class UsuarioController {
         return ResponseEntity.ok(service.findById(id));
     }
 
+    @Operation(summary = "Examinar un usuario por correo", description = "Busca a un usuario usando su dirección de correo electrónico (útil cuando el token no trae el UUID).")
+    @GetMapping("/correo/{correo}")
+    public ResponseEntity<UsuarioResponseDTO> findByCorreo(
+            @Parameter(description = "Correo del usuario") @PathVariable String correo) {
+        return ResponseEntity.ok(service.findByCorreoDto(correo));
+    }
+
     @Operation(summary = "Filtrar integrantes de universidad", description = "Produce el catálogo de estudiantes y decanos que pertenecen nativamente a la misma universidad.")
     @GetMapping("/entidad-educativa/{entidadId}")
     public ResponseEntity<List<Usuario>> findByEntidadEducativa(

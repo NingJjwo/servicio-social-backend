@@ -13,5 +13,8 @@ public record OfertaResponseDTO(
                 String descripcion,
                 Timestamp fechaInicio,
                 Timestamp fechaFin,
-                Integer cupos) {
+                Integer cupos,
+                String horario,
+                String requisitos,
+                String estado) {
 }

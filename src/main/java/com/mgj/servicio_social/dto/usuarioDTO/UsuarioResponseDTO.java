@@ -12,6 +12,7 @@ public record UsuarioResponseDTO(
                 String direccion,
                 UUID entidadEducativa,
                 String entidadSs,
+                UUID idEntidadSs,
                 String grado,
                 Boolean activo) {
 }
