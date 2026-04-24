@@ -1,8 +1,11 @@
 package com.mgj.servicio_social.service;
 
+import com.mgj.servicio_social.dto.ofertaDTO.OfertaRequestDTO;
 import com.mgj.servicio_social.dto.ofertaDTO.OfertaResponseDTO;
 import com.mgj.servicio_social.model.OfertaEntidad;
+import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.repository.OfertaEntidadRepository;
+import com.mgj.servicio_social.repository.EntidadRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +20,7 @@ import java.util.stream.Collectors;
 public class OfertaEntidadService {
 
     private final OfertaEntidadRepository repository;
+    private final EntidadRepository entidadRepository;
     private final ImageService imageService;
 
 
@@ -42,20 +46,44 @@ public class OfertaEntidadService {
     }
 
     @Transactional
-    public OfertaResponseDTO save(OfertaEntidad entity) {
+    public OfertaResponseDTO save(OfertaRequestDTO dto) {
+        Entidad entidad = entidadRepository.findById(dto.idEntidadSs())
+                .orElseThrow(() -> new RuntimeException("Entidad no encontrada"));
+
+        OfertaEntidad entity = new OfertaEntidad();
+        entity.setEntidad(entidad);
+        entity.setNombre(dto.nombre());
+        entity.setDescripcion(dto.descripcion());
+        entity.setFechaInicio(dto.fechaInicio());
+        entity.setFechaFin(dto.fechaFin());
+        entity.setCupos(dto.cupos());
+        entity.setHorario(dto.horario());
+        entity.setRequisitos(dto.requisitos());
+        entity.setEstado(dto.estado());
+
         return mapToResponseDTO(repository.save(entity));
     }
 
     @Transactional
-    public OfertaResponseDTO update(UUID id, OfertaEntidad entity) {
+    public OfertaResponseDTO update(UUID id, OfertaRequestDTO dto) {
         OfertaEntidad existing = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("OfertaEntidad no encontrada"));
-        existing.setEntidad(entity.getEntidad());
-        existing.setNombre(entity.getNombre());
-        existing.setDescripcion(entity.getDescripcion());
-        existing.setFechaInicio(entity.getFechaInicio());
-        existing.setFechaFin(entity.getFechaFin());
-        existing.setCupos(entity.getCupos());
+
+        if (dto.idEntidadSs() != null) {
+            Entidad entidad = entidadRepository.findById(dto.idEntidadSs())
+                    .orElseThrow(() -> new RuntimeException("Entidad no encontrada"));
+            existing.setEntidad(entidad);
+        }
+
+        existing.setNombre(dto.nombre());
+        existing.setDescripcion(dto.descripcion());
+        existing.setFechaInicio(dto.fechaInicio());
+        existing.setFechaFin(dto.fechaFin());
+        existing.setCupos(dto.cupos());
+        existing.setHorario(dto.horario());
+        existing.setRequisitos(dto.requisitos());
+        existing.setEstado(dto.estado());
+
         return mapToResponseDTO(repository.save(existing));
     }
 
@@ -91,6 +119,9 @@ public class OfertaEntidadService {
                 entity.getDescripcion(),
                 entity.getFechaInicio() != null ? Timestamp.valueOf(entity.getFechaInicio()) : null,
                 entity.getFechaFin() != null ? Timestamp.valueOf(entity.getFechaFin()) : null,
-                entity.getCupos() != null ? entity.getCupos().intValue() : 0);
+                entity.getCupos() != null ? entity.getCupos().intValue() : 0,
+                entity.getHorario(),
+                entity.getRequisitos(),
+                entity.getEstado());
     }
 }

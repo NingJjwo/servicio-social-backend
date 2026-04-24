@@ -1,15 +1,18 @@
 package com.mgj.servicio_social.dto.usuarioDTO;
 
+import java.util.UUID;
+
 public record UsuarioResponseDTO(
-        String identificacion,
-        String tipoIdentificacion,
-        String nombres,
-        String apellidos,
-        String correo,
-        String telefono,
-        String direccion,
-        String entidadEducativa,
-        String entidadSs,
-        String grado,
-        Boolean activo) {
+                String identificacion,
+                String tipoIdentificacion,
+                String nombres,
+                String apellidos,
+                String correo,
+                String telefono,
+                String direccion,
+                UUID entidadEducativa,
+                String entidadSs,
+                UUID idEntidadSs,
+                String grado,
+                Boolean activo) {
 }

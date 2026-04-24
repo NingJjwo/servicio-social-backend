@@ -88,6 +88,7 @@ public class AuthService {
 
         usuarioRepository.save(usuario);
     }
+
     private void createUserInKeycloak(RegisterRequestDTO request, UUID backendId) {
 
         UserRepresentation userRepresentation = new UserRepresentation();
@@ -104,11 +105,15 @@ public class AuthService {
         
         if (request.idEntidadEducativa() != null) {
             userRepresentation.singleAttribute("id_ent_edu", request.idEntidadEducativa().toString());
+            userRepresentation.singleAttribute("ss-id-ent-edu", request.idEntidadEducativa().toString());
         }
 
-        if (request.idEntidadEducativa() != null) {
-            userRepresentation.setAttributes(java.util.Map.of("ss-id", List.of(request.idEntidadEducativa().toString())));
+        if (request.idEntidadSs() != null) {
+            userRepresentation.singleAttribute("id_ent_ss", request.idEntidadSs().toString());
+            userRepresentation.singleAttribute("ss-id-ent-edu", request.idEntidadSs().toString());
         }
+
+        userRepresentation.singleAttribute("ss-id", backendId.toString());
 
         UsersResource usersResource = keycloakAdminClient.realm(realm).users();
 
@@ -130,12 +135,12 @@ public class AuthService {
             }
         }
     }
+
     @Transactional
     public void forgotPassword(String correo) {
         String correoLimpio = correo.trim().toLowerCase();
         log.info("Iniciando recuperación de contraseña en Keycloak para: {}", correoLimpio);
 
-        // Buscar el usuario directamente en Keycloak
         UsersResource usersResource = keycloakAdminClient.realm(realm).users();
         List<UserRepresentation> users = usersResource.searchByEmail(correoLimpio, true);
 
@@ -188,4 +193,4 @@ public class AuthService {
         
         tokenRepository.delete(resetToken);
     }
-}
+}

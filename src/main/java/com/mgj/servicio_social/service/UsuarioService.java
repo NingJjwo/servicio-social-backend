@@ -33,8 +33,9 @@ public class UsuarioService {
                 usuario.getCorreo(),
                 usuario.getTelefono(),
                 usuario.getDireccion(),
-                usuario.getEntidadEducativa() != null ? usuario.getEntidadEducativa().getNombre() : null,
+                usuario.getEntidadEducativa() != null ? usuario.getEntidadEducativa().getId() : null,
                 usuario.getEntidadSs() != null ? usuario.getEntidadSs().getNombre() : null,
+                usuario.getEntidadSs() != null ? usuario.getEntidadSs().getId() : null,
                 usuario.getGrado() != null ? usuario.getGrado().getNombre() : null,
                 usuario.getActivo());
     }
@@ -43,6 +44,13 @@ public class UsuarioService {
     public Usuario findByCorreo(String correo) {
         return repository.findByCorreo(correo)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado con correo: " + correo));
+    }
+
+    @Transactional(readOnly = true)
+    public UsuarioResponseDTO findByCorreoDto(String correo) {
+        Usuario usuario = repository.findByCorreo(correo)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+        return mapToResponseDTO(usuario);
     }
 
     @Transactional(readOnly = true)

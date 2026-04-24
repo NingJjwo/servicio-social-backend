@@ -85,6 +85,15 @@ public class PostulacionEstudianteService {
         existing.setRechazado(false);
         existing.setFechaAceptado(new Timestamp(System.currentTimeMillis()));
 
+        OfertaEntidad oferta = existing.getOfertaEntidad();
+        if (oferta != null && oferta.getCupos() > 0) {
+            oferta.setCupos(oferta.getCupos() - 1);
+            if (oferta.getCupos() == 0) {
+                oferta.setEstado("SIN_CUPOS");
+            }
+            ofertaEntidadRepository.save(oferta);
+        }
+
         PostulacionEstudiante saved = repository.save(existing);
 
         if (saved.getEstudiante() != null) {
