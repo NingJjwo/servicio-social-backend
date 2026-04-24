@@ -1,6 +1,8 @@
 package com.mgj.servicio_social.controller;
 
+import com.mgj.servicio_social.dto.ForgotPasswordRequestDTO;
 import com.mgj.servicio_social.dto.RegisterRequestDTO;
+import com.mgj.servicio_social.dto.ResetPasswordRequestDTO;
 import com.mgj.servicio_social.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,5 +31,19 @@ public class AuthController {
                 .body(Map.of(
                         "message", "Usuario registrado exitosamente.",
                         "correo", request.correo()));
+    }
+
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Solicitar recuperación de contraseña", description = "Envía un código de verificación al correo del usuario.")
+    public ResponseEntity<Map<String, String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequestDTO request) {
+        authService.forgotPassword(request.correo());
+        return ResponseEntity.ok(Map.of("message", "Si el correo está registrado, recibirás un código de verificación."));
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Restablecer contraseña", description = "Valida el código y actualiza la contraseña del usuario.")
+    public ResponseEntity<Map<String, String>> resetPassword(@Valid @RequestBody ResetPasswordRequestDTO request) {
+        authService.resetPassword(request.token(), request.nuevaClave());
+        return ResponseEntity.ok(Map.of("message", "Contraseña restablecida exitosamente."));
     }
 }
