@@ -33,7 +33,7 @@ public class UsuarioService {
                 usuario.getCorreo(),
                 usuario.getTelefono(),
                 usuario.getDireccion(),
-                usuario.getEntidadEducativa() != null ? usuario.getEntidadEducativa().getNombre() : null,
+                usuario.getEntidadEducativa() != null ? usuario.getEntidadEducativa().getId() : null,
                 usuario.getEntidadSs() != null ? usuario.getEntidadSs().getNombre() : null,
                 usuario.getGrado() != null ? usuario.getGrado().getNombre() : null,
                 usuario.getActivo());
