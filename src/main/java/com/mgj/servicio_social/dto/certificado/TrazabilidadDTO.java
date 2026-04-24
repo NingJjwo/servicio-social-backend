@@ -1,0 +1,12 @@
+package com.mgj.servicio_social.dto.certificado;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+public record TrazabilidadDTO(
+        UUID id,
+        String evento,
+        LocalDateTime fechaEvento,
+        String generadoPor,
+        String archivoNombre
+) {}
