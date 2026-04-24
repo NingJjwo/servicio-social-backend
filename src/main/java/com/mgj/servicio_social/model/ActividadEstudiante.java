@@ -37,6 +37,9 @@ public class ActividadEstudiante {
     @Column(name = "calificacion")
     private BigDecimal calificacion;
 
+    @Column(name = "horas_validadas")
+    private BigDecimal horasValidadas;
+
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_actividad", nullable = false)

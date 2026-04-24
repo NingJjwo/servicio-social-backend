@@ -36,7 +36,7 @@ public record RegisterRequestDTO(
     @NotBlank(message = "El género es obligatorio")
     String genero,
 
-    Integer grado,
+    UUID idGrado,
 
     UUID idEntidadEducativa,
     UUID idEntidadSs

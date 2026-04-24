@@ -10,5 +10,6 @@ public record UsuarioResponseDTO(
         String direccion,
         String entidadEducativa,
         String entidadSs,
+        String grado,
         Boolean activo) {
 }

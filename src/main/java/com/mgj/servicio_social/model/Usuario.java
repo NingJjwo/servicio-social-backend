@@ -46,11 +46,10 @@ public class Usuario {
     @Column(name = "genero", length = 20)
     private String genero;
 
-    @Column(name = "grado")
-    private Integer grado;
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
+
     @JoinColumn(name = "id_ent_edu", nullable = true)
     @ToString.Exclude
     private Entidad entidadEducativa;
@@ -60,6 +59,11 @@ public class Usuario {
     @JoinColumn(name = "id_ent_ss", nullable = true)
     @ToString.Exclude
     private Entidad entidadSs;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_grado", nullable = true)
+    @ToString.Exclude
+    private Grado grado;
 
     @Column(name = "activo", nullable = false)
     private Boolean activo;

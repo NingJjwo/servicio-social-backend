@@ -23,6 +23,9 @@ public class SecurityConfig {
     @Value("${springdoc.api-docs.enabled:true}")
     private boolean swaggerEnabled;
 
+    @Value("${app.cors.allowed-origins}")
+    private java.util.List<String> allowedOrigins;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -48,4 +51,5 @@ public class SecurityConfig {
 
         return http.build();
     }
+
 }

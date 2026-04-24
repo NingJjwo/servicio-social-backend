@@ -5,6 +5,7 @@ import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.TipoIdentificacion;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.repository.EntidadRepository;
+import com.mgj.servicio_social.repository.GradoRepository;
 import com.mgj.servicio_social.repository.TipoIdentificacionRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
 import jakarta.ws.rs.core.Response;
@@ -31,7 +32,7 @@ public class AuthService {
     private final UsuarioRepository usuarioRepository;
     private final TipoIdentificacionRepository tipoIdentificacionRepository;
     private final EntidadRepository entidadRepository;
-    private final EmailService emailService;
+    private final GradoRepository gradoRepository;
 
     @Value("${keycloak.realm}")
     private String realm;
@@ -57,6 +58,11 @@ public class AuthService {
                     .orElseThrow(() -> new IllegalArgumentException("Entidad de servicio social no encontrada")))
                 .orElse(null);
 
+        com.mgj.servicio_social.model.Grado grado = Optional.ofNullable(request.idGrado())
+                .map(id -> gradoRepository.findById(id)
+                    .orElseThrow(() -> new IllegalArgumentException("Grado no encontrado")))
+                .orElse(null);
+
         UUID backendId = UUID.randomUUID();
 
         createUserInKeycloak(request, backendId);
@@ -71,17 +77,13 @@ public class AuthService {
                 .direccion(request.direccion())
                 .correo(request.correo())
                 .genero(request.genero())
-                .grado(request.grado())
+                .grado(grado)
                 .entidadEducativa(entidadEducativa)
                 .entidadSs(entidadSs)
                 .activo(true)
                 .build();
 
         usuarioRepository.save(usuario);
-
-        if (request.grado() != null) {
-            emailService.sendStudentCredentials(request.correo(), request.nombres(), request.clave());
-        }
     }
     private void createUserInKeycloak(RegisterRequestDTO request, UUID backendId) {
 
@@ -99,6 +101,10 @@ public class AuthService {
         
         if (request.idEntidadEducativa() != null) {
             userRepresentation.singleAttribute("id_ent_edu", request.idEntidadEducativa().toString());
+        }
+
+        if (request.idEntidadEducativa() != null) {
+            userRepresentation.setAttributes(java.util.Map.of("ss-id", List.of(request.idEntidadEducativa().toString())));
         }
 
         UsersResource usersResource = keycloakAdminClient.realm(realm).users();

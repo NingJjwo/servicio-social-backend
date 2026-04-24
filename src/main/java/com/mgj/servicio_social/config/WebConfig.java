@@ -54,6 +54,8 @@ public class WebConfig implements WebMvcConfigurer {
 
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
 
+        config.setExposedHeaders(List.of("Content-Disposition"));
+
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

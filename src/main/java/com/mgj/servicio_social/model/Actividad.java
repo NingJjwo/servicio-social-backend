@@ -46,8 +46,8 @@ public class Actividad {
     @ToString.Exclude
     private OfertaEntidad ofertaEntidad;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "actividad", cascade = CascadeType.ALL, orphanRemoval = true)
     @ToString.Exclude
-    private java.util.List<ActividadEstudiante> estudiantes;
-
+    private java.util.List<ActividadEstudiante> actividadEstudiante;
 }
