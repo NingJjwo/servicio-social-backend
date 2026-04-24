@@ -27,6 +27,9 @@ public class EmailService {
     @Value("${spring.mail.from}")
     private String fromEmail;
 
+    @Value("${app.privacy.dpo-email}")
+    private String dpoEmail;
+
     public void enviarCodigoRecuperacion(String destinatario, String codigo) {
         try {
             SimpleMailMessage message = new SimpleMailMessage();
@@ -80,5 +83,25 @@ public class EmailService {
                 "password", password
         );
         sendEmail(to, "Bienvenido al Sistema de Servicio Social", "student-registration", variables);
+    }
+
+    @Async
+    public void enviarNotificacionDPO(String usuarioCorreo, String accion, String detalle) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(dpoEmail);
+            message.setSubject("Solicitud de Datos Personales (Ley 1581) - " + accion);
+            message.setText("Se ha registrado una solicitud de derechos ARCO.\n\n" +
+                            "Usuario: " + usuarioCorreo + "\n" +
+                            "Acción: " + accion + "\n" +
+                            "Detalle: " + detalle + "\n\n" +
+                            "Por favor, proceda según el protocolo de protección de datos.");
+            
+            mailSender.send(message);
+            log.info("Notificación DPO enviada para acción {} de usuario {}", accion, usuarioCorreo);
+        } catch (Exception e) {
+            log.error("Error al enviar notificación DPO: {}", e.getMessage());
+        }
     }
 }

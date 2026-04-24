@@ -5,6 +5,7 @@ import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.TipoIdentificacion;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.model.PasswordResetToken;
+import com.mgj.servicio_social.model.PoliticaPrivacidad;
 import com.mgj.servicio_social.repository.*;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class AuthService {
     private final GradoRepository gradoRepository;
     private final PasswordResetTokenRepository tokenRepository;
     private final EmailService emailService;
+    private final PrivacyService privacyService;
 
     @Value("${keycloak.realm}")
     private String realm;
@@ -83,10 +85,20 @@ public class AuthService {
                 .grado(grado)
                 .entidadEducativa(entidadEducativa)
                 .entidadSs(entidadSs)
+                .fechaNacimiento(request.fechaNacimiento())
                 .activo(true)
                 .build();
 
         usuarioRepository.save(usuario);
+
+        if (Boolean.TRUE.equals(request.aceptaTerminos())) {
+            PoliticaPrivacidad actual = privacyService.getPoliticaActual();
+            boolean esMenor = false;
+            if (request.fechaNacimiento() != null) {
+                esMenor = request.fechaNacimiento().plusYears(18).isAfter(java.time.LocalDate.now());
+            }
+            privacyService.registrarConsentimiento(backendId, actual.getId(), esMenor, request.acudienteNombre(), "REGISTRO_INICIAL");
+        }
     }
 
     private void createUserInKeycloak(RegisterRequestDTO request, UUID backendId) {

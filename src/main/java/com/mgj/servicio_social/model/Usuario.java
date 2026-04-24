@@ -65,6 +65,12 @@ public class Usuario {
     @ToString.Exclude
     private Grado grado;
 
+    @Column(name = "fecha_nacimiento")
+    private java.time.LocalDate fechaNacimiento;
+
+    @Column(name = "id_ultima_politica_aceptada")
+    private UUID idUltimaPoliticaAceptada;
+
     @Column(name = "activo", nullable = false)
     private Boolean activo;
 
