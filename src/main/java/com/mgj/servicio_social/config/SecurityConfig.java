@@ -33,6 +33,8 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers("/api/auth/register").permitAll();
+                    auth.requestMatchers("/api/auth/forgot-password").permitAll();
+                    auth.requestMatchers("/api/auth/reset-password").permitAll();
                     auth.requestMatchers("/api/health/**").permitAll();
                     auth.requestMatchers("/api/tipos-identificacion/**", "/api/entidades/**").permitAll();
                     auth.requestMatchers("/api/usuarios/entidad-educativa/**").permitAll();

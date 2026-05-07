@@ -6,10 +6,9 @@ import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.TipoIdentificacion;
 import com.mgj.servicio_social.model.Usuario;
-import com.mgj.servicio_social.repository.EntidadRepository;
-import com.mgj.servicio_social.repository.GradoRepository;
-import com.mgj.servicio_social.repository.TipoIdentificacionRepository;
-import com.mgj.servicio_social.repository.UsuarioRepository;
+import com.mgj.servicio_social.model.PasswordResetToken;
+import com.mgj.servicio_social.model.PoliticaPrivacidad;
+import com.mgj.servicio_social.repository.*;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,9 +33,15 @@ public class AuthService {
     private final TipoIdentificacionRepository tipoIdentificacionRepository;
     private final EntidadRepository entidadRepository;
     private final GradoRepository gradoRepository;
+    private final PasswordResetTokenRepository tokenRepository;
+    private final EmailService emailService;
+    private final PrivacyService privacyService;
 
     @Value("${keycloak.realm}")
     private String realm;
+
+    @Value("${app.password-reset-token-expiry:15}")
+    private int tokenExpiry;
 
     @Transactional
     public void register(RegisterRequestDTO request) {
@@ -81,11 +86,22 @@ public class AuthService {
                 .grado(grado)
                 .entidadEducativa(entidadEducativa)
                 .entidadSs(entidadSs)
+                .fechaNacimiento(request.fechaNacimiento())
                 .activo(true)
                 .build();
 
         usuarioRepository.save(usuario);
+
+        if (Boolean.TRUE.equals(request.aceptaTerminos())) {
+            PoliticaPrivacidad actual = privacyService.getPoliticaActual();
+            boolean esMenor = false;
+            if (request.fechaNacimiento() != null) {
+                esMenor = request.fechaNacimiento().plusYears(18).isAfter(java.time.LocalDate.now());
+            }
+            privacyService.registrarConsentimiento(backendId, actual.getId(), esMenor, request.acudienteNombre(), "REGISTRO_INICIAL");
+        }
     }
+
     private void createUserInKeycloak(RegisterRequestDTO request, UUID backendId) {
 
         UserRepresentation userRepresentation = new UserRepresentation();
@@ -131,5 +147,63 @@ public class AuthService {
                 throw new RuntimeException("Error inesperado al crear la cuenta de usuario.");
             }
         }
+    }
+
+    @Transactional
+    public void forgotPassword(String correo) {
+        String correoLimpio = correo.trim().toLowerCase();
+        log.info("Iniciando recuperación de contraseña en Keycloak para: {}", correoLimpio);
+
+        UsersResource usersResource = keycloakAdminClient.realm(realm).users();
+        List<UserRepresentation> users = usersResource.searchByEmail(correoLimpio, true);
+
+        if (users.isEmpty()) {
+            log.warn("USUARIO NO ENCONTRADO EN KEYCLOAK: {}", correoLimpio);
+            return;
+        }
+
+        UserRepresentation user = users.get(0);
+        log.info("Usuario encontrado en Keycloak: {} (ID: {})", user.getUsername(), user.getId());
+
+        String codigo = String.format("%06d", new java.util.Random().nextInt(999999));
+        
+        tokenRepository.deleteByCorreo(correoLimpio);
+
+        PasswordResetToken resetToken = PasswordResetToken.builder()
+                .token(codigo)
+                .correo(correoLimpio)
+                .fechaExpiracion(java.time.LocalDateTime.now().plusMinutes(tokenExpiry))
+                .build();
+        
+        tokenRepository.save(resetToken);
+        emailService.enviarCodigoRecuperacion(correoLimpio, codigo);
+    }
+
+    @Transactional
+    public void resetPassword(String token, String nuevaClave) {
+        PasswordResetToken resetToken = tokenRepository.findByToken(token)
+                .orElseThrow(() -> new IllegalArgumentException("Código de verificación inválido o expirado."));
+
+        if (resetToken.estaExpirado()) {
+            tokenRepository.delete(resetToken);
+            throw new IllegalArgumentException("El código de verificación ha expirado.");
+        }
+
+        UsersResource usersResource = keycloakAdminClient.realm(realm).users();
+        List<UserRepresentation> users = usersResource.searchByEmail(resetToken.getCorreo(), true);
+
+        if (users.isEmpty()) {
+            throw new RuntimeException("No se encontró el usuario en el sistema de autenticación.");
+        }
+
+        UserRepresentation user = users.get(0);
+        CredentialRepresentation credential = new CredentialRepresentation();
+        credential.setType(CredentialRepresentation.PASSWORD);
+        credential.setValue(nuevaClave);
+        credential.setTemporary(false);
+
+        usersResource.get(user.getId()).resetPassword(credential);
+        
+        tokenRepository.delete(resetToken);
     }
 }

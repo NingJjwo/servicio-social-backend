@@ -5,6 +5,7 @@ import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
@@ -25,6 +26,26 @@ public class EmailService {
 
     @Value("${spring.mail.from}")
     private String fromEmail;
+
+    @Value("${app.privacy.dpo-email}")
+    private String dpoEmail;
+
+    public void enviarCodigoRecuperacion(String destinatario, String codigo) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom("mapabon222@umariana.edu.co");
+            message.setTo(destinatario);
+            message.setSubject("Código de Recuperación - Servicio Social");
+            message.setText("Hola,\n\nHas solicitado restablecer tu contraseña. Tu código de verificación es:\n\n" 
+                            + codigo + "\n\nEste código es válido por 15 minutos.\n\nSi no solicitaste esto, ignora este correo.");
+            
+            mailSender.send(message);
+            log.info("Correo de recuperación enviado a: {}", destinatario);
+        } catch (Exception e) {
+            log.error("Error al enviar correo a {}: {}", destinatario, e.getMessage());
+            throw new RuntimeException("No se pudo enviar el correo de recuperación.");
+        }
+    }
 
     @Async
     public void sendEmail(String to, String subject, String templateName, Map<String, Object> variables) {
@@ -60,5 +81,25 @@ public class EmailService {
                 "password", password
         );
         sendEmail(to, "Bienvenido al Sistema de Servicio Social", "student-registration", variables);
+    }
+
+    @Async
+    public void enviarNotificacionDPO(String usuarioCorreo, String accion, String detalle) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(dpoEmail);
+            message.setSubject("Solicitud de Datos Personales (Ley 1581) - " + accion);
+            message.setText("Se ha registrado una solicitud de derechos ARCO.\n\n" +
+                            "Usuario: " + usuarioCorreo + "\n" +
+                            "Acción: " + accion + "\n" +
+                            "Detalle: " + detalle + "\n\n" +
+                            "Por favor, proceda según el protocolo de protección de datos.");
+            
+            mailSender.send(message);
+            log.info("Notificación DPO enviada para acción {} de usuario {}", accion, usuarioCorreo);
+        } catch (Exception e) {
+            log.error("Error al enviar notificación DPO: {}", e.getMessage());
+        }
     }
 }
