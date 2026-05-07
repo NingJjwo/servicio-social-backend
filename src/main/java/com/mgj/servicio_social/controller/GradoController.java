@@ -1,6 +1,8 @@
 package com.mgj.servicio_social.controller;
 
+import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.model.Grado;
+import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.GradoService;
 import com.mgj.servicio_social.repository.UsuarioRepository;
 import com.mgj.servicio_social.model.Usuario;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+
 @RestController
 @RequestMapping("/api/grados")
 @RequiredArgsConstructor
@@ -31,13 +34,13 @@ public class GradoController {
 
     @Operation(summary = "Registrar nuevo grado", description = "Crea un grado (ej: 10-A, 11-B) para la institución.")
     @PostMapping
-    public ResponseEntity<Grado> create(JwtAuthenticationToken token, @RequestBody Grado grado) {
+    public ResponseEntity<ModeloGenerico> create(JwtAuthenticationToken token, @RequestBody Grado grado) {
         return new ResponseEntity<>(gradoService.save(grado, getEntidadEduId(token)), HttpStatus.CREATED);
     }
 
     @Operation(summary = "Actualizar grado", description = "Modifica el nombre de un grado existente.")
     @PutMapping("/{id}")
-    public ResponseEntity<Grado> update(@PathVariable UUID id, @RequestBody Grado grado) {
+    public ResponseEntity<ModeloGenerico> update(@PathVariable UUID id, @RequestBody Grado grado) {
         return ResponseEntity.ok(gradoService.update(id, grado));
     }
 
@@ -51,17 +54,21 @@ public class GradoController {
     private UUID getEntidadEduId(JwtAuthenticationToken token) {
         Object idUsuarioStr = token.getTokenAttributes().get("ss-id");
         if (idUsuarioStr == null) {
-            throw new RuntimeException("Token inválido: falta el claim ss-id");
+            throw new BadRequestException("Token inválido: falta el claim ss-id");
         }
         
-        UUID usuarioId = UUID.fromString(idUsuarioStr.toString());
-        Usuario usuario = usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado en base de datos"));
-        
-        if (usuario.getEntidadEducativa() == null) {
-            throw new RuntimeException("El usuario no tiene una institución educativa asignada");
+        try {
+            UUID usuarioId = UUID.fromString(idUsuarioStr.toString());
+            Usuario usuario = usuarioRepository.findById(usuarioId)
+                    .orElseThrow(() -> new BadRequestException("Usuario no encontrado en base de datos"));
+            
+            if (usuario.getEntidadEducativa() == null) {
+                throw new BadRequestException("El usuario no tiene una institución educativa asignada");
+            }
+            
+            return usuario.getEntidadEducativa().getId();
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Token inválido: formato de ss-id incorrecto");
         }
-        
-        return usuario.getEntidadEducativa().getId();
     }
 }

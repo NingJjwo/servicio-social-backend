@@ -1,6 +1,7 @@
 package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.model.Usuario;
+import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -23,14 +24,14 @@ public class UsuarioController {
 
     @Operation(summary = "Examinar un usuario en particular", description = "Recoge los datos del perfil privado de un usuario partiendo estrictamente de su UUID referencial.")
     @GetMapping("/{id}")
-    public ResponseEntity<UsuarioResponseDTO> findById(
+    public ResponseEntity<ModeloGenerico> findById(
             @Parameter(description = "Identificador central de base de datos") @PathVariable UUID id) {
         return ResponseEntity.ok(service.findById(id));
     }
 
     @Operation(summary = "Examinar un usuario por correo", description = "Busca a un usuario usando su dirección de correo electrónico (útil cuando el token no trae el UUID).")
     @GetMapping("/correo/{correo}")
-    public ResponseEntity<UsuarioResponseDTO> findByCorreo(
+    public ResponseEntity<ModeloGenerico> findByCorreo(
             @Parameter(description = "Correo del usuario") @PathVariable String correo) {
         return ResponseEntity.ok(service.findByCorreoDto(correo));
     }
@@ -58,7 +59,7 @@ public class UsuarioController {
 
     @Operation(summary = "Sincronizar correcciones de perfil", description = "Actúa cambiando de golpe números de teléfono, correos de contacto o las respectivas contraseñas vinculadas.")
     @PutMapping("/{id}")
-    public ResponseEntity<UsuarioResponseDTO> update(
+    public ResponseEntity<ModeloGenerico> update(
             @Parameter(description = "UUID personal referenciado a cambiar") @PathVariable UUID id,
             @RequestBody Usuario entity) {
         return ResponseEntity.ok(service.update(id, entity));

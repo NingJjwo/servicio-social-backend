@@ -2,6 +2,7 @@ package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.model.Convenio;
 import com.mgj.servicio_social.model.ConvenioId;
+import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.ConvenioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -30,7 +31,7 @@ public class ConvenioController {
 
     @Operation(summary = "Detalle del convenio", description = "Devuelve el contrato y las fechas clave basado en el cruce de entidades y su ID principal.")
     @GetMapping("/{id}/{idEntEdu}/{idEntSs}")
-    public ResponseEntity<Convenio> findById(
+    public ResponseEntity<ModeloGenerico> findById(
             @Parameter(description = "Identificador interno del convenio") @PathVariable UUID id,
             @Parameter(description = "ID de la entidad educativa") @PathVariable UUID idEntEdu,
             @Parameter(description = "ID de la entidad receptora") @PathVariable UUID idEntSs) {
@@ -52,13 +53,13 @@ public class ConvenioController {
 
     @Operation(summary = "Formalizar nuevo convenio", description = "Genera un registro oficial habilitando ofertas entre la universidad y la entidad.")
     @PostMapping
-    public ResponseEntity<Convenio> create(@RequestBody Convenio entity) {
+    public ResponseEntity<ModeloGenerico> create(@RequestBody Convenio entity) {
         return new ResponseEntity<>(service.save(entity), HttpStatus.CREATED);
     }
 
     @Operation(summary = "Actualizar términos", description = "Modifica fechas, identificadores de contratos y estado activo de un acuerdo vigente.")
     @PutMapping("/{id}/{idEntEdu}/{idEntSs}")
-    public ResponseEntity<Convenio> update(
+    public ResponseEntity<ModeloGenerico> update(
             @Parameter(description = "Identificador interno") @PathVariable UUID id,
             @Parameter(description = "ID de la entidad educativa") @PathVariable UUID idEntEdu,
             @Parameter(description = "ID de la entidad receptora") @PathVariable UUID idEntSs,

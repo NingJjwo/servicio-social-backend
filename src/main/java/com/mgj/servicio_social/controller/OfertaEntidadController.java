@@ -1,7 +1,7 @@
 package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.dto.ofertaDTO.OfertaResponseDTO;
-import com.mgj.servicio_social.model.OfertaEntidad;
+import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.OfertaEntidadService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -30,7 +30,7 @@ public class OfertaEntidadController {
 
     @Operation(summary = "Analizar detalles de oferta", description = "Visualiza cupos, fechas permitidas y perfil buscado en una oferta concreta.")
     @GetMapping("/{id}")
-    public ResponseEntity<OfertaResponseDTO> findById(
+    public ResponseEntity<ModeloGenerico> findById(
             @Parameter(description = "Identificador propio de la oferta") @PathVariable UUID id) {
         return ResponseEntity.ok(service.findById(id));
     }
@@ -42,15 +42,15 @@ public class OfertaEntidadController {
         return ResponseEntity.ok(service.findByEntidadSsId(entidadId));
     }
 
-    @Operation(summary = "Pregonar nueva oferta", description = "Abre un nuevo conjunto de cupos detallando un flujo formativo con fechas definidas mediante la entidad emisora.")
+    @Operation(summary = "Crear una nueva oferta", description = "Abre un nuevo conjunto de cupos detallando un flujo formativo con fechas definidas mediante la entidad emisora.")
     @PostMapping
-    public ResponseEntity<OfertaResponseDTO> create(@jakarta.validation.Valid @RequestBody com.mgj.servicio_social.dto.ofertaDTO.OfertaRequestDTO dto) {
+    public ResponseEntity<ModeloGenerico> create(@jakarta.validation.Valid @RequestBody com.mgj.servicio_social.dto.ofertaDTO.OfertaRequestDTO dto) {
         return new ResponseEntity<>(service.save(dto), HttpStatus.CREATED);
     }
 
     @Operation(summary = "Reestructurar oferta", description = "Edita los cupos remanentes, la narrativa de la oferta o los periodos de habilitación previamente pactados.")
     @PutMapping("/{id}")
-    public ResponseEntity<OfertaResponseDTO> update(
+    public ResponseEntity<ModeloGenerico> update(
             @Parameter(description = "ID UUID referencial a reestructurar") @PathVariable UUID id,
             @jakarta.validation.Valid @RequestBody com.mgj.servicio_social.dto.ofertaDTO.OfertaRequestDTO dto) {
         return ResponseEntity.ok(service.update(id, dto));

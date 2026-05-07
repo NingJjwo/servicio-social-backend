@@ -1,12 +1,12 @@
 package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.model.Departamento;
+
 import com.mgj.servicio_social.service.DepartamentoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,5 +26,6 @@ public class DepartamentoController {
     public ResponseEntity<List<Departamento>> findAll() {
         return ResponseEntity.ok(service.findAll());
     }
+
 
 }

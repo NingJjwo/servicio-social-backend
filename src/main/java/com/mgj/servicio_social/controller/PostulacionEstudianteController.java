@@ -2,6 +2,7 @@ package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.dto.postulacionDTO.PostulacionRequestDTO;
 import com.mgj.servicio_social.dto.postulacionDTO.PostulacionResponseDTO;
+import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.PostulacionEstudianteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -24,7 +25,7 @@ public class PostulacionEstudianteController {
 
     @Operation(summary = "Detalles de postulación asignada", description = "Verifica el estado (ACEPTADO, PENDIENTE, RECHAZADO) de una aplicación específica.")
     @GetMapping("/{id}")
-    public ResponseEntity<PostulacionResponseDTO> findById(
+    public ResponseEntity<ModeloGenerico> findById(
             @Parameter(description = "Identificador central") @PathVariable UUID id) {
         return ResponseEntity.ok(service.findById(id));
     }
@@ -45,19 +46,19 @@ public class PostulacionEstudianteController {
 
     @Operation(summary = "Aplicar a oferta (Postularse)", description = "El estudiante somete su candidatura formalmente para acceder a una plaza o cupo disponible.")
     @PostMapping
-    public ResponseEntity<PostulacionResponseDTO> create(@RequestBody PostulacionRequestDTO dto) {
+    public ResponseEntity<ModeloGenerico> create(@RequestBody PostulacionRequestDTO dto) {
         return new ResponseEntity<>(service.save(dto), HttpStatus.CREATED);
     }
 
     @Operation(summary = "Aceptar postulación", description = "Marca la postulación como aceptada y elimina las demás del mismo estudiante.")
     @PatchMapping("/{id}/aceptar")
-    public ResponseEntity<PostulacionResponseDTO> aceptarPostulacion(@PathVariable UUID id) {
+    public ResponseEntity<ModeloGenerico> aceptarPostulacion(@PathVariable UUID id) {
         return ResponseEntity.ok(service.aceptarPostulacion(id));
     }
 
     @Operation(summary = "Rechazar postulación", description = "Marca la postulación como rechazada.")
     @PatchMapping("/{id}/rechazar")
-    public ResponseEntity<PostulacionResponseDTO> rechazarPostulacion(@PathVariable UUID id) {
+    public ResponseEntity<ModeloGenerico> rechazarPostulacion(@PathVariable UUID id) {
         return ResponseEntity.ok(service.rechazarPostulacion(id));
     }
 }

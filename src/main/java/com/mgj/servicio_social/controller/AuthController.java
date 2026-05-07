@@ -1,6 +1,8 @@
 package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.dto.RegisterRequestDTO;
+import com.mgj.servicio_social.model.GenericResponse;
+import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -9,8 +11,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -22,12 +22,12 @@ public class AuthController {
 
     @PostMapping("/register")
     @Operation(summary = "Registrar nuevo usuario", description = "Creacion de un nuevo usuario en la plataforma.")
-    public ResponseEntity<Map<String, String>> register(@Valid @RequestBody RegisterRequestDTO request) {
+    public ResponseEntity<ModeloGenerico> register(@Valid @RequestBody RegisterRequestDTO request) {
         authService.register(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(Map.of(
-                        "message", "Usuario registrado exitosamente.",
-                        "correo", request.correo()));
+                .body(GenericResponse.builder()
+                        .mensaje("Usuario registrado exitosamente con el correo: " + request.correo())
+                        .build());
     }
 }

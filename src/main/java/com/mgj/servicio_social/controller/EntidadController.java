@@ -1,6 +1,7 @@
 package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.model.Entidad;
+import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.EntidadService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -29,7 +30,7 @@ public class EntidadController {
 
     @Operation(summary = "Ver detalles de entidad", description = "Recupera la información completa (NIT, perfil, contactos) de una entidad.")
     @GetMapping("/{id}")
-    public ResponseEntity<Entidad> findById(@Parameter(description = "UUID base de la entidad") @PathVariable UUID id) {
+    public ResponseEntity<ModeloGenerico> findById(@Parameter(description = "UUID base de la entidad") @PathVariable UUID id) {
         return ResponseEntity.ok(service.findById(id));
     }
 
@@ -41,13 +42,13 @@ public class EntidadController {
 
     @Operation(summary = "Registrar o enlazar entidad", description = "Crea un registro formal para una nueva universidad o centro asociado.")
     @PostMapping
-    public ResponseEntity<Entidad> create(@RequestBody Entidad entity) {
+    public ResponseEntity<ModeloGenerico> create(@RequestBody Entidad entity) {
         return new ResponseEntity<>(service.save(entity), HttpStatus.CREATED);
     }
 
     @Operation(summary = "Modificar información institucional", description = "Actualiza los datos administrativos (NIT, teléfono, perfiles) de la entidad seleccionada.")
     @PutMapping("/{id}")
-    public ResponseEntity<Entidad> update(
+    public ResponseEntity<ModeloGenerico> update(
             @Parameter(description = "El UUID identificador de la entidad a modificar") @PathVariable UUID id, 
             @RequestBody Entidad entity) {
         return ResponseEntity.ok(service.update(id, entity));

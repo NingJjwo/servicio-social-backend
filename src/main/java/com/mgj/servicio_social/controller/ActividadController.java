@@ -1,6 +1,7 @@
 package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.model.Actividad;
+import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.ActividadService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -29,7 +30,7 @@ public class ActividadController {
 
     @Operation(summary = "Buscar actividad por ID", description = "Obtiene los detalles específicos de una actividad mediante su identificador único (UUID).")
     @GetMapping("/{id}")
-    public ResponseEntity<Actividad> findById(@Parameter(description = "Identificador de la actividad") @PathVariable UUID id) {
+    public ResponseEntity<ModeloGenerico> findById(@Parameter(description = "Identificador de la actividad") @PathVariable UUID id) {
         return ResponseEntity.ok(service.findById(id));
     }
 
@@ -41,13 +42,13 @@ public class ActividadController {
 
     @Operation(summary = "Registrar nueva actividad", description = "Crea una nueva actividad asignada a una oferta existente.")
     @PostMapping
-    public ResponseEntity<Actividad> create(@RequestBody Actividad entity) {
+    public ResponseEntity<ModeloGenerico> create(@RequestBody Actividad entity) {
         return new ResponseEntity<>(service.save(entity), HttpStatus.CREATED);
     }
 
     @Operation(summary = "Actualizar actividad", description = "Modifica los detalles (título, fechas, descripción) de una actividad existente.")
     @PutMapping("/{id}")
-    public ResponseEntity<Actividad> update(
+    public ResponseEntity<ModeloGenerico> update(
             @Parameter(description = "Identificador de la actividad a modificar") @PathVariable UUID id, 
             @RequestBody Actividad entity) {
         return ResponseEntity.ok(service.update(id, entity));
