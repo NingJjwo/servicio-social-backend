@@ -3,6 +3,7 @@ package com.mgj.servicio_social.service;
 import com.mgj.servicio_social.dto.RegisterRequestDTO;
 import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
+import java.util.List;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.TipoIdentificacion;
 import com.mgj.servicio_social.model.Usuario;
