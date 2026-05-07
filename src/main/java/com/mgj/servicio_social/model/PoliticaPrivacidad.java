@@ -13,7 +13,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class PoliticaPrivacidad {
+public class PoliticaPrivacidad implements ModeloGenerico {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
