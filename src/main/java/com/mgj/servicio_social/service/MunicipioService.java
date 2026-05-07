@@ -1,6 +1,5 @@
 package com.mgj.servicio_social.service;
 
-
 import com.mgj.servicio_social.model.Municipio;
 import com.mgj.servicio_social.repository.MunicipioRepository;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +19,5 @@ public class MunicipioService {
     public List<Municipio> findByDepartamentoId(UUID departamentoId) {
         return repository.findByDepartamento_IdOrderByNombreAsc(departamentoId);
     }
-
 
 }

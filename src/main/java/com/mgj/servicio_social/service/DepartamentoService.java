@@ -21,5 +21,4 @@ public class DepartamentoService {
         return repository.findAllByOrderByNombreAsc();
     }
 
-
 }

@@ -15,6 +15,7 @@ import org.thymeleaf.context.Context;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -100,6 +101,22 @@ public class EmailService {
             log.info("Notificación DPO enviada para acción {} de usuario {}", accion, usuarioCorreo);
         } catch (Exception e) {
             log.error("Error al enviar notificación DPO: {}", e.getMessage());
+        }
+    }
+
+    @Async
+    public void enviarNotificacionCambioRol(String destinatario, List<String> nuevosRoles) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(destinatario);
+            message.setSubject("Actualización de Roles - Servicio Social");
+            message.setText("Hola,\n\nTus roles en el sistema han sido actualizados.\n" +
+                            "Tus nuevos roles son: " + String.join(", ", nuevosRoles) + "\n\n" +
+                            "Si consideras que esto es un error, por favor contacta al administrador.");
+            mailSender.send(message);
+        } catch (Exception e) {
+            log.error("Error al enviar notificación de cambio de rol a {}: {}", destinatario, e.getMessage());
         }
     }
 }
