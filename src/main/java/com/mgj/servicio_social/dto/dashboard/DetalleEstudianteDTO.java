@@ -1,38 +1,16 @@
 package com.mgj.servicio_social.dto.dashboard;
 
-import lombok.*;
+import com.mgj.servicio_social.model.ModeloGenerico;
+import lombok.Builder;
 import java.util.List;
 
-@Data
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class DetalleEstudianteDTO {
-    private Perfil perfil;
-    private EntidadInfo entidad;
-    private List<BitacoraItem> bitacoraReciente;
+public record DetalleEstudianteDTO(
+        Perfil perfil,
+        EntidadInfo entidad,
+        List<BitacoraItem> bitacoraReciente) implements ModeloGenerico {
 
-    @Data
-    @AllArgsConstructor
-    public static class Perfil {
-        private String identificacion;
-        private String correo;
-        private String telefono;
-    }
-
-    @Data
-    @AllArgsConstructor
-    public static class EntidadInfo {
-        private String nombre;
-        private String tutor;
-    }
-
-    @Data
-    @AllArgsConstructor
-    public static class BitacoraItem {
-        private String fecha;
-        private String actividad;
-        private Double horas;
-        private String estado;
-    }
+    public record Perfil(String identificacion, String correo, String telefono) {}
+    public record EntidadInfo(String nombre, String estado) {}
+    public record BitacoraItem(String fecha, String actividad, double horas, String estado) {}
 }

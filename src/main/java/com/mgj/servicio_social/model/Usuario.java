@@ -14,7 +14,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Usuario {
+public class Usuario implements ModeloGenerico {
 
     @Id
     @Column(name = "id", updatable = false, nullable = false)

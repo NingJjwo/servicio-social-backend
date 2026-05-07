@@ -1,5 +1,6 @@
 package com.mgj.servicio_social.dto.postulacionDTO;
 
+import com.mgj.servicio_social.model.ModeloGenerico;
 import java.sql.Timestamp;
 import java.util.UUID;
 
@@ -10,5 +11,5 @@ public record PostulacionResponseDTO(
                 String nombreOferta,
                 Boolean estado,
                 Timestamp fechaAceptado,
-                Boolean rechazado) {
+                Boolean rechazado) implements ModeloGenerico {
 }

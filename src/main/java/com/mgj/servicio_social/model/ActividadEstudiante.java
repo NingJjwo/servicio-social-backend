@@ -12,7 +12,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ActividadEstudiante {
+public class ActividadEstudiante implements ModeloGenerico {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

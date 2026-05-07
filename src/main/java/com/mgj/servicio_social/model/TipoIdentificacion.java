@@ -12,7 +12,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class TipoIdentificacion {
+public class TipoIdentificacion implements ModeloGenerico {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

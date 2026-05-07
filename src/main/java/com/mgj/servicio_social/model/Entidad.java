@@ -12,7 +12,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Entidad {
+public class Entidad implements ModeloGenerico {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

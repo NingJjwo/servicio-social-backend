@@ -1,5 +1,6 @@
 package com.mgj.servicio_social.dto.usuarioDTO;
 
+import com.mgj.servicio_social.model.ModeloGenerico;
 import java.util.UUID;
 
 public record UsuarioResponseDTO(
@@ -14,5 +15,5 @@ public record UsuarioResponseDTO(
                 String entidadSs,
                 UUID idEntidadSs,
                 String grado,
-                Boolean activo) {
+                Boolean activo) implements ModeloGenerico {
 }

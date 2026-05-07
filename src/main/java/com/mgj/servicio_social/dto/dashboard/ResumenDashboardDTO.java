@@ -1,15 +1,13 @@
 package com.mgj.servicio_social.dto.dashboard;
 
-import lombok.*;
+import com.mgj.servicio_social.model.ModeloGenerico;
+import lombok.Builder;
 
-@Data
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class ResumenDashboardDTO {
-    private Long totalEstudiantes;
-    private Long completados;
-    private Long enProceso;
-    private Long sinIniciar;
-    private Double porcentajeCumplimientoGlobal;
+public record ResumenDashboardDTO(
+        long totalEstudiantes,
+        long completados,
+        long enProceso,
+        long sinIniciar,
+        double porcentajeCumplimientoGlobal) implements ModeloGenerico {
 }

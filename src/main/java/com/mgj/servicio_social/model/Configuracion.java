@@ -10,7 +10,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Configuracion {
+public class Configuracion implements ModeloGenerico {
 
     @Id
     @Column(name = "clave", nullable = false)

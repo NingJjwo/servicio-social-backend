@@ -1,5 +1,6 @@
 package com.mgj.servicio_social.dto.ActividadDTO;
 
+import com.mgj.servicio_social.model.ModeloGenerico;
 import java.util.UUID;
 import java.math.BigDecimal;
 
@@ -13,5 +14,5 @@ public record ActividadEstudianteResponseDTO(
         String retroalimentacionEst,
         String retroalimentacionEnt,
         BigDecimal calificacion,
-        BigDecimal valorHoras) {
+        BigDecimal valorHoras) implements ModeloGenerico {
 }

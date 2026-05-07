@@ -15,7 +15,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Actividad {
+public class Actividad implements ModeloGenerico {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

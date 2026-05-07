@@ -14,7 +14,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Municipio {
+public class Municipio implements ModeloGenerico {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

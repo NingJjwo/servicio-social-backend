@@ -12,7 +12,7 @@ import java.time.LocalTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Convenio {
+public class Convenio implements ModeloGenerico {
 
     @EmbeddedId
     private ConvenioId id;
