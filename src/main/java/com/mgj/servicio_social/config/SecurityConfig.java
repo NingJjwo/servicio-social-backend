@@ -10,6 +10,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -27,24 +29,29 @@ public class SecurityConfig {
     private java.util.List<String> allowedOrigins;
 
     @Bean
+    public RoleHierarchy roleHierarchy() {
+        return RoleHierarchyImpl.fromHierarchy("ROLE_Admin > ROLE_Coordinador\n" +
+                "ROLE_Coordinador > ROLE_Entidad\n" +
+                "ROLE_Entidad > ROLE_Estudiante");
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> {
-                    auth.requestMatchers("/api/auth/register").permitAll();
-                    auth.requestMatchers("/api/auth/forgot-password").permitAll();
-                    auth.requestMatchers("/api/auth/reset-password").permitAll();
+                    auth.requestMatchers("/api/auth/**").permitAll();
                     auth.requestMatchers("/api/health/**").permitAll();
-                    auth.requestMatchers("/api/tipos-identificacion/**", "/api/entidades/**").permitAll();
-                    auth.requestMatchers("/api/usuarios/entidad-educativa/**").permitAll();
+                    auth.requestMatchers("/api/privacidad/politica/actual").permitAll();
+                    auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/tipos-identificacion/**").permitAll();
+                    auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/grados/**").permitAll();
 
                     if (swaggerEnabled) {
                         auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
                     }
 
                     auth.requestMatchers("/error").permitAll();
-
                     auth.anyRequest().authenticated();
                 })
                 .oauth2ResourceServer(oauth2 -> oauth2
@@ -53,5 +60,4 @@ public class SecurityConfig {
 
         return http.build();
     }
-
 }
