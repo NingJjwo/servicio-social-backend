@@ -1,5 +1,6 @@
 package com.mgj.servicio_social.service;
 
+import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Actividad;
 import com.mgj.servicio_social.repository.ActividadRepository;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +24,7 @@ public class ActividadService {
     @Transactional(readOnly = true)
     public Actividad findById(UUID id) {
         return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Actividad no encontrada"));
+                .orElseThrow(() -> new ResourceNotFoundException("Actividad no encontrada con ID: " + id));
     }
 
     @Transactional(readOnly = true)

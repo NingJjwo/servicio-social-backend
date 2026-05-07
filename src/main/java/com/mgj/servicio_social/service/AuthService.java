@@ -1,6 +1,8 @@
 package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.dto.RegisterRequestDTO;
+import com.mgj.servicio_social.exception.BadRequestException;
+import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.TipoIdentificacion;
 import com.mgj.servicio_social.model.Usuario;
@@ -19,7 +21,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -41,26 +42,26 @@ public class AuthService {
     public void register(RegisterRequestDTO request) {
 
         if (usuarioRepository.existsByCorreo(request.correo())) {
-            throw new IllegalArgumentException("Ya existe un usuario registrado con el correo: " + request.correo());
+            throw new BadRequestException("Ya existe un usuario registrado con el correo: " + request.correo());
         }
 
         TipoIdentificacion tipoIdentificacion = tipoIdentificacionRepository
                 .findById(request.idTipoIdentificacion())
-                .orElseThrow(() -> new IllegalArgumentException("Tipo de identificación no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Tipo de identificación no encontrado"));
 
         Entidad entidadEducativa = Optional.ofNullable(request.idEntidadEducativa())
                 .map(id -> entidadRepository.findById(id)
-                    .orElseThrow(() -> new IllegalArgumentException("Entidad educativa no encontrada")))
+                    .orElseThrow(() -> new ResourceNotFoundException("Entidad educativa no encontrada")))
                 .orElse(null);
 
         Entidad entidadSs = Optional.ofNullable(request.idEntidadSs())
                 .map(id -> entidadRepository.findById(id)
-                    .orElseThrow(() -> new IllegalArgumentException("Entidad de servicio social no encontrada")))
+                    .orElseThrow(() -> new ResourceNotFoundException("Entidad de servicio social no encontrada")))
                 .orElse(null);
 
         com.mgj.servicio_social.model.Grado grado = Optional.ofNullable(request.idGrado())
                 .map(id -> gradoRepository.findById(id)
-                    .orElseThrow(() -> new IllegalArgumentException("Grado no encontrado")))
+                    .orElseThrow(() -> new ResourceNotFoundException("Grado no encontrado")))
                 .orElse(null);
 
         UUID backendId = UUID.randomUUID();
@@ -124,10 +125,10 @@ public class AuthService {
                 
                 usersResource.get(keycloakIdStr).resetPassword(credential);
             } else if (response.getStatus() == 409) {
-                throw new IllegalArgumentException("El correo ya existe en el sistema de autenticación.");
+                throw new BadRequestException("El correo ya existe en el sistema de autenticación.");
             } else {
                 log.error("Error al crear usuario en Keycloak. Status: {}. Response: {}", response.getStatus(), response.readEntity(String.class));
-                throw new RuntimeException("Error al crear la cuenta de usuario.");
+                throw new RuntimeException("Error inesperado al crear la cuenta de usuario.");
             }
         }
     }

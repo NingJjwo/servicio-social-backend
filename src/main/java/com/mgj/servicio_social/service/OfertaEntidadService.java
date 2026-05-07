@@ -2,6 +2,7 @@ package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.dto.ofertaDTO.OfertaRequestDTO;
 import com.mgj.servicio_social.dto.ofertaDTO.OfertaResponseDTO;
+import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.repository.OfertaEntidadRepository;
@@ -35,7 +36,7 @@ public class OfertaEntidadService {
     public OfertaResponseDTO findById(UUID id) {
         return repository.findById(id)
                 .map(this::mapToResponseDTO)
-                .orElseThrow(() -> new RuntimeException("OfertaEntidad no encontrada"));
+                .orElseThrow(() -> new ResourceNotFoundException("Oferta no encontrada con ID: " + id));
     }
 
     @Transactional(readOnly = true)
@@ -48,7 +49,7 @@ public class OfertaEntidadService {
     @Transactional
     public OfertaResponseDTO save(OfertaRequestDTO dto) {
         Entidad entidad = entidadRepository.findById(dto.idEntidadSs())
-                .orElseThrow(() -> new RuntimeException("Entidad no encontrada"));
+                .orElseThrow(() -> new ResourceNotFoundException("Entidad no encontrada con ID: " + dto.idEntidadSs()));
 
         OfertaEntidad entity = new OfertaEntidad();
         entity.setEntidad(entidad);
@@ -67,11 +68,11 @@ public class OfertaEntidadService {
     @Transactional
     public OfertaResponseDTO update(UUID id, OfertaRequestDTO dto) {
         OfertaEntidad existing = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("OfertaEntidad no encontrada"));
+                .orElseThrow(() -> new ResourceNotFoundException("Oferta no encontrada con ID: " + id));
 
         if (dto.idEntidadSs() != null) {
             Entidad entidad = entidadRepository.findById(dto.idEntidadSs())
-                    .orElseThrow(() -> new RuntimeException("Entidad no encontrada"));
+                    .orElseThrow(() -> new ResourceNotFoundException("Entidad no encontrada con ID: " + dto.idEntidadSs()));
             existing.setEntidad(entidad);
         }
 

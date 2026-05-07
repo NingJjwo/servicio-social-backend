@@ -6,6 +6,8 @@ import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
 import com.mgj.servicio_social.dto.dashboard.*;
+import com.mgj.servicio_social.exception.BadRequestException;
+import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.*;
 import com.mgj.servicio_social.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -128,7 +130,8 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public DetalleEstudianteDTO getDetalleEstudiante(UUID id) {
-        Usuario u = usuarioRepository.findById(id).orElseThrow();
+        Usuario u = usuarioRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado con ID: " + id));
         List<ActividadEstudiante> activities = actividadEstudianteRepository.findByEstudiante_Id(id);
 
         DetalleEstudianteDTO.Perfil perfil = new DetalleEstudianteDTO.Perfil(u.getIdentificacion(), u.getCorreo(), u.getTelefono());
@@ -157,12 +160,12 @@ public class DashboardService {
     @Transactional
     public void updateMetaHoras(UUID idEntEdu, String valor) {
         Entidad entidad = entidadRepository.findById(idEntEdu)
-                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Entidad no encontrada"));
+                .orElseThrow(() -> new ResourceNotFoundException("Entidad no encontrada con ID: " + idEntEdu));
         try {
             entidad.setMetaHoras(Double.parseDouble(valor));
             entidadRepository.save(entidad);
         } catch (NumberFormatException e) {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "El valor de la meta debe ser un número");
+            throw new BadRequestException("El valor de la meta debe ser un número válido: " + valor);
         }
     }
 
@@ -225,7 +228,6 @@ public class DashboardService {
             });
             
             document.open();
-            // Agregar el logo físico "ServiSocial"
             try {
                 com.lowagie.text.Image img = com.lowagie.text.Image.getInstance("C:/Users/Marian Pabon/OneDrive/Desktop/servicio-social-microfrontend/public/full-logo.png");
                 img.scaleToFit(180, 80);
@@ -233,7 +235,7 @@ public class DashboardService {
                 img.setSpacingAfter(15f);
                 document.add(img);
             } catch (Exception e) {
-                // Si la ruta falla en algún momento, el PDF no colapsa, simplemente omite la imagen o inserta texto básico
+                // Ignore image error
             }
 
             Font font = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18, new java.awt.Color(30, 41, 59));
@@ -246,8 +248,8 @@ public class DashboardService {
             table.setWidthPercentage(100f);
 
             String[] headers = {"Identificación", "Nombre", "Grado", "Entidad", "H. Val", "H. Tot", "%", "Estado"};
-            Font headerFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, new java.awt.Color(107, 33, 168)); // purple-800
-            java.awt.Color headerBg = new java.awt.Color(243, 232, 255); // purple-100 'morado tenue'
+            Font headerFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, new java.awt.Color(107, 33, 168));
+            java.awt.Color headerBg = new java.awt.Color(243, 232, 255);
 
             for (String h : headers) {
                 PdfPCell cell = new PdfPCell(new Phrase(h, headerFont));
@@ -256,11 +258,11 @@ public class DashboardService {
                 cell.setBackgroundColor(headerBg);
                 cell.setPadding(8f);
                 cell.setBorderWidth(0.5f);
-                cell.setBorderColor(new java.awt.Color(216, 180, 254)); // purple-300
+                cell.setBorderColor(new java.awt.Color(216, 180, 254));
                 table.addCell(cell);
             }
 
-            Font cellFont = FontFactory.getFont(FontFactory.HELVETICA, 9, new java.awt.Color(55, 65, 81)); // gray-700
+            Font cellFont = FontFactory.getFont(FontFactory.HELVETICA, 9, new java.awt.Color(55, 65, 81));
             boolean alternate = false;
 
             for (VistaSeguimientoEstudiante v : data) {
@@ -284,7 +286,7 @@ public class DashboardService {
                     c.setVerticalAlignment(Element.ALIGN_MIDDLE);
                     c.setPadding(6f);
                     c.setBorderWidth(0.5f);
-                    c.setBorderColor(new java.awt.Color(229, 231, 235)); // gray-200
+                    c.setBorderColor(new java.awt.Color(229, 231, 235));
                     table.addCell(c);
                 }
                 alternate = !alternate;
@@ -294,7 +296,7 @@ public class DashboardService {
             document.close();
             return out.toByteArray();
         } catch (Exception e) {
-            throw new RuntimeException("Error al generar PDF", e);
+            throw new RuntimeException("Error inesperado al generar el PDF del reporte");
         }
     }
 }

@@ -1,14 +1,13 @@
 package com.mgj.servicio_social.service;
 
+import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.Grado;
 import com.mgj.servicio_social.repository.GradoRepository;
 import com.mgj.servicio_social.repository.EntidadRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
@@ -28,7 +27,7 @@ public class GradoService {
     @Transactional
     public Grado save(Grado grado, UUID idEntEdu) {
         Entidad entidad = entidadRepository.findById(idEntEdu)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Entidad educativa no encontrada"));
+                .orElseThrow(() -> new ResourceNotFoundException("Entidad educativa no encontrada con ID: " + idEntEdu));
         grado.setEntidadEducativa(entidad);
         return gradoRepository.save(grado);
     }
@@ -36,7 +35,7 @@ public class GradoService {
     @Transactional
     public Grado update(UUID id, Grado details) {
         Grado grado = gradoRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Grado no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Grado no encontrado con ID: " + id));
         grado.setNombre(details.getNombre());
         return gradoRepository.save(grado);
     }
@@ -44,7 +43,7 @@ public class GradoService {
     @Transactional
     public void delete(UUID id) {
         if (!gradoRepository.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Grado no encontrado");
+            throw new ResourceNotFoundException("Grado no encontrado con ID: " + id);
         }
         gradoRepository.deleteById(id);
     }

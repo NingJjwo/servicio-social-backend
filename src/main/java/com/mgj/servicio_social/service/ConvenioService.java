@@ -1,5 +1,6 @@
 package com.mgj.servicio_social.service;
 
+import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Convenio;
 import com.mgj.servicio_social.model.ConvenioId;
 import com.mgj.servicio_social.repository.ConvenioRepository;
@@ -24,7 +25,7 @@ public class ConvenioService {
     @Transactional(readOnly = true)
     public Convenio findById(ConvenioId id) {
         return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Convenio no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Convenio no encontrado con ID proporcionado"));
     }
 
     @Transactional(readOnly = true)

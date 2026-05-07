@@ -1,5 +1,6 @@
 package com.mgj.servicio_social.service;
 
+import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.repository.EntidadRepository;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +24,7 @@ public class EntidadService {
     @Transactional(readOnly = true)
     public Entidad findById(UUID id) {
         return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Entidad no encontrada"));
+                .orElseThrow(() -> new ResourceNotFoundException("Entidad no encontrada con ID: " + id));
     }
 
     @Transactional(readOnly = true)

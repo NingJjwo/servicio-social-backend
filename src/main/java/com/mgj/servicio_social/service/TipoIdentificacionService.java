@@ -1,5 +1,6 @@
 package com.mgj.servicio_social.service;
 
+import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.TipoIdentificacion;
 import com.mgj.servicio_social.repository.TipoIdentificacionRepository;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +24,7 @@ public class TipoIdentificacionService {
     @Transactional(readOnly = true)
     public TipoIdentificacion findById(UUID id) {
         return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("TipoIdentificacion no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Tipo de identificación no encontrado con ID: " + id));
     }
 
     @Transactional

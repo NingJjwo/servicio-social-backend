@@ -2,6 +2,8 @@ package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.dto.ActividadDTO.ActividadEstudianteRequestDTO;
 import com.mgj.servicio_social.dto.ActividadDTO.ActividadEstudianteResponseDTO;
+import com.mgj.servicio_social.exception.ResourceNotFoundException;
+import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.model.Actividad;
 import com.mgj.servicio_social.model.ActividadEstudiante;
 import com.mgj.servicio_social.model.Usuario;
@@ -46,7 +48,7 @@ public class ActividadEstudianteService {
     public ActividadEstudianteResponseDTO findById(UUID id) {
         return repository.findById(id)
                 .map(this::convertToResponseDTO)
-                .orElseThrow(() -> new RuntimeException("ActividadEstudiante no encontrada"));
+                .orElseThrow(() -> new ResourceNotFoundException("Registro de actividad no encontrado con ID: " + id));
     }
 
     @Transactional(readOnly = true)
@@ -65,15 +67,14 @@ public class ActividadEstudianteService {
 
     @Transactional
     public ActividadEstudianteResponseDTO save(ActividadEstudianteRequestDTO dto) {
-        // Validar si el estudiante ya registró esta actividad
         if (repository.existsByActividad_IdAndEstudiante_Id(dto.idActividad(), dto.idEstudiante())) {
-            throw new RuntimeException("El estudiante ya ha registrado evidencia para esta actividad");
+            throw new BadRequestException("El estudiante ya ha registrado evidencia para esta actividad");
         }
 
         Actividad actividad = actividadRepository.findById(dto.idActividad())
-                .orElseThrow(() -> new RuntimeException("Actividad no encontrada"));
+                .orElseThrow(() -> new ResourceNotFoundException("Actividad no encontrada con ID: " + dto.idActividad()));
         Usuario estudiante = usuarioRepository.findById(dto.idEstudiante())
-                .orElseThrow(() -> new RuntimeException("Estudiante no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado con ID: " + dto.idEstudiante()));
 
         String nombreArchivo = null;
         if (dto.archivoEvidencia() != null && !dto.archivoEvidencia().isEmpty()) {
@@ -105,7 +106,7 @@ public class ActividadEstudianteService {
             Files.copy(file.getInputStream(), root.resolve(nombreFinal), StandardCopyOption.REPLACE_EXISTING);
             return nombreFinal;
         } catch (IOException e) {
-            throw new RuntimeException("Error al guardar el archivo de evidencia: " + e.getMessage());
+            throw new BadRequestException("Error al guardar el archivo de evidencia: " + e.getMessage());
         }
     }
 
@@ -114,7 +115,6 @@ public class ActividadEstudianteService {
             return "";
         }
         
-        // Remover acentos y caracteres especiales básicos
         String normalized = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")
                 .replaceAll("[^a-zA-Z0-9\\s]", "");
@@ -145,7 +145,7 @@ public class ActividadEstudianteService {
     public ActividadEstudianteResponseDTO calificar(UUID id, BigDecimal calificacion, String observacion,
             String retroalimentacionEnt) {
         ActividadEstudiante entity = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("ActividadEstudiante no encontrada"));
+                .orElseThrow(() -> new ResourceNotFoundException("Registro de actividad no encontrado con ID: " + id));
 
         entity.setCalificacion(calificacion);
         entity.setObservacion(observacion);

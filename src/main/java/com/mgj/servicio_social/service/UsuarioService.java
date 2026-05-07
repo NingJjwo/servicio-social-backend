@@ -1,5 +1,7 @@
 package com.mgj.servicio_social.service;
 
+import com.mgj.servicio_social.exception.ResourceNotFoundException;
+import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
@@ -8,8 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mgj.servicio_social.dto.usuarioDTO.UsuarioResponseDTO;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -20,7 +20,7 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public UsuarioResponseDTO findById(UUID id) {
         Usuario usuario = repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + id));
         return mapToResponseDTO(usuario);
     }
 
@@ -43,13 +43,13 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public Usuario findByCorreo(String correo) {
         return repository.findByCorreo(correo)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado con correo: " + correo));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con correo: " + correo));
     }
 
     @Transactional(readOnly = true)
     public UsuarioResponseDTO findByCorreoDto(String correo) {
         Usuario usuario = repository.findByCorreo(correo)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con correo: " + correo));
         return mapToResponseDTO(usuario);
     }
 
@@ -71,7 +71,7 @@ public class UsuarioService {
     @Transactional
     public Usuario save(Usuario entity) {
         if (repository.existsByCorreo(entity.getCorreo())) {
-            throw new RuntimeException("El correo ya está registrado");
+            throw new BadRequestException("El correo ya está registrado: " + entity.getCorreo());
         }
         return repository.save(entity);
     }
@@ -79,7 +79,7 @@ public class UsuarioService {
     @Transactional
     public UsuarioResponseDTO update(UUID id, Usuario entity) {
         Usuario existing = repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + id));
 
         if (entity.getIdentificacion() != null)
             existing.setIdentificacion(entity.getIdentificacion());

@@ -28,8 +28,6 @@ public class EmailService {
 
     @Async
     public void sendEmail(String to, String subject, String templateName, Map<String, Object> variables) {
-        log.info("Enviando correo a {} con asunto: {}", to, subject);
-        
         try {
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(

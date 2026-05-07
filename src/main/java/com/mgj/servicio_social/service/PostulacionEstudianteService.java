@@ -2,6 +2,7 @@ package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.dto.postulacionDTO.PostulacionRequestDTO;
 import com.mgj.servicio_social.dto.postulacionDTO.PostulacionResponseDTO;
+import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.PostulacionEstudiante;
 import com.mgj.servicio_social.repository.PostulacionEstudianteRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
@@ -29,7 +30,7 @@ public class PostulacionEstudianteService {
     public PostulacionResponseDTO findById(UUID id) {
         return repository.findById(id)
                 .map(this::mapToResponseDTO)
-                .orElseThrow(() -> new RuntimeException("PostulacionEstudiante no encontrada"));
+                .orElseThrow(() -> new ResourceNotFoundException("Postulación no encontrada con ID: " + id));
     }
 
     @Transactional(readOnly = true)
@@ -55,13 +56,13 @@ public class PostulacionEstudianteService {
 
         if (dto.idEstudiante() != null) {
             Usuario estudiante = usuarioRepository.findById(dto.idEstudiante())
-                    .orElseThrow(() -> new RuntimeException("Estudiante no encontrado"));
+                    .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado con ID: " + dto.idEstudiante()));
             entity.setEstudiante(estudiante);
         }
 
         if (dto.idOfertaEntSs() != null) {
             OfertaEntidad oferta = ofertaEntidadRepository.findById(dto.idOfertaEntSs())
-                    .orElseThrow(() -> new RuntimeException("OfertaEntidad no encontrada"));
+                    .orElseThrow(() -> new ResourceNotFoundException("Oferta no encontrada con ID: " + dto.idOfertaEntSs()));
             entity.setOfertaEntidad(oferta);
         }
 
@@ -71,7 +72,7 @@ public class PostulacionEstudianteService {
     @Transactional
     public PostulacionResponseDTO rechazarPostulacion(UUID id) {
         PostulacionEstudiante existing = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("PostulacionEstudiante no encontrada"));
+                .orElseThrow(() -> new ResourceNotFoundException("Postulación no encontrada con ID: " + id));
         existing.setRechazado(true);
         return mapToResponseDTO(repository.save(existing));
     }
@@ -79,7 +80,7 @@ public class PostulacionEstudianteService {
     @Transactional
     public PostulacionResponseDTO aceptarPostulacion(UUID id) {
         PostulacionEstudiante existing = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("PostulacionEstudiante no encontrada"));
+                .orElseThrow(() -> new ResourceNotFoundException("Postulación no encontrada con ID: " + id));
 
         existing.setEstado(true);
         existing.setRechazado(false);
