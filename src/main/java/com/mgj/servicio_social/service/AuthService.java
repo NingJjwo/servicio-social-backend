@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.resource.UsersResource;
 import org.keycloak.representations.idm.CredentialRepresentation;
+import org.keycloak.representations.idm.RoleRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -46,7 +47,6 @@ public class AuthService {
 
     @Transactional
     public void register(RegisterRequestDTO request) {
-
         if (usuarioRepository.existsByCorreo(request.correo())) {
             throw new BadRequestException("Ya existe un usuario registrado con el correo: " + request.correo());
         }
@@ -70,12 +70,12 @@ public class AuthService {
                     .orElseThrow(() -> new ResourceNotFoundException("Grado no encontrado")))
                 .orElse(null);
 
-        UUID backendId = UUID.randomUUID();
+        // 1. Create in Keycloak and get the official ID
+        UUID officialId = createUserInKeycloak(request);
 
-        createUserInKeycloak(request, backendId);
-
+        // 2. Use official ID for local DB
         Usuario usuario = Usuario.builder()
-                .id(backendId) 
+                .id(officialId) 
                 .identificacion(request.identificacion())
                 .tipoIdentificacion(tipoIdentificacion)
                 .nombres(request.nombres())
@@ -99,12 +99,11 @@ public class AuthService {
             if (request.fechaNacimiento() != null) {
                 esMenor = request.fechaNacimiento().plusYears(18).isAfter(java.time.LocalDate.now());
             }
-            privacyService.registrarConsentimiento(backendId, actual.getId(), esMenor, request.acudienteNombre(), "REGISTRO_INICIAL");
+            privacyService.registrarConsentimiento(officialId, actual.getId(), esMenor, request.acudienteNombre(), "REGISTRO_INICIAL");
         }
     }
 
-    private void createUserInKeycloak(RegisterRequestDTO request, UUID backendId) {
-
+    private UUID createUserInKeycloak(RegisterRequestDTO request) {
         UserRepresentation userRepresentation = new UserRepresentation();
         userRepresentation.setUsername(request.correo());
         userRepresentation.setFirstName(request.nombres());
@@ -113,8 +112,6 @@ public class AuthService {
         userRepresentation.setEnabled(true);
         userRepresentation.setEmailVerified(true);
         
-        String uuidStr = backendId.toString();
-        userRepresentation.singleAttribute("id", uuidStr);
         userRepresentation.singleAttribute("identificacion", request.identificacion());
         
         if (request.idEntidadEducativa() != null) {
@@ -127,25 +124,33 @@ public class AuthService {
             userRepresentation.singleAttribute("ss-id-ent-edu", request.idEntidadSs().toString());
         }
 
-        userRepresentation.singleAttribute("ss-id", backendId.toString());
-
         UsersResource usersResource = keycloakAdminClient.realm(realm).users();
 
         try (Response response = usersResource.create(userRepresentation)) {
             if (response.getStatus() == 201) {
                 String location = response.getHeaderString("Location");
                 String keycloakIdStr = location.substring(location.lastIndexOf("/") + 1);
+                UUID officialId = UUID.fromString(keycloakIdStr);
+
                 CredentialRepresentation credential = new CredentialRepresentation();
                 credential.setType(CredentialRepresentation.PASSWORD);
                 credential.setValue(request.clave());
                 credential.setTemporary(false);
                 
                 usersResource.get(keycloakIdStr).resetPassword(credential);
+                
+                try {
+                    RoleRepresentation studentRole = keycloakAdminClient.realm(realm).roles().get("Estudiante").toRepresentation();
+                    usersResource.get(keycloakIdStr).roles().realmLevel().add(java.util.List.of(studentRole));
+                } catch (Exception e) {
+                    log.error("Error al asignar rol predeterminado 'Estudiante': {}", e.getMessage());
+                }
+                
+                return officialId;
             } else if (response.getStatus() == 409) {
                 throw new BadRequestException("El correo ya existe en el sistema de autenticación.");
             } else {
-                log.error("Error al crear usuario en Keycloak. Status: {}. Response: {}", response.getStatus(), response.readEntity(String.class));
-                throw new RuntimeException("Error inesperado al crear la cuenta de usuario.");
+                throw new RuntimeException("Error al crear usuario en Keycloak.");
             }
         }
     }
