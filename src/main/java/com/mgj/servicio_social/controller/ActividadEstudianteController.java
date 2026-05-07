@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -28,6 +29,7 @@ public class ActividadEstudianteController {
 
     @Operation(summary = "Consultar historial general", description = "Devuelve ltodos los registros disponibles de actividades realizadas por los estudiantes.")
     @GetMapping
+    @PreAuthorize("hasAnyRole('Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> findAll() {
         List<ActividadEstudianteResponseDTO> list = service.findAll();
         return ResponseEntity.ok(GenericListData.<ActividadEstudianteResponseDTO>builder().data(list).build());
@@ -35,6 +37,7 @@ public class ActividadEstudianteController {
 
     @Operation(summary = "Obtener seguimiento específico", description = "Recupera la calificación, asistencia y evidencias exactas de un cruce entre actividad y estudiante.")
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('Estudiante', 'Entidad', 'Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> findById(
             @Parameter(description = "ID del registro") @PathVariable UUID id) {
         return ResponseEntity.ok(service.findById(id));
@@ -42,6 +45,7 @@ public class ActividadEstudianteController {
 
     @Operation(summary = "Listar asistentes de una actividad", description = "Filtra todos los registros asociados exclusivamente a una actividad puntual.")
     @GetMapping("/actividad/{actividadId}")
+    @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> findByActividad(
             @Parameter(description = "UUID de la actividad base") @PathVariable UUID actividadId) {
         List<ActividadEstudianteResponseDTO> list = service.findByActividadId(actividadId);
@@ -50,6 +54,7 @@ public class ActividadEstudianteController {
 
     @Operation(summary = "Historial por estudiante", description = "Obtiene todo el conjunto de tareas y asistencias correspondientes a un único estudiante.")
     @GetMapping("/estudiante/{estudianteId}")
+    @PreAuthorize("hasAnyRole('Estudiante', 'Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> findByEstudiante(
             @Parameter(description = "UUID del usuario/estudiante") @PathVariable UUID estudianteId) {
         List<ActividadEstudianteResponseDTO> list = service.findByEstudianteId(estudianteId);
@@ -58,12 +63,14 @@ public class ActividadEstudianteController {
 
     @Operation(summary = "Registrar control de actividad", description = "Toma nota de asistencia o califica a un estudiante sobre una actividad en ejecución.")
     @PostMapping(consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> create(@ModelAttribute ActividadEstudianteRequestDTO dto) {
         return new ResponseEntity<>(service.save(dto), HttpStatus.CREATED);
     }
 
     @Operation(summary = "Calificar actividad", description = "Registra la calificación, observación y retroalimentación del tutor, marcando la asistencia como confirmada.")
     @PutMapping("/{id}/calificar")
+    @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> calificar(
             @Parameter(description = "ID del registro") @PathVariable UUID id,
             @RequestBody CalificarRequestDTO dto) {
@@ -72,6 +79,7 @@ public class ActividadEstudianteController {
 
     @Operation(summary = "Eliminar seguimiento", description = "Borra el registro de la participación de un estudiante frente a una actividad.")
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> delete(
             @Parameter(description = "ID del registro") @PathVariable UUID id) {
         service.delete(id);

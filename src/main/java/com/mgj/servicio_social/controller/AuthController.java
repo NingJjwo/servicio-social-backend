@@ -12,11 +12,13 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
+@PreAuthorize("permitAll()")
 @Tag(name = "Autenticación y Registro", description = "Gestión del ciclo de vida de usuarios: registro e integración con Keycloak")
 public class AuthController {
 

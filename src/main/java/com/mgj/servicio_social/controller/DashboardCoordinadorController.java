@@ -13,6 +13,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
@@ -23,6 +24,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/dashboard/coordinador")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('Coordinador', 'Admin')")
 public class DashboardCoordinadorController {
 
     private final DashboardService dashboardService;

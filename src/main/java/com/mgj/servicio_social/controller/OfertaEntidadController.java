@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -27,6 +28,7 @@ public class OfertaEntidadController {
 
     @Operation(summary = "Ver todas las ofertas vigentes e históricas", description = "Captura el directorio absoluto de todos los cupos y descripciones de las ofertas listadas globalmente.")
     @GetMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> findAll() {
         List<OfertaResponseDTO> ofertas = service.findAll();
         return ResponseEntity.ok(GenericListData.<OfertaResponseDTO>builder().data(ofertas).build());
@@ -34,6 +36,7 @@ public class OfertaEntidadController {
 
     @Operation(summary = "Analizar detalles de oferta", description = "Visualiza cupos, fechas permitidas y perfil buscado en una oferta concreta.")
     @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> findById(
             @Parameter(description = "Identificador propio de la oferta") @PathVariable UUID id) {
         return ResponseEntity.ok(service.findById(id));
@@ -41,6 +44,7 @@ public class OfertaEntidadController {
 
     @Operation(summary = "Agrupar ofertas por entidad", description = "Facilita ver todas las plazas laborales e investigativas que tiene abiertas una entidad de servicio social específica.")
     @GetMapping("/entidad-ss/{entidadId}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> findByEntidadSs(
             @Parameter(description = "UUID referencial del centro o empresa") @PathVariable UUID entidadId) {
         List<OfertaResponseDTO> ofertas = service.findByEntidadSsId(entidadId);
@@ -49,12 +53,14 @@ public class OfertaEntidadController {
 
     @Operation(summary = "Crear una nueva oferta", description = "Abre un nuevo conjunto de cupos detallando un flujo formativo con fechas definidas mediante la entidad emisora.")
     @PostMapping
+    @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> create(@jakarta.validation.Valid @RequestBody OfertaRequestDTO dto) {
         return new ResponseEntity<>(service.save(dto), HttpStatus.CREATED);
     }
 
     @Operation(summary = "Reestructurar oferta", description = "Edita los cupos remanentes, la narrativa de la oferta o los periodos de habilitación previamente pactados.")
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> update(
             @Parameter(description = "ID UUID referencial a reestructurar") @PathVariable UUID id,
             @jakarta.validation.Valid @RequestBody OfertaRequestDTO dto) {
@@ -63,6 +69,7 @@ public class OfertaEntidadController {
 
     @Operation(summary = "Retirar oferta del portafolio", description = "Si ya no se requieren practicantes o fue un error, borra drásticamente la oferta disponible de la base activa.")
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> delete(
             @Parameter(description = "UUID exacto de la directiva/oferta descartada") @PathVariable UUID id) {
         service.delete(id);

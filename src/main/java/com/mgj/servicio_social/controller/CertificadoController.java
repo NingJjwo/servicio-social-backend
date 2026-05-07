@@ -26,6 +26,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/certificado")
 @RequiredArgsConstructor
+@PreAuthorize("isAuthenticated()")
 @Tag(name = "Certificado de Cumplimiento", description = "HUSSO-08: Generación y gestión del certificado de servicio social")
 public class CertificadoController {
 
