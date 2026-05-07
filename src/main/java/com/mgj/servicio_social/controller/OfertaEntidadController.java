@@ -1,6 +1,9 @@
 package com.mgj.servicio_social.controller;
 
+import com.mgj.servicio_social.dto.ofertaDTO.OfertaRequestDTO;
 import com.mgj.servicio_social.dto.ofertaDTO.OfertaResponseDTO;
+import com.mgj.servicio_social.model.GenericListData;
+import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.OfertaEntidadService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,8 +27,9 @@ public class OfertaEntidadController {
 
     @Operation(summary = "Ver todas las ofertas vigentes e históricas", description = "Captura el directorio absoluto de todos los cupos y descripciones de las ofertas listadas globalmente.")
     @GetMapping
-    public ResponseEntity<List<OfertaResponseDTO>> findAll() {
-        return ResponseEntity.ok(service.findAll());
+    public ResponseEntity<ModeloGenerico> findAll() {
+        List<OfertaResponseDTO> ofertas = service.findAll();
+        return ResponseEntity.ok(GenericListData.<OfertaResponseDTO>builder().data(ofertas).build());
     }
 
     @Operation(summary = "Analizar detalles de oferta", description = "Visualiza cupos, fechas permitidas y perfil buscado en una oferta concreta.")
@@ -37,14 +41,15 @@ public class OfertaEntidadController {
 
     @Operation(summary = "Agrupar ofertas por entidad", description = "Facilita ver todas las plazas laborales e investigativas que tiene abiertas una entidad de servicio social específica.")
     @GetMapping("/entidad-ss/{entidadId}")
-    public ResponseEntity<List<OfertaResponseDTO>> findByEntidadSs(
+    public ResponseEntity<ModeloGenerico> findByEntidadSs(
             @Parameter(description = "UUID referencial del centro o empresa") @PathVariable UUID entidadId) {
-        return ResponseEntity.ok(service.findByEntidadSsId(entidadId));
+        List<OfertaResponseDTO> ofertas = service.findByEntidadSsId(entidadId);
+        return ResponseEntity.ok(GenericListData.<OfertaResponseDTO>builder().data(ofertas).build());
     }
 
     @Operation(summary = "Crear una nueva oferta", description = "Abre un nuevo conjunto de cupos detallando un flujo formativo con fechas definidas mediante la entidad emisora.")
     @PostMapping
-    public ResponseEntity<ModeloGenerico> create(@jakarta.validation.Valid @RequestBody com.mgj.servicio_social.dto.ofertaDTO.OfertaRequestDTO dto) {
+    public ResponseEntity<ModeloGenerico> create(@jakarta.validation.Valid @RequestBody OfertaRequestDTO dto) {
         return new ResponseEntity<>(service.save(dto), HttpStatus.CREATED);
     }
 
@@ -52,15 +57,15 @@ public class OfertaEntidadController {
     @PutMapping("/{id}")
     public ResponseEntity<ModeloGenerico> update(
             @Parameter(description = "ID UUID referencial a reestructurar") @PathVariable UUID id,
-            @jakarta.validation.Valid @RequestBody com.mgj.servicio_social.dto.ofertaDTO.OfertaRequestDTO dto) {
+            @jakarta.validation.Valid @RequestBody OfertaRequestDTO dto) {
         return ResponseEntity.ok(service.update(id, dto));
     }
 
     @Operation(summary = "Retirar oferta del portafolio", description = "Si ya no se requieren practicantes o fue un error, borra drásticamente la oferta disponible de la base activa.")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(
+    public ResponseEntity<ModeloGenerico> delete(
             @Parameter(description = "UUID exacto de la directiva/oferta descartada") @PathVariable UUID id) {
         service.delete(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(GenericResponse.builder().mensaje("Oferta eliminada exitosamente").build());
     }
 }

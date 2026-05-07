@@ -2,6 +2,8 @@ package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.model.Convenio;
 import com.mgj.servicio_social.model.ConvenioId;
+import com.mgj.servicio_social.model.GenericListData;
+import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.ConvenioService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,8 +27,9 @@ public class ConvenioController {
 
     @Operation(summary = "Listado global de convenios", description = "Recupera absolutamente todos los convenios almacenados en la plataforma.")
     @GetMapping
-    public ResponseEntity<List<Convenio>> findAll() {
-        return ResponseEntity.ok(service.findAll());
+    public ResponseEntity<ModeloGenerico> findAll() {
+        List<Convenio> convenios = service.findAll();
+        return ResponseEntity.ok(GenericListData.<Convenio>builder().data(convenios).build());
     }
 
     @Operation(summary = "Detalle del convenio", description = "Devuelve el contrato y las fechas clave basado en el cruce de entidades y su ID principal.")
@@ -41,14 +44,16 @@ public class ConvenioController {
 
     @Operation(summary = "Convenios por universidad", description = "Busca los convenios asociados a una entidad educativa en específico.")
     @GetMapping("/entidad-educativa/{entidadId}")
-    public ResponseEntity<List<Convenio>> findByEntidadEducativa(@Parameter(description = "UUID de la entidad educativa") @PathVariable UUID entidadId) {
-        return ResponseEntity.ok(service.findByEntidadEducativaId(entidadId));
+    public ResponseEntity<ModeloGenerico> findByEntidadEducativa(@Parameter(description = "UUID de la entidad educativa") @PathVariable UUID entidadId) {
+        List<Convenio> convenios = service.findByEntidadEducativaId(entidadId);
+        return ResponseEntity.ok(GenericListData.<Convenio>builder().data(convenios).build());
     }
 
     @Operation(summary = "Convenios por entidad de servicio", description = "Busca todos los contratos activos asociados a un centro de práctica.")
     @GetMapping("/entidad-ss/{entidadId}")
-    public ResponseEntity<List<Convenio>> findByEntidadSs(@Parameter(description = "UUID de la entidad de práctica") @PathVariable UUID entidadId) {
-        return ResponseEntity.ok(service.findByEntidadSsId(entidadId));
+    public ResponseEntity<ModeloGenerico> findByEntidadSs(@Parameter(description = "UUID de la entidad de práctica") @PathVariable UUID entidadId) {
+        List<Convenio> convenios = service.findByEntidadSsId(entidadId);
+        return ResponseEntity.ok(GenericListData.<Convenio>builder().data(convenios).build());
     }
 
     @Operation(summary = "Formalizar nuevo convenio", description = "Genera un registro oficial habilitando ofertas entre la universidad y la entidad.")
@@ -70,12 +75,12 @@ public class ConvenioController {
 
     @Operation(summary = "Eliminar convenio", description = "Borra lógicamente o físicamente un acuerdo establecido en la base de datos.")
     @DeleteMapping("/{id}/{idEntEdu}/{idEntSs}")
-    public ResponseEntity<Void> delete(
+    public ResponseEntity<ModeloGenerico> delete(
             @Parameter(description = "Identificador interno") @PathVariable UUID id,
             @Parameter(description = "ID de la entidad educativa") @PathVariable UUID idEntEdu,
             @Parameter(description = "ID de la entidad receptora") @PathVariable UUID idEntSs) {
         ConvenioId convenioId = new ConvenioId(id, idEntEdu, idEntSs);
         service.delete(convenioId);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(GenericResponse.builder().mensaje("Convenio eliminado exitosamente").build());
     }
 }

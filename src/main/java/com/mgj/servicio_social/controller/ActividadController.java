@@ -1,6 +1,8 @@
 package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.model.Actividad;
+import com.mgj.servicio_social.model.GenericListData;
+import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.ActividadService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,8 +26,9 @@ public class ActividadController {
 
     @Operation(summary = "Consultar todas las actividades", description = "Devuelve el catálogo completo de actividades sin filtros.")
     @GetMapping
-    public ResponseEntity<List<Actividad>> findAll() {
-        return ResponseEntity.ok(service.findAll());
+    public ResponseEntity<ModeloGenerico> findAll() {
+        List<Actividad> actividades = service.findAll();
+        return ResponseEntity.ok(GenericListData.<Actividad>builder().data(actividades).build());
     }
 
     @Operation(summary = "Buscar actividad por ID", description = "Obtiene los detalles específicos de una actividad mediante su identificador único (UUID).")
@@ -36,8 +39,9 @@ public class ActividadController {
 
     @Operation(summary = "Listar actividades por oferta", description = "Recupera todas las actividades asociadas a una Oferta de Servicio Social en particular.")
     @GetMapping("/oferta/{ofertaId}")
-    public ResponseEntity<List<Actividad>> findByOfertaEntidad(@Parameter(description = "Identificador de la oferta") @PathVariable UUID ofertaId) {
-        return ResponseEntity.ok(service.findByOfertaEntidadId(ofertaId));
+    public ResponseEntity<ModeloGenerico> findByOfertaEntidad(@Parameter(description = "Identificador de la oferta") @PathVariable UUID ofertaId) {
+        List<Actividad> actividades = service.findByOfertaEntidadId(ofertaId);
+        return ResponseEntity.ok(GenericListData.<Actividad>builder().data(actividades).build());
     }
 
     @Operation(summary = "Registrar nueva actividad", description = "Crea una nueva actividad asignada a una oferta existente.")
@@ -56,8 +60,8 @@ public class ActividadController {
 
     @Operation(summary = "Eliminar actividad", description = "Elimina permanentemente una actividad del registro.")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@Parameter(description = "Identificador de la actividad a eliminar") @PathVariable UUID id) {
+    public ResponseEntity<ModeloGenerico> delete(@Parameter(description = "Identificador de la actividad a eliminar") @PathVariable UUID id) {
         service.delete(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(GenericResponse.builder().mensaje("Actividad eliminada exitosamente").build());
     }
 }

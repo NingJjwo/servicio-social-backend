@@ -1,6 +1,8 @@
 package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.model.Entidad;
+import com.mgj.servicio_social.model.GenericListData;
+import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.EntidadService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,8 +26,9 @@ public class EntidadController {
 
     @Operation(summary = "Consultar directorio de entidades", description = "Devuelve una lista comprensiva de todas las instituciones y organizaciones inscritas.")
     @GetMapping
-    public ResponseEntity<List<Entidad>> findAll() {
-        return ResponseEntity.ok(service.findAll());
+    public ResponseEntity<ModeloGenerico> findAll() {
+        List<Entidad> entidades = service.findAll();
+        return ResponseEntity.ok(GenericListData.<Entidad>builder().data(entidades).build());
     }
 
     @Operation(summary = "Ver detalles de entidad", description = "Recupera la información completa (NIT, perfil, contactos) de una entidad.")
@@ -36,8 +39,9 @@ public class EntidadController {
 
     @Operation(summary = "Entidades por municipio", description = "Filtra el listado de organizaciones según su ubicación en un municipio.")
     @GetMapping("/municipio/{municipioId}")
-    public ResponseEntity<List<Entidad>> findByMunicipio(@Parameter(description = "UUID del municipio") @PathVariable UUID municipioId) {
-        return ResponseEntity.ok(service.findByMunicipioId(municipioId));
+    public ResponseEntity<ModeloGenerico> findByMunicipio(@Parameter(description = "UUID del municipio") @PathVariable UUID municipioId) {
+        List<Entidad> entidades = service.findByMunicipioId(municipioId);
+        return ResponseEntity.ok(GenericListData.<Entidad>builder().data(entidades).build());
     }
 
     @Operation(summary = "Registrar o enlazar entidad", description = "Crea un registro formal para una nueva universidad o centro asociado.")
@@ -56,8 +60,8 @@ public class EntidadController {
 
     @Operation(summary = "Deshabilitar o borrar entidad", description = "Elimina o inactiva institucionalmente el registro de una entidad del padrón general.")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@Parameter(description = "UUID de la entidad a eliminar") @PathVariable UUID id) {
+    public ResponseEntity<ModeloGenerico> delete(@Parameter(description = "UUID de la entidad a eliminar") @PathVariable UUID id) {
         service.delete(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(GenericResponse.builder().mensaje("Entidad eliminada exitosamente").build());
     }
 }

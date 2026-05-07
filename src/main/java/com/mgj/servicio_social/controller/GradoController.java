@@ -1,6 +1,8 @@
 package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.exception.BadRequestException;
+import com.mgj.servicio_social.model.GenericListData;
+import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.Grado;
 import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.GradoService;
@@ -28,8 +30,9 @@ public class GradoController {
 
     @Operation(summary = "Listar grados de la institución", description = "Obtiene los grados configurados para la institución del coordinador actual.")
     @GetMapping
-    public ResponseEntity<List<Grado>> findAll(JwtAuthenticationToken token) {
-        return ResponseEntity.ok(gradoService.findByEntidadEdu(getEntidadEduId(token)));
+    public ResponseEntity<ModeloGenerico> findAll(JwtAuthenticationToken token) {
+        List<Grado> grados = gradoService.findByEntidadEdu(getEntidadEduId(token));
+        return ResponseEntity.ok(GenericListData.<Grado>builder().data(grados).build());
     }
 
     @Operation(summary = "Registrar nuevo grado", description = "Crea un grado (ej: 10-A, 11-B) para la institución.")
@@ -46,9 +49,9 @@ public class GradoController {
 
     @Operation(summary = "Eliminar grado", description = "Elimina un grado del registro.")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+    public ResponseEntity<ModeloGenerico> delete(@PathVariable UUID id) {
         gradoService.delete(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(GenericResponse.builder().mensaje("Grado eliminado exitosamente").build());
     }
 
     private UUID getEntidadEduId(JwtAuthenticationToken token) {

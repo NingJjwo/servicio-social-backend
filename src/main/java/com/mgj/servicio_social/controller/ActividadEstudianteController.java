@@ -2,6 +2,8 @@ package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.dto.ActividadDTO.ActividadEstudianteRequestDTO;
 import com.mgj.servicio_social.dto.ActividadDTO.ActividadEstudianteResponseDTO;
+import com.mgj.servicio_social.model.GenericListData;
+import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.ActividadEstudianteService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,8 +28,9 @@ public class ActividadEstudianteController {
 
     @Operation(summary = "Consultar historial general", description = "Devuelve ltodos los registros disponibles de actividades realizadas por los estudiantes.")
     @GetMapping
-    public ResponseEntity<List<ActividadEstudianteResponseDTO>> findAll() {
-        return ResponseEntity.ok(service.findAll());
+    public ResponseEntity<ModeloGenerico> findAll() {
+        List<ActividadEstudianteResponseDTO> list = service.findAll();
+        return ResponseEntity.ok(GenericListData.<ActividadEstudianteResponseDTO>builder().data(list).build());
     }
 
     @Operation(summary = "Obtener seguimiento específico", description = "Recupera la calificación, asistencia y evidencias exactas de un cruce entre actividad y estudiante.")
@@ -39,16 +42,18 @@ public class ActividadEstudianteController {
 
     @Operation(summary = "Listar asistentes de una actividad", description = "Filtra todos los registros asociados exclusivamente a una actividad puntual.")
     @GetMapping("/actividad/{actividadId}")
-    public ResponseEntity<List<ActividadEstudianteResponseDTO>> findByActividad(
+    public ResponseEntity<ModeloGenerico> findByActividad(
             @Parameter(description = "UUID de la actividad base") @PathVariable UUID actividadId) {
-        return ResponseEntity.ok(service.findByActividadId(actividadId));
+        List<ActividadEstudianteResponseDTO> list = service.findByActividadId(actividadId);
+        return ResponseEntity.ok(GenericListData.<ActividadEstudianteResponseDTO>builder().data(list).build());
     }
 
     @Operation(summary = "Historial por estudiante", description = "Obtiene todo el conjunto de tareas y asistencias correspondientes a un único estudiante.")
     @GetMapping("/estudiante/{estudianteId}")
-    public ResponseEntity<List<ActividadEstudianteResponseDTO>> findByEstudiante(
+    public ResponseEntity<ModeloGenerico> findByEstudiante(
             @Parameter(description = "UUID del usuario/estudiante") @PathVariable UUID estudianteId) {
-        return ResponseEntity.ok(service.findByEstudianteId(estudianteId));
+        List<ActividadEstudianteResponseDTO> list = service.findByEstudianteId(estudianteId);
+        return ResponseEntity.ok(GenericListData.<ActividadEstudianteResponseDTO>builder().data(list).build());
     }
 
     @Operation(summary = "Registrar control de actividad", description = "Toma nota de asistencia o califica a un estudiante sobre una actividad en ejecución.")
@@ -67,10 +72,10 @@ public class ActividadEstudianteController {
 
     @Operation(summary = "Eliminar seguimiento", description = "Borra el registro de la participación de un estudiante frente a una actividad.")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(
+    public ResponseEntity<ModeloGenerico> delete(
             @Parameter(description = "ID del registro") @PathVariable UUID id) {
         service.delete(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(GenericResponse.builder().mensaje("Registro eliminado exitosamente").build());
     }
 
     public record CalificarRequestDTO(

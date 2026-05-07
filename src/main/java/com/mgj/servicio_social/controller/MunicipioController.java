@@ -1,6 +1,7 @@
 package com.mgj.servicio_social.controller;
 
-
+import com.mgj.servicio_social.model.GenericListData;
+import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.model.Municipio;
 import com.mgj.servicio_social.service.MunicipioService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,10 +24,9 @@ public class MunicipioController {
 
     @Operation(summary = "Ver catálogo de municipios por departamento", description = "Retorna el listado de municipios pertenecientes a un departamento específico.")
     @GetMapping("/departamento/{departamentoId}")
-    public ResponseEntity<List<Municipio>> findByDepartamento(
+    public ResponseEntity<ModeloGenerico> findByDepartamento(
             @Parameter(description = "Identificador único asignado al departamento") @PathVariable UUID departamentoId) {
-        return ResponseEntity.ok(service.findByDepartamentoId(departamentoId));
+        List<Municipio> municipios = service.findByDepartamentoId(departamentoId);
+        return ResponseEntity.ok(GenericListData.<Municipio>builder().data(municipios).build());
     }
-
-
 }

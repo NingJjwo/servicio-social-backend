@@ -1,5 +1,7 @@
 package com.mgj.servicio_social.controller;
 
+import com.mgj.servicio_social.model.GenericListData;
+import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.model.TipoIdentificacion;
 import com.mgj.servicio_social.service.TipoIdentificacionService;
@@ -24,8 +26,9 @@ public class TipoIdentificacionController {
 
     @Operation(summary = "Ver tipos de documentos", description = "Suministra todos los tipos de formato civil (ej., Cédula de Ciudadanía, Pasaporte, etc.) activos.")
     @GetMapping
-    public ResponseEntity<List<TipoIdentificacion>> findAll() {
-        return ResponseEntity.ok(service.findAll());
+    public ResponseEntity<ModeloGenerico> findAll() {
+        List<TipoIdentificacion> tipos = service.findAll();
+        return ResponseEntity.ok(GenericListData.<TipoIdentificacion>builder().data(tipos).build());
     }
 
     @Operation(summary = "Obtener formato exacto", description = "Busca la definición detallada de un tipo de identificación dado un UUID.")
@@ -50,8 +53,8 @@ public class TipoIdentificacionController {
 
     @Operation(summary = "Borrar formato configurado", description = "Suprime la categoría del documento permanentemente del diccionario paramétrico.")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@Parameter(description = "UUID referencial a eliminar") @PathVariable UUID id) {
+    public ResponseEntity<ModeloGenerico> delete(@Parameter(description = "UUID referencial a eliminar") @PathVariable UUID id) {
         service.delete(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(GenericResponse.builder().mensaje("Tipo de identificación eliminado exitosamente").build());
     }
 }

@@ -2,6 +2,9 @@ package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.dto.privacy.ConsentimientoRequestDTO;
 import com.mgj.servicio_social.dto.privacy.SolicitudAccionDTO;
+import com.mgj.servicio_social.model.GenericData;
+import com.mgj.servicio_social.model.GenericResponse;
+import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.model.PoliticaPrivacidad;
 import com.mgj.servicio_social.service.PrivacyService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,20 +33,21 @@ public class PrivacyController {
 
     @GetMapping("/politica/actual")
     @Operation(summary = "Obtener política de privacidad vigente")
-    public ResponseEntity<PoliticaPrivacidad> getPoliticaActual() {
+    public ResponseEntity<ModeloGenerico> getPoliticaActual() {
         return ResponseEntity.ok(privacyService.getPoliticaActual());
     }
 
     @GetMapping("/necesita-aceptacion")
     @Operation(summary = "Verificar si el usuario requiere re-aceptar términos por actualización")
-    public ResponseEntity<Boolean> necesitaReaceptacion(@AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<ModeloGenerico> necesitaReaceptacion(@AuthenticationPrincipal Jwt jwt) {
         UUID usuarioId = extraerUsuarioId(jwt);
-        return ResponseEntity.ok(privacyService.necesitaReaceptacion(usuarioId));
+        boolean necesita = privacyService.necesitaReaceptacion(usuarioId);
+        return ResponseEntity.ok(GenericData.<Boolean>builder().data(necesita).build());
     }
 
     @PostMapping("/consentimiento")
     @Operation(summary = "Registrar aceptación de política de privacidad")
-    public ResponseEntity<Void> registrarConsentimiento(
+    public ResponseEntity<ModeloGenerico> registrarConsentimiento(
             @AuthenticationPrincipal Jwt jwt,
             @RequestBody ConsentimientoRequestDTO request,
             HttpServletRequest httpRequest) {
@@ -59,25 +63,26 @@ public class PrivacyController {
             ip
         );
         
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(GenericResponse.builder().mensaje("Consentimiento registrado exitosamente").build());
     }
 
     @GetMapping("/mis-datos")
     @Operation(summary = "Descargar reporte de datos personales almacenados (CI-2)")
-    public ResponseEntity<Map<String, Object>> descargarReporte(@AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<ModeloGenerico> descargarReporte(@AuthenticationPrincipal Jwt jwt) {
         UUID usuarioId = extraerUsuarioId(jwt);
-        return ResponseEntity.ok(privacyService.generarReporteDatos(usuarioId));
+        Map<String, Object> reporte = privacyService.generarReporteDatos(usuarioId);
+        return ResponseEntity.ok(GenericData.<Map<String, Object>>builder().data(reporte).build());
     }
 
     @PostMapping("/solicitar-accion")
     @Operation(summary = "Solicitar rectificación o eliminación de datos (CI-3)")
-    public ResponseEntity<Void> solicitarAccion(
+    public ResponseEntity<ModeloGenerico> solicitarAccion(
             @AuthenticationPrincipal Jwt jwt,
             @RequestBody SolicitudAccionDTO request) {
         
         UUID usuarioId = extraerUsuarioId(jwt);
         privacyService.solicitarAccion(usuarioId, request.accion(), request.detalle());
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(GenericResponse.builder().mensaje("Solicitud enviada al oficial de privacidad").build());
     }
 
     private UUID extraerUsuarioId(Jwt jwt) {

@@ -2,6 +2,7 @@ package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.dto.dashboard.*;
 import com.mgj.servicio_social.exception.BadRequestException;
+import com.mgj.servicio_social.model.GenericListData;
 import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.DashboardService;
@@ -33,11 +34,12 @@ public class DashboardCoordinadorController {
     }
 
     @GetMapping("/seguimiento")
-    public ResponseEntity<List<SeguimientoEstudianteDTO>> getSeguimiento(
+    public ResponseEntity<ModeloGenerico> getSeguimiento(
             JwtAuthenticationToken token,
             @RequestParam(required = false) String grado,
             @RequestParam(required = false) String busqueda) {
-        return ResponseEntity.ok(dashboardService.getSeguimiento(getEntidadEduId(token), getUsuarioId(token), grado, busqueda));
+        List<SeguimientoEstudianteDTO> list = dashboardService.getSeguimiento(getEntidadEduId(token), getUsuarioId(token), grado, busqueda);
+        return ResponseEntity.ok(GenericListData.<SeguimientoEstudianteDTO>builder().data(list).build());
     }
 
     @GetMapping("/estadisticas")

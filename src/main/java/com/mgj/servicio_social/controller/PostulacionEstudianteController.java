@@ -2,6 +2,7 @@ package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.dto.postulacionDTO.PostulacionRequestDTO;
 import com.mgj.servicio_social.dto.postulacionDTO.PostulacionResponseDTO;
+import com.mgj.servicio_social.model.GenericListData;
 import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.PostulacionEstudianteService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,16 +33,18 @@ public class PostulacionEstudianteController {
 
     @Operation(summary = "Historial de postulaciones por estudiante", description = "Rastrea todas las ofertas a las que un estudiante particular ha optado.")
     @GetMapping("/estudiante/{estudianteId}")
-    public ResponseEntity<List<PostulacionResponseDTO>> findByEstudiante(
+    public ResponseEntity<ModeloGenerico> findByEstudiante(
             @Parameter(description = "UUID del usuario/estudiante") @PathVariable UUID estudianteId) {
-        return ResponseEntity.ok(service.findByEstudianteId(estudianteId));
+        List<PostulacionResponseDTO> postulaciones = service.findByEstudianteId(estudianteId);
+        return ResponseEntity.ok(GenericListData.<PostulacionResponseDTO>builder().data(postulaciones).build());
     }
 
     @Operation(summary = "Postulantes en una oferta", description = "Genera el listado de candidatos que han aplicado a una vacante concreta.")
     @GetMapping("/oferta/{ofertaId}")
-    public ResponseEntity<List<PostulacionResponseDTO>> findByOfertaEntidad(
+    public ResponseEntity<ModeloGenerico> findByOfertaEntidad(
             @Parameter(description = "UUID base de la oferta de la entidad") @PathVariable UUID ofertaId) {
-        return ResponseEntity.ok(service.findByOfertaEntidadId(ofertaId));
+        List<PostulacionResponseDTO> postulaciones = service.findByOfertaEntidadId(ofertaId);
+        return ResponseEntity.ok(GenericListData.<PostulacionResponseDTO>builder().data(postulaciones).build());
     }
 
     @Operation(summary = "Aplicar a oferta (Postularse)", description = "El estudiante somete su candidatura formalmente para acceder a una plaza o cupo disponible.")

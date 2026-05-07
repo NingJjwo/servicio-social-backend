@@ -1,7 +1,9 @@
 package com.mgj.servicio_social.controller;
 
-import com.mgj.servicio_social.model.Usuario;
+import com.mgj.servicio_social.model.GenericListData;
+import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.ModeloGenerico;
+import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -9,7 +11,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import com.mgj.servicio_social.dto.usuarioDTO.UsuarioResponseDTO;
 
 import java.util.List;
 import java.util.UUID;
@@ -38,23 +39,26 @@ public class UsuarioController {
 
     @Operation(summary = "Filtrar integrantes de universidad", description = "Produce el catálogo de estudiantes y decanos que pertenecen nativamente a la misma universidad.")
     @GetMapping("/entidad-educativa/{entidadId}")
-    public ResponseEntity<List<Usuario>> findByEntidadEducativa(
+    public ResponseEntity<ModeloGenerico> findByEntidadEducativa(
             @Parameter(description = "ID raíz de la facultad/universidad") @PathVariable UUID entidadId) {
-        return ResponseEntity.ok(service.findByEntidadEducativaId(entidadId));
+        List<Usuario> usuarios = service.findByEntidadEducativaId(entidadId);
+        return ResponseEntity.ok(GenericListData.<Usuario>builder().data(usuarios).build());
     }
 
     @Operation(summary = "Usuarios inactivos o activos", description = "Separa funcionalmente la cantidad de perfiles dados de baja temporal frente a los habilitados.")
     @GetMapping("/estado/{activo}")
-    public ResponseEntity<List<Usuario>> findByActivo(
+    public ResponseEntity<ModeloGenerico> findByActivo(
             @Parameter(description = "Booleano que señala si están habilitados (true) o suspendidos (false)") @PathVariable Boolean activo) {
-        return ResponseEntity.ok(service.findByActivo(activo));
+        List<Usuario> usuarios = service.findByActivo(activo);
+        return ResponseEntity.ok(GenericListData.<Usuario>builder().data(usuarios).build());
     }
 
     @Operation(summary = "Participantes por entidad receptora", description = "Extrae todos los usuarios asignados operativamente a una entidad de servicio social.")
     @GetMapping("/entidad-ss/{entidadId}")
-    public ResponseEntity<List<Usuario>> findByEntidadSs(
+    public ResponseEntity<ModeloGenerico> findByEntidadSs(
             @Parameter(description = "UUID base de la entidad receptora") @PathVariable UUID entidadId) {
-        return ResponseEntity.ok(service.findByEntidadSsId(entidadId));
+        List<Usuario> usuarios = service.findByEntidadSsId(entidadId);
+        return ResponseEntity.ok(GenericListData.<Usuario>builder().data(usuarios).build());
     }
 
     @Operation(summary = "Sincronizar correcciones de perfil", description = "Actúa cambiando de golpe números de teléfono, correos de contacto o las respectivas contraseñas vinculadas.")
@@ -67,8 +71,8 @@ public class UsuarioController {
 
     @Operation(summary = "Expulsar/Eliminar cuenta", description = "Ejecuta un borrado profundo para deshacer la existencia del perfil en el flujo arquitectónico normal.")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@Parameter(description = "UUID central a depurar") @PathVariable UUID id) {
+    public ResponseEntity<ModeloGenerico> delete(@Parameter(description = "UUID central a depurar") @PathVariable UUID id) {
         service.delete(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(GenericResponse.builder().mensaje("Usuario eliminado exitosamente").build());
     }
 }
