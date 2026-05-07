@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -33,12 +34,14 @@ public class PrivacyController {
 
     @GetMapping("/politica/actual")
     @Operation(summary = "Obtener política de privacidad vigente")
+    @PreAuthorize("permitAll()")
     public ResponseEntity<ModeloGenerico> getPoliticaActual() {
         return ResponseEntity.ok(privacyService.getPoliticaActual());
     }
 
     @GetMapping("/necesita-aceptacion")
     @Operation(summary = "Verificar si el usuario requiere re-aceptar términos por actualización")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> necesitaReaceptacion(@AuthenticationPrincipal Jwt jwt) {
         UUID usuarioId = extraerUsuarioId(jwt);
         boolean necesita = privacyService.necesitaReaceptacion(usuarioId);
@@ -47,6 +50,7 @@ public class PrivacyController {
 
     @PostMapping("/consentimiento")
     @Operation(summary = "Registrar aceptación de política de privacidad")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> registrarConsentimiento(
             @AuthenticationPrincipal Jwt jwt,
             @RequestBody ConsentimientoRequestDTO request,
@@ -68,6 +72,7 @@ public class PrivacyController {
 
     @GetMapping("/mis-datos")
     @Operation(summary = "Descargar reporte de datos personales almacenados (CI-2)")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> descargarReporte(@AuthenticationPrincipal Jwt jwt) {
         UUID usuarioId = extraerUsuarioId(jwt);
         Map<String, Object> reporte = privacyService.generarReporteDatos(usuarioId);
@@ -76,6 +81,7 @@ public class PrivacyController {
 
     @PostMapping("/solicitar-accion")
     @Operation(summary = "Solicitar rectificación o eliminación de datos (CI-3)")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> solicitarAccion(
             @AuthenticationPrincipal Jwt jwt,
             @RequestBody SolicitudAccionDTO request) {
