@@ -1,5 +1,6 @@
 package com.mgj.servicio_social.model;
 
+import com.mgj.servicio_social.model.enums.EstadoEntidad;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -22,7 +23,7 @@ public class Entidad implements ModeloGenerico {
     @Column(name = "\"NIT\"", nullable = false)
     private String nit;
 
-    @Column(name = "image", nullable = true)
+    @Column(name = "image")
     private String image;
 
     @Column(name = "nombre", nullable = false)
@@ -45,6 +46,20 @@ public class Entidad implements ModeloGenerico {
 
     @Column(name = "meta_horas")
     private Double metaHoras;
+
+    @Column(name = "representante_legal")
+    private String representanteLegal;
+
+    @Column(name = "url_convenio")
+    private String urlConvenio;
+
+    @Column(name = "url_certificados")
+    private String urlCertificados;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado", nullable = false)
+    @Builder.Default
+    private EstadoEntidad estado = EstadoEntidad.PENDIENTE_VALIDACION;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_municipio", nullable = false)

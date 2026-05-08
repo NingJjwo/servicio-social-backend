@@ -1,6 +1,8 @@
 package com.mgj.servicio_social.repository;
 
 import com.mgj.servicio_social.model.Entidad;
+import com.mgj.servicio_social.model.enums.EstadoEntidad;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -17,4 +19,7 @@ public interface EntidadRepository extends JpaRepository<Entidad, UUID> {
     List<Entidad> findByTipo(String tipo);
 
     List<Entidad> findByNombreContainingIgnoreCase(String nombre);
+
+    @EntityGraph(attributePaths = {"municipio"})
+    List<Entidad> findByEstado(EstadoEntidad estado);
 }
