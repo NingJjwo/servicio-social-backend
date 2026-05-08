@@ -44,13 +44,19 @@ public class AnuncioController {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         
         if (auth != null && auth.getAuthorities() != null) {
-            boolean isEstudiante = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_Estudiante"));
-            boolean isEntidad = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_Entidad"));
+            boolean isAdmin = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equalsIgnoreCase("ROLE_Admin"));
+            boolean isCoordinador = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equalsIgnoreCase("ROLE_Coordinador"));
+            boolean isEntidad = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equalsIgnoreCase("ROLE_Entidad"));
+            boolean isEstudiante = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equalsIgnoreCase("ROLE_Estudiante"));
             
-            if (isEstudiante) {
-                audiencia = Audiencia.ESTUDIANTES;
+            if (isAdmin || isCoordinador) {
+                // Para administradores/coordinadores, permitimos ver todo lo activo
+                audiencia = null; 
             } else if (isEntidad) {
+                // Primero Entidad, porque por jerarquía también son Estudiantes
                 audiencia = Audiencia.ENTIDADES;
+            } else if (isEstudiante) {
+                audiencia = Audiencia.ESTUDIANTES;
             }
         }
 

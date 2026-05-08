@@ -20,7 +20,7 @@ public interface AnuncioRepository extends JpaRepository<Anuncio, UUID> {
             WHERE (a.archivado = false OR a.archivado IS NULL)
             AND a.fechaPublicacion <= :ahora
             AND (a.fechaExpiracion IS NULL OR a.fechaExpiracion > :ahora)
-            AND (a.audiencia = com.mgj.servicio_social.model.enums.Audiencia.TODOS OR a.audiencia = :audiencia)
+            AND (:audiencia IS NULL OR a.audiencia = com.mgj.servicio_social.model.enums.Audiencia.TODOS OR a.audiencia = :audiencia)
             ORDER BY a.urgente DESC, a.fechaPublicacion DESC
             """)
     List<Anuncio> findActiveAnnouncements(
