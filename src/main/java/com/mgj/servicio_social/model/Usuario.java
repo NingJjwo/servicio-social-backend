@@ -49,7 +49,6 @@ public class Usuario implements ModeloGenerico {
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
-
     @JoinColumn(name = "id_ent_edu", nullable = true)
     @ToString.Exclude
     private Entidad entidadEducativa;

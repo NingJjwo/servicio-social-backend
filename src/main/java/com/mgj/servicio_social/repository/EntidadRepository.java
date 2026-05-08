@@ -18,6 +18,9 @@ public interface EntidadRepository extends JpaRepository<Entidad, UUID> {
 
     List<Entidad> findByTipo(String tipo);
 
+    @EntityGraph(attributePaths = {"municipio"})
+    List<Entidad> findByTipoNot(String tipo);
+
     List<Entidad> findByNombreContainingIgnoreCase(String nombre);
 
     @EntityGraph(attributePaths = {"municipio"})

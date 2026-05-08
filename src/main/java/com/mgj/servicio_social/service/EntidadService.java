@@ -45,6 +45,16 @@ public class EntidadService {
         return repository.findByEstado(estado);
     }
 
+    @Transactional(readOnly = true)
+    public List<Entidad> findByTipo(String tipo) {
+        return repository.findByTipo(tipo);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Entidad> findByTipoNot(String tipo) {
+        return repository.findByTipoNot(tipo);
+    }
+
     @Transactional
     public Entidad save(Entidad entity) {
         entity.setEstado(EstadoEntidad.PENDIENTE_VALIDACION);
