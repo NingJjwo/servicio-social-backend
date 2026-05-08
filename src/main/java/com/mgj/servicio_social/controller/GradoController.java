@@ -11,6 +11,7 @@ import com.mgj.servicio_social.model.Usuario;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/grados")
 @RequiredArgsConstructor
@@ -33,6 +35,7 @@ public class GradoController {
     @Operation(summary = "Listar grados de la institución", description = "Obtiene los grados configurados para la institución del coordinador actual.")
     @GetMapping
     public ResponseEntity<ModeloGenerico> findAll(JwtAuthenticationToken token) {
+        log.info("[GradoController] findAll called");
         List<Grado> grados = gradoService.findByEntidadEdu(getEntidadEduId(token));
         return ResponseEntity.ok(GenericListData.<Grado>builder().data(grados).build());
     }
