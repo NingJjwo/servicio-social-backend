@@ -4,11 +4,13 @@ import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.GenericListData;
 import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.ModeloGenerico;
+import com.mgj.servicio_social.model.enums.EstadoEntidad;
 import com.mgj.servicio_social.service.EntidadService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -16,7 +18,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.Map;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/entidades")
 @RequiredArgsConstructor
@@ -25,7 +29,7 @@ public class EntidadController {
 
     private final EntidadService service;
 
-    @Operation(summary = "Consultar directorio de entidades", description = "Devuelve una lista comprensiva de todas las instituciones y organizaciones inscritas.")
+    @Operation(summary = "Consultar directorio de entidades")
     @GetMapping
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> findAll() {
@@ -33,41 +37,77 @@ public class EntidadController {
         return ResponseEntity.ok(GenericListData.<Entidad>builder().data(entidades).build());
     }
 
-    @Operation(summary = "Ver detalles de entidad", description = "Recupera la información completa (NIT, perfil, contactos) de una entidad.")
+    @Operation(summary = "Ver detalles de entidad")
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ModeloGenerico> findById(@Parameter(description = "UUID base de la entidad") @PathVariable UUID id) {
+    public ResponseEntity<ModeloGenerico> findById(@PathVariable UUID id) {
         return ResponseEntity.ok(service.findById(id));
     }
 
-    @Operation(summary = "Entidades por municipio", description = "Filtra el listado de organizaciones según su ubicación en un municipio.")
+    @Operation(summary = "Entidades por municipio")
     @GetMapping("/municipio/{municipioId}")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ModeloGenerico> findByMunicipio(@Parameter(description = "UUID del municipio") @PathVariable UUID municipioId) {
+    public ResponseEntity<ModeloGenerico> findByMunicipio(@PathVariable UUID municipioId) {
         List<Entidad> entidades = service.findByMunicipioId(municipioId);
         return ResponseEntity.ok(GenericListData.<Entidad>builder().data(entidades).build());
     }
 
-    @Operation(summary = "Registrar o enlazar entidad", description = "Crea un registro formal para una nueva universidad o centro asociado.")
+    @Operation(summary = "Listar entidades pendientes de validación")
+    @GetMapping("/pendientes")
+    @PreAuthorize("hasRole('Coordinador')")
+    public ResponseEntity<ModeloGenerico> findPendientes() {
+        log.info("[EntidadController] findPendientes called");
+        List<Entidad> entidades = service.findByEstado(EstadoEntidad.PENDIENTE_VALIDACION);
+        return ResponseEntity.ok(GenericListData.<Entidad>builder().data(entidades).build());
+    }
+
+    @Operation(summary = "Registrar o enlazar entidad")
     @PostMapping
-    @PreAuthorize("hasAnyRole('Coordinador', 'Admin')")
+    @PreAuthorize("hasAnyRole('Coordinador', 'Admin', 'Entidad')")
     public ResponseEntity<ModeloGenerico> create(@RequestBody Entidad entity) {
         return new ResponseEntity<>(service.save(entity), HttpStatus.CREATED);
     }
 
-    @Operation(summary = "Modificar información institucional", description = "Actualiza los datos administrativos (NIT, teléfono, perfiles) de la entidad seleccionada.")
+    @Operation(summary = "Aprobar registro de entidad")
+    @PostMapping("/{id}/aprobar")
+    @PreAuthorize("hasRole('Coordinador')")
+    public ResponseEntity<ModeloGenerico> aprobar(@PathVariable UUID id) {
+        return ResponseEntity.ok(service.aprobar(id));
+    }
+
+    @Operation(summary = "Rechazar registro de entidad")
+    @PostMapping("/{id}/rechazar")
+    @PreAuthorize("hasRole('Coordinador')")
+    public ResponseEntity<ModeloGenerico> rechazar(@PathVariable UUID id, @RequestBody Map<String, String> body) {
+        String motivo = body.getOrDefault("motivo", "No especificado");
+        return ResponseEntity.ok(service.rechazar(id, motivo));
+    }
+    @Operation(summary = "Suspender acceso de entidad")
+    @PostMapping("/{id}/suspender")
+    @PreAuthorize("hasRole('Coordinador')")
+    public ResponseEntity<ModeloGenerico> suspender(@PathVariable UUID id, @RequestBody Map<String, String> body) {
+        String motivo = body.getOrDefault("motivo", "Incumplimiento de normas");
+        return ResponseEntity.ok(service.suspender(id, motivo));
+    }
+
+    @Operation(summary = "Reactivar acceso de entidad")
+    @PostMapping("/{id}/reactivar")
+    @PreAuthorize("hasRole('Coordinador')")
+    public ResponseEntity<ModeloGenerico> reactivar(@PathVariable UUID id) {
+        return ResponseEntity.ok(service.reactivar(id));
+    }
+
+    @Operation(summary = "Modificar información institucional")
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('Coordinador', 'Admin')")
-    public ResponseEntity<ModeloGenerico> update(
-            @Parameter(description = "El UUID identificador de la entidad a modificar") @PathVariable UUID id, 
-            @RequestBody Entidad entity) {
+    public ResponseEntity<ModeloGenerico> update(@PathVariable UUID id, @RequestBody Entidad entity) {
         return ResponseEntity.ok(service.update(id, entity));
     }
 
-    @Operation(summary = "Deshabilitar o borrar entidad", description = "Elimina o inactiva institucionalmente el registro de una entidad del padrón general.")
+    @Operation(summary = "Deshabilitar o borrar entidad")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('Coordinador', 'Admin')")
-    public ResponseEntity<ModeloGenerico> delete(@Parameter(description = "UUID de la entidad a eliminar") @PathVariable UUID id) {
+    public ResponseEntity<ModeloGenerico> delete(@PathVariable UUID id) {
         service.delete(id);
         return ResponseEntity.ok(GenericResponse.builder().mensaje("Entidad eliminada exitosamente").build());
     }

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Actualización de Estado de Entidad</title>
+</head>
+<body>
+    <h2>Hola, <span th:text="${nombre}">Entidad</span></h2>
+    <p>Te informamos que el estado de tu registro ha sido actualizado.</p>
+    <p><strong>Nuevo Estado:</strong> <span th:text="${estado}">PENDIENTE</span></p>
+    <div th:if="${motivo != 'N/A'}">
+        <p><strong>Observaciones:</strong> <span th:text="${motivo}"></span></p>
+    </div>
+    <p>Gracias por participar en el programa de Servicio Social.</p>
+    <hr>
+    <small>Audit ID: <span th:text="${audit}">SYSTEM</span></small>
+</body>
+</html>
