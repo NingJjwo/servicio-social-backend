@@ -3,8 +3,6 @@ package com.mgj.servicio_social.service;
 import com.mgj.servicio_social.dto.usuarioDTO.RoleUpdateRequestDTO;
 import com.mgj.servicio_social.dto.usuarioDTO.UsuarioRoleResponseDTO;
 import com.mgj.servicio_social.exception.BadRequestException;
-import com.mgj.servicio_social.model.Usuario;
-import com.mgj.servicio_social.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.keycloak.admin.client.Keycloak;
@@ -25,7 +23,6 @@ import java.util.stream.Collectors;
 public class RoleManagementService {
 
     private final Keycloak keycloak;
-    private final UsuarioRepository usuarioRepository;
     private final EmailService emailService;
 
     @Value("${keycloak.realm}")
@@ -55,9 +52,6 @@ public class RoleManagementService {
     public void updateRoles(UUID userId, RoleUpdateRequestDTO request) {
         validateRoleConflicts(request.roles());
 
-        Usuario usuario = usuarioRepository.findById(userId)
-                .orElseThrow(() -> new BadRequestException("Usuario no encontrado en base local"));
-
         UserResource userResource = keycloak.realm(realm).users().get(userId.toString());
         List<RoleRepresentation> currentRoles = userResource.roles().realmLevel().listAll();
 
@@ -76,7 +70,7 @@ public class RoleManagementService {
             userResource.roles().realmLevel().add(rolesToAdd);
         }
 
-        emailService.enviarNotificacionCambioRol(usuario.getCorreo(), request.roles());
+        emailService.enviarNotificacionCambioRol(userResource.toRepresentation().getEmail(), request.roles());
     }
 
     public void revokeAccess(UUID userId) {
