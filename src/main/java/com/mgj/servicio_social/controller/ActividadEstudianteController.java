@@ -63,7 +63,7 @@ public class ActividadEstudianteController {
 
     @Operation(summary = "Registrar control de actividad", description = "Toma nota de asistencia o califica a un estudiante sobre una actividad en ejecución.")
     @PostMapping(consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
+    @PreAuthorize("hasAnyRole('Estudiante', 'Entidad', 'Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> create(@ModelAttribute ActividadEstudianteRequestDTO dto) {
         return new ResponseEntity<>(service.save(dto), HttpStatus.CREATED);
     }
