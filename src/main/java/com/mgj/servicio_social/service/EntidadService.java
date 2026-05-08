@@ -1,9 +1,15 @@
 package com.mgj.servicio_social.service;
 
+import com.mgj.servicio_social.event.EntidadStatusChangedEvent;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Entidad;
+import com.mgj.servicio_social.model.EntidadTrazabilidad;
+import com.mgj.servicio_social.model.enums.EstadoEntidad;
 import com.mgj.servicio_social.repository.EntidadRepository;
+import com.mgj.servicio_social.repository.EntidadTrazabilidadRepository;
+import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +21,8 @@ import java.util.UUID;
 public class EntidadService {
 
     private final EntidadRepository repository;
+    private final EntidadTrazabilidadRepository trazabilidadRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public List<Entidad> findAll() {
@@ -32,9 +40,18 @@ public class EntidadService {
         return repository.findByMunicipio_Id(municipioId);
     }
 
+    @Transactional(readOnly = true)
+    public List<Entidad> findByEstado(EstadoEntidad estado) {
+        return repository.findByEstado(estado);
+    }
+
     @Transactional
     public Entidad save(Entidad entity) {
-        return repository.save(entity);
+        entity.setEstado(EstadoEntidad.PENDIENTE_VALIDACION);
+        entity.setActivo(false);
+        Entidad saved = repository.save(entity);
+        saveTrazabilidad(saved, null, EstadoEntidad.PENDIENTE_VALIDACION, "Registro inicial");
+        return saved;
     }
 
     @Transactional
@@ -48,7 +65,77 @@ public class EntidadService {
         existing.setTipo(entity.getTipo());
         existing.setActivo(entity.getActivo());
         existing.setMunicipio(entity.getMunicipio());
+        existing.setRepresentanteLegal(entity.getRepresentanteLegal());
+        existing.setUrlConvenio(entity.getUrlConvenio());
+        existing.setUrlCertificados(entity.getUrlCertificados());
         return repository.save(existing);
+    }
+
+    @Transactional
+    public Entidad aprobar(UUID id) {
+        Entidad entity = findById(id);
+        EstadoEntidad anterior = entity.getEstado();
+        entity.setEstado(EstadoEntidad.ACTIVA);
+        entity.setActivo(true);
+        Entidad saved = repository.save(entity);
+        
+        String auditor = SecurityUtils.getCurrentUserEmail();
+        saveTrazabilidad(saved, anterior, EstadoEntidad.ACTIVA, "Aprobación de registro");
+        eventPublisher.publishEvent(new EntidadStatusChangedEvent(this, saved, anterior, null, auditor));
+        
+        return saved;
+    }
+
+    @Transactional
+    public Entidad rechazar(UUID id, String motivo) {
+        Entidad entity = findById(id);
+        EstadoEntidad anterior = entity.getEstado();
+        entity.setEstado(EstadoEntidad.RECHAZADA);
+        entity.setActivo(false);
+        Entidad saved = repository.save(entity);
+
+        String auditor = SecurityUtils.getCurrentUserEmail();
+        saveTrazabilidad(saved, anterior, EstadoEntidad.RECHAZADA, motivo);
+        eventPublisher.publishEvent(new EntidadStatusChangedEvent(this, saved, anterior, motivo, auditor));
+
+        return saved;
+    }
+
+    @Transactional
+    public Entidad suspender(UUID id, String motivo) {
+        Entidad entity = findById(id);
+        EstadoEntidad anterior = entity.getEstado();
+        entity.setEstado(EstadoEntidad.SUSPENDIDA);
+        entity.setActivo(false);
+        Entidad saved = repository.save(entity);
+
+        String auditor = SecurityUtils.getCurrentUserEmail();
+        saveTrazabilidad(saved, anterior, EstadoEntidad.SUSPENDIDA, motivo);
+        eventPublisher.publishEvent(new EntidadStatusChangedEvent(this, saved, anterior, motivo, auditor));
+
+        return saved;
+    }
+
+    @Transactional
+    public Entidad reactivar(UUID id) {
+        Entidad entity = findById(id);
+        EstadoEntidad anterior = entity.getEstado();
+        entity.setEstado(EstadoEntidad.ACTIVA);
+        entity.setActivo(true);
+        Entidad saved = repository.save(entity);
+
+        saveTrazabilidad(saved, anterior, EstadoEntidad.ACTIVA, "Reactivación de entidad");
+        return saved;
+    }
+
+    private void saveTrazabilidad(Entidad entity, EstadoEntidad anterior, EstadoEntidad nuevo, String obs) {
+        trazabilidadRepository.save(EntidadTrazabilidad.builder()
+                .entidad(entity)
+                .estadoAnterior(anterior)
+                .estadoNuevo(nuevo)
+                .observaciones(obs)
+                .cambiadoPor(SecurityUtils.getCurrentUserEmail())
+                .build());
     }
 
     @Transactional
