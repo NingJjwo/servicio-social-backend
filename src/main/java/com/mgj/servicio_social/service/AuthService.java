@@ -70,10 +70,8 @@ public class AuthService {
                     .orElseThrow(() -> new ResourceNotFoundException("Grado no encontrado")))
                 .orElse(null);
 
-        // 1. Create in Keycloak and get the official ID
         UUID officialId = createUserInKeycloak(request);
 
-        // 2. Use official ID for local DB
         Usuario usuario = Usuario.builder()
                 .id(officialId) 
                 .identificacion(request.identificacion())
@@ -140,10 +138,16 @@ public class AuthService {
                 usersResource.get(keycloakIdStr).resetPassword(credential);
                 
                 try {
-                    RoleRepresentation studentRole = keycloakAdminClient.realm(realm).roles().get("Estudiante").toRepresentation();
-                    usersResource.get(keycloakIdStr).roles().realmLevel().add(java.util.List.of(studentRole));
+                    String roleName = "Estudiante";
+                    if (request.idEntidadSs() != null) {
+                        roleName = "Entidad";
+                    } else if (request.idGrado() == null && request.idEntidadEducativa() != null) {
+                        roleName = "Coordinador";
+                    }
+                    RoleRepresentation userRole = keycloakAdminClient.realm(realm).roles().get(roleName).toRepresentation();
+                    usersResource.get(keycloakIdStr).roles().realmLevel().add(java.util.List.of(userRole));
                 } catch (Exception e) {
-                    log.error("Error al asignar rol predeterminado 'Estudiante': {}", e.getMessage());
+                    log.error("Error al asignar rol predeterminado: {}", e.getMessage());
                 }
                 
                 return officialId;

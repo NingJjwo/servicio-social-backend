@@ -12,6 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import com.mgj.servicio_social.exception.BadRequestException;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 import java.util.UUID;
@@ -21,12 +24,36 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @PreAuthorize("hasAnyRole('Admin', 'Coordinador')")
 @Tag(name = "Usuarios del Sistema", description = "Gestión de los perfiles para estudiantes, administradores y personal de las entidades")
+@Slf4j
 public class UsuarioController {
 
     private final UsuarioService service;
 
+    @Operation(summary = "Obtener perfil propio", description = "Devuelve los datos del usuario autenticado actualmente.")
+    @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ModeloGenerico> getMe(JwtAuthenticationToken token) {
+        log.info("[UsuarioController] Intentando resolver '/me' para identificar al estudiante/usuario.");
+        Object idUsuarioStr = token.getTokenAttributes().get("ss-id");
+        
+        if (idUsuarioStr == null) {
+            log.error("El JWT no contiene 'ss-id'. Claims recibidos: {}", token.getTokenAttributes().keySet());
+            throw new BadRequestException("No se pudo identificar al usuario. El claim 'ss-id' no existe en el token.");
+        }
+        
+        try {
+            UUID id = UUID.fromString(idUsuarioStr.toString());
+            log.info("Usuario identificado correctamente con UUID: {}", id);
+            return ResponseEntity.ok(service.findById(id));
+        } catch (IllegalArgumentException e) {
+            log.error("El 'ss-id' no es un UUID válido: {}", idUsuarioStr);
+            throw new BadRequestException("Formato de ss-id incorrecto.");
+        }
+    }
+
     @Operation(summary = "Examinar un usuario en particular", description = "Recoge los datos del perfil privado de un usuario partiendo estrictamente de su UUID referencial.")
     @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> findById(
             @Parameter(description = "Identificador central de base de datos") @PathVariable UUID id) {
         return ResponseEntity.ok(service.findById(id));
@@ -34,6 +61,7 @@ public class UsuarioController {
 
     @Operation(summary = "Examinar un usuario por correo", description = "Busca a un usuario usando su dirección de correo electrónico (útil cuando el token no trae el UUID).")
     @GetMapping("/correo/{correo}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> findByCorreo(
             @Parameter(description = "Correo del usuario") @PathVariable String correo) {
         return ResponseEntity.ok(service.findByCorreoDto(correo));
