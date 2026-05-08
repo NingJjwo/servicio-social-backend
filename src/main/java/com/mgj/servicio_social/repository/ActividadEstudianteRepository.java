@@ -26,4 +26,6 @@ public interface ActividadEstudianteRepository extends JpaRepository<ActividadEs
           AND ae.asistencia = true
         """)
     BigDecimal sumHorasValidadasByEstudianteId(@Param("estudianteId") UUID estudianteId);
+
+    java.util.Optional<ActividadEstudiante> findByActividad_IdAndEstudiante_Id(UUID idActividad, UUID idEstudiante);
 }
