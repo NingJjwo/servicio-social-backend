@@ -16,17 +16,16 @@ import java.util.UUID;
 public interface AnuncioRepository extends JpaRepository<Anuncio, UUID> {
 
     @Query("""
-           SELECT a FROM Anuncio a 
-           WHERE (a.archivado = false OR a.archivado IS NULL)
-           AND a.fechaPublicacion <= :ahora 
-           AND (a.fechaExpiracion IS NULL OR a.fechaExpiracion > :ahora)
-           AND (a.audiencia = com.mgj.servicio_social.model.enums.Audiencia.TODOS OR a.audiencia = :audiencia)
-           ORDER BY a.urgente DESC, a.fechaPublicacion DESC
-           """)
+            SELECT a FROM Anuncio a
+            WHERE (a.archivado = false OR a.archivado IS NULL)
+            AND a.fechaPublicacion <= :ahora
+            AND (a.fechaExpiracion IS NULL OR a.fechaExpiracion > :ahora)
+            AND (a.audiencia = com.mgj.servicio_social.model.enums.Audiencia.TODOS OR a.audiencia = :audiencia)
+            ORDER BY a.urgente DESC, a.fechaPublicacion DESC
+            """)
     List<Anuncio> findActiveAnnouncements(
-        @Param("ahora")     LocalDateTime ahora, 
-        @Param("audiencia") Audiencia audiencia
-    );
+            @Param("ahora") LocalDateTime ahora,
+            @Param("audiencia") Audiencia audiencia);
 
     List<Anuncio> findAllByOrderByFechaCreacionDesc();
 

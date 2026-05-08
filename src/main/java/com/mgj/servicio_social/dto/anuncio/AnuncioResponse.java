@@ -5,14 +5,14 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 public record AnuncioResponse(
-    UUID id,
-    String titulo,
-    String contenido,
-    LocalDateTime fechaPublicacion,
-    LocalDateTime fechaExpiracion,
-    boolean urgente,
-    Audiencia audiencia,
-    boolean archivado,
-    boolean leido,
-    long totalLecturas
-) {}
+        UUID id,
+        String titulo,
+        String contenido,
+        LocalDateTime fechaPublicacion,
+        LocalDateTime fechaExpiracion,
+        boolean urgente,
+        Audiencia audiencia,
+        boolean archivado,
+        boolean leido,
+        long totalLecturas) {
+}

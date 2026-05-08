@@ -6,14 +6,12 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
 public record AnuncioRequest(
-    @NotBlank(message = "El título es obligatorio")
-    String titulo,
+        @NotBlank(message = "El título es obligatorio") String titulo,
 
-    @NotBlank(message = "El contenido es obligatorio")
-    String contenido,
+        @NotBlank(message = "El contenido es obligatorio") String contenido,
 
-    LocalDateTime fechaPublicacion,
-    LocalDateTime fechaExpiracion,
-    boolean urgente,
-    Audiencia audiencia
-) {}
+        LocalDateTime fechaPublicacion,
+        LocalDateTime fechaExpiracion,
+        boolean urgente,
+        Audiencia audiencia) {
+}

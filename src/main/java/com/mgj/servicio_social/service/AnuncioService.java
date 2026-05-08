@@ -31,11 +31,11 @@ public class AnuncioService {
     public List<AnuncioResponse> getAnunciosActivos(UUID usuarioId, Audiencia audiencia) {
         LocalDateTime ahora = LocalDateTime.now();
         log.info("[HUSSO-19] Buscando anuncios activos para audiencia {} y fecha {}", audiencia, ahora);
-        
+
         try {
             List<Anuncio> anuncios = anuncioRepository.findActiveAnnouncements(ahora, audiencia);
             log.info("[HUSSO-19] Encontrados {} anuncios activos en DB", anuncios.size());
-            
+
             return anuncios.stream().map(a -> {
                 boolean leido = false;
                 if (usuarioId != null) {
@@ -79,15 +79,15 @@ public class AnuncioService {
                 .audiencia(request.audiencia() != null ? request.audiencia() : Audiencia.TODOS)
                 .idCreador(creadorId)
                 .build();
-        
+
         Anuncio guardado = anuncioRepository.save(anuncio);
         log.info("Nuevo anuncio creado: {} por coordinador {}", guardado.getId(), creadorId);
-        
+
         // Aquí se podría disparar una notificación push/correo si es urgente
         if (Boolean.TRUE.equals(guardado.getUrgente())) {
             enviarNotificacionUrgente(guardado);
         }
-        
+
         return toResponse(guardado, false, 0);
     }
 
@@ -96,7 +96,7 @@ public class AnuncioService {
         if (!anuncioRepository.existsById(anuncioId)) {
             throw new ResourceNotFoundException("Anuncio no encontrado: " + anuncioId);
         }
-        
+
         if (!lecturaRepository.existsByIdAnuncioAndIdUsuario(anuncioId, usuarioId)) {
             AnuncioLectura lectura = AnuncioLectura.builder()
                     .idAnuncio(anuncioId)
@@ -129,14 +129,14 @@ public class AnuncioService {
     public AnuncioResponse actualizarAnuncio(UUID id, AnuncioRequest request) {
         Anuncio anuncio = anuncioRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Anuncio no encontrado: " + id));
-        
+
         anuncio.setTitulo(request.titulo());
         anuncio.setContenido(request.contenido());
         anuncio.setFechaPublicacion(request.fechaPublicacion());
         anuncio.setFechaExpiracion(request.fechaExpiracion());
         anuncio.setUrgente(request.urgente());
         anuncio.setAudiencia(request.audiencia());
-        
+
         Anuncio guardado = anuncioRepository.save(anuncio);
         log.info("Anuncio actualizado: {}", id);
         return toResponse(guardado, false, lecturaRepository.countLecturasByAnuncio(id));
@@ -178,7 +178,6 @@ public class AnuncioService {
                 a.getAudiencia() != null ? a.getAudiencia() : Audiencia.TODOS,
                 Boolean.TRUE.equals(a.getArchivado()),
                 leido,
-                totalLecturas
-        );
+                totalLecturas);
     }
 }

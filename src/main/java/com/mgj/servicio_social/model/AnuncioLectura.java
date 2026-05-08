@@ -7,14 +7,8 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(
-    name = "ss_anuncio_lectura", 
-    schema = "ss",
-    uniqueConstraints = @UniqueConstraint(
-        name = "uq_anuncio_usuario_lectura",
-        columnNames = {"id_anuncio", "id_usuario"}
-    )
-)
+@Table(name = "ss_anuncio_lectura", schema = "ss", uniqueConstraints = @UniqueConstraint(name = "uq_anuncio_usuario_lectura", columnNames = {
+        "id_anuncio", "id_usuario" }))
 @Getter
 @Setter
 @NoArgsConstructor

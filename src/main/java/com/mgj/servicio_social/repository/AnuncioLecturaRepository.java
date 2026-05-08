@@ -10,11 +10,13 @@ import java.util.UUID;
 
 @Repository
 public interface AnuncioLecturaRepository extends JpaRepository<AnuncioLectura, UUID> {
-    
+
     boolean existsByIdAnuncioAndIdUsuario(UUID idAnuncio, UUID idUsuario);
-    
+
     List<AnuncioLectura> findAllByIdUsuario(UUID idUsuario);
 
     @Query("SELECT COUNT(al) FROM AnuncioLectura al WHERE al.idAnuncio = :idAnuncio")
     long countLecturasByAnuncio(UUID idAnuncio);
+
+    void deleteByIdAnuncio(UUID idAnuncio);
 }
