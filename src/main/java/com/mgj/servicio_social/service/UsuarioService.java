@@ -4,6 +4,7 @@ import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.repository.UsuarioRepository;
+import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +17,7 @@ import java.util.UUID;
 public class UsuarioService {
 
     private final UsuarioRepository repository;
+    private final AuditoriaService auditoriaService;
 
     @Transactional(readOnly = true)
     public UsuarioResponseDTO findById(UUID id) {
@@ -74,7 +76,10 @@ public class UsuarioService {
         if (repository.existsByCorreo(entity.getCorreo())) {
             throw new BadRequestException("El correo ya está registrado: " + entity.getCorreo());
         }
-        return repository.save(entity);
+        Usuario saved = repository.save(entity);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
+                "Usuario creado: correo=" + saved.getCorreo());
+        return saved;
     }
 
     @Transactional
@@ -82,14 +87,25 @@ public class UsuarioService {
         Usuario existing = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + id));
 
-        if (entity.getIdentificacion() != null)
+        StringBuilder cambios = new StringBuilder("Usuario actualizado id=" + id);
+
+        if (entity.getIdentificacion() != null) {
+            cambios.append(" | identificacion: '").append(existing.getIdentificacion())
+                   .append("'->'").append(entity.getIdentificacion()).append("'");
             existing.setIdentificacion(entity.getIdentificacion());
+        }
         if (entity.getTipoIdentificacion() != null)
             existing.setTipoIdentificacion(entity.getTipoIdentificacion());
-        if (entity.getNombres() != null)
+        if (entity.getNombres() != null) {
+            cambios.append(" | nombres: '").append(existing.getNombres())
+                   .append("'->'").append(entity.getNombres()).append("'");
             existing.setNombres(entity.getNombres());
-        if (entity.getApellidos() != null)
+        }
+        if (entity.getApellidos() != null) {
+            cambios.append(" | apellidos: '").append(existing.getApellidos())
+                   .append("'->'").append(entity.getApellidos()).append("'");
             existing.setApellidos(entity.getApellidos());
+        }
         if (entity.getTelefono() != null)
             existing.setTelefono(entity.getTelefono());
         if (entity.getDireccion() != null)
@@ -100,14 +116,21 @@ public class UsuarioService {
             existing.setEntidadSs(entity.getEntidadSs());
         if (entity.getGrado() != null)
             existing.setGrado(entity.getGrado());
-        if (entity.getActivo() != null)
+        if (entity.getActivo() != null) {
+            cambios.append(" | activo: '").append(existing.getActivo())
+                   .append("'->'").append(entity.getActivo()).append("'");
             existing.setActivo(entity.getActivo());
+        }
 
-        return mapToResponseDTO(repository.save(existing));
+        UsuarioResponseDTO result = mapToResponseDTO(repository.save(existing));
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION", cambios.toString());
+        return result;
     }
 
     @Transactional
     public void delete(UUID id) {
         repository.deleteById(id);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
+                "Usuario eliminado id=" + id);
     }
 }

@@ -3,6 +3,7 @@ package com.mgj.servicio_social.service;
 import com.mgj.servicio_social.dto.usuarioDTO.RoleUpdateRequestDTO;
 import com.mgj.servicio_social.dto.usuarioDTO.UsuarioRoleResponseDTO;
 import com.mgj.servicio_social.exception.BadRequestException;
+import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.keycloak.admin.client.Keycloak;
@@ -24,6 +25,7 @@ public class RoleManagementService {
 
     private final Keycloak keycloak;
     private final EmailService emailService;
+    private final AuditoriaService auditoriaService;
 
     @Value("${keycloak.realm}")
     private String realm;
@@ -71,15 +73,20 @@ public class RoleManagementService {
         }
 
         emailService.enviarNotificacionCambioRol(userResource.toRepresentation().getEmail(), request.roles());
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ROL",
+                "Roles actualizados para usuario keycloak=" + userId
+                + " | nuevos roles=" + request.roles());
     }
 
     public void revokeAccess(UUID userId) {
         UserResource userResource = keycloak.realm(realm).users().get(userId.toString());
         userResource.logout();
-        
+
         UserRepresentation user = userResource.toRepresentation();
         user.setEnabled(false);
         userResource.update(user);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
+                "Acceso revocado para usuario keycloak=" + userId);
     }
 
     private void validateRoleConflicts(List<String> roles) {

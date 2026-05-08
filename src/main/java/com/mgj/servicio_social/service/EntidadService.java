@@ -23,6 +23,7 @@ public class EntidadService {
     private final EntidadRepository repository;
     private final EntidadTrazabilidadRepository trazabilidadRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditoriaService auditoriaService;
 
     @Transactional(readOnly = true)
     public List<Entidad> findAll() {
@@ -61,12 +62,17 @@ public class EntidadService {
         entity.setActivo(false);
         Entidad saved = repository.save(entity);
         saveTrazabilidad(saved, null, EstadoEntidad.PENDIENTE_VALIDACION, "Registro inicial");
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
+                "Entidad creada: nit=" + saved.getNit() + ", nombre=" + saved.getNombre());
         return saved;
     }
 
     @Transactional
     public Entidad update(UUID id, Entidad entity) {
         Entidad existing = findById(id);
+        StringBuilder cambios = new StringBuilder("Entidad actualizada id=" + id);
+        cambios.append(" | nombre: '").append(existing.getNombre()).append("'->'" ).append(entity.getNombre()).append("'");
+        cambios.append(" | activo: '").append(existing.getActivo()).append("'->'" ).append(entity.getActivo()).append("'");
         existing.setNit(entity.getNit());
         existing.setNombre(entity.getNombre());
         existing.setDireccion(entity.getDireccion());
@@ -78,7 +84,9 @@ public class EntidadService {
         existing.setRepresentanteLegal(entity.getRepresentanteLegal());
         existing.setUrlConvenio(entity.getUrlConvenio());
         existing.setUrlCertificados(entity.getUrlCertificados());
-        return repository.save(existing);
+        Entidad saved = repository.save(existing);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION", cambios.toString());
+        return saved;
     }
 
     @Transactional
@@ -88,11 +96,12 @@ public class EntidadService {
         entity.setEstado(EstadoEntidad.ACTIVA);
         entity.setActivo(true);
         Entidad saved = repository.save(entity);
-        
+
         String auditor = SecurityUtils.getCurrentUserEmail();
         saveTrazabilidad(saved, anterior, EstadoEntidad.ACTIVA, "Aprobación de registro");
         eventPublisher.publishEvent(new EntidadStatusChangedEvent(this, saved, anterior, null, auditor));
-        
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
+                "Entidad aprobada id=" + id + " | estado: '" + anterior + "'->'ACTIVA'");
         return saved;
     }
 
@@ -107,7 +116,8 @@ public class EntidadService {
         String auditor = SecurityUtils.getCurrentUserEmail();
         saveTrazabilidad(saved, anterior, EstadoEntidad.RECHAZADA, motivo);
         eventPublisher.publishEvent(new EntidadStatusChangedEvent(this, saved, anterior, motivo, auditor));
-
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
+                "Entidad rechazada id=" + id + " | motivo=" + motivo + " | estado: '" + anterior + "'->'RECHAZADA'");
         return saved;
     }
 
@@ -122,7 +132,8 @@ public class EntidadService {
         String auditor = SecurityUtils.getCurrentUserEmail();
         saveTrazabilidad(saved, anterior, EstadoEntidad.SUSPENDIDA, motivo);
         eventPublisher.publishEvent(new EntidadStatusChangedEvent(this, saved, anterior, motivo, auditor));
-
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
+                "Entidad suspendida id=" + id + " | motivo=" + motivo + " | estado: '" + anterior + "'->'SUSPENDIDA'");
         return saved;
     }
 
@@ -135,6 +146,8 @@ public class EntidadService {
         Entidad saved = repository.save(entity);
 
         saveTrazabilidad(saved, anterior, EstadoEntidad.ACTIVA, "Reactivación de entidad");
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
+                "Entidad reactivada id=" + id + " | estado: '" + anterior + "'->'ACTIVA'");
         return saved;
     }
 
@@ -151,5 +164,7 @@ public class EntidadService {
     @Transactional
     public void delete(UUID id) {
         repository.deleteById(id);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
+                "Entidad eliminada id=" + id);
     }
 }

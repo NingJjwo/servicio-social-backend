@@ -38,6 +38,7 @@ public class AuthService {
     private final PasswordResetTokenRepository tokenRepository;
     private final EmailService emailService;
     private final PrivacyService privacyService;
+    private final AuditoriaService auditoriaService;
 
     @Value("${keycloak.realm}")
     private String realm;
@@ -99,6 +100,9 @@ public class AuthService {
             }
             privacyService.registrarConsentimiento(officialId, actual.getId(), esMenor, request.acudienteNombre(), "REGISTRO_INICIAL");
         }
+        // Auditar el registro usando el ID del nuevo usuario (no hay sesión activa aún)
+        auditoriaService.registrar(officialId, "CREACION",
+                "Usuario registrado: correo=" + request.correo() + ", id=" + officialId);
     }
 
     private UUID createUserInKeycloak(RegisterRequestDTO request) {

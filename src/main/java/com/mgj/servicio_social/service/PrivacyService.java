@@ -2,6 +2,7 @@ package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.model.*;
 import com.mgj.servicio_social.repository.*;
+import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,7 @@ public class PrivacyService {
     private final PrivacidadTrazabilidadRepository trazabilidadRepository;
     private final UsuarioRepository usuarioRepository;
     private final EmailService emailService;
+    private final AuditoriaService auditoriaService;
 
     @Transactional(readOnly = true)
     public PoliticaPrivacidad getPoliticaActual() {
@@ -52,6 +54,9 @@ public class PrivacyService {
         usuario.setIdUltimaPoliticaAceptada(politicaId);
         usuarioRepository.save(usuario);
 
+        auditoriaService.registrar(usuarioId, "CREACION",
+                "Consentimiento de privacidad registrado: politica=" + politicaId
+                + ", usuario=" + usuarioId);
         log.info("[HUSSO-24] Consentimiento registrado para usuario {} (Política v{})", usuarioId, politica.getVersion());
     }
 
@@ -128,8 +133,10 @@ public class PrivacyService {
         usuario.setActivo(false);
         
         usuarioRepository.save(usuario);
-        
+
         solicitarAccion(usuarioId, "ANONIMIZACION", "Proceso automático de anonimización por expiración/graduación");
+        auditoriaService.registrar(usuarioId, "EDICION",
+                "Usuario anonimizado id=" + usuarioId);
         log.info("[HUSSO-24] Usuario {} anonimizado correctamente", usuarioId);
     }
 }

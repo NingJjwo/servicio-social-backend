@@ -7,6 +7,7 @@ import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.repository.OfertaEntidadRepository;
 import com.mgj.servicio_social.repository.EntidadRepository;
+import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ public class OfertaEntidadService {
     private final OfertaEntidadRepository repository;
     private final EntidadRepository entidadRepository;
     private final ImageService imageService;
+    private final AuditoriaService auditoriaService;
 
 
     @Transactional(readOnly = true)
@@ -62,7 +64,10 @@ public class OfertaEntidadService {
         entity.setRequisitos(dto.requisitos());
         entity.setEstado(dto.estado());
 
-        return mapToResponseDTO(repository.save(entity));
+        OfertaResponseDTO result = mapToResponseDTO(repository.save(entity));
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
+                "Oferta creada: nombre=" + dto.nombre() + ", entidad=" + dto.idEntidadSs());
+        return result;
     }
 
     @Transactional
@@ -85,12 +90,17 @@ public class OfertaEntidadService {
         existing.setRequisitos(dto.requisitos());
         existing.setEstado(dto.estado());
 
-        return mapToResponseDTO(repository.save(existing));
+        OfertaResponseDTO result = mapToResponseDTO(repository.save(existing));
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
+                "Oferta actualizada id=" + id + " | estado: '" + existing.getEstado() + "'");
+        return result;
     }
 
     @Transactional
     public void delete(UUID id) {
         repository.deleteById(id);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
+                "Oferta eliminada id=" + id);
     }
 
     private OfertaResponseDTO mapToResponseDTO(OfertaEntidad entity) {

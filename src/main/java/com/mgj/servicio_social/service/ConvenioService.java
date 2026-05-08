@@ -13,6 +13,7 @@ import com.mgj.servicio_social.model.enums.EstadoConvenio;
 import com.mgj.servicio_social.repository.ConvenioRepository;
 import com.mgj.servicio_social.repository.EntidadRepository;
 import com.mgj.servicio_social.repository.OfertaEntidadRepository;
+import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,6 +36,7 @@ public class ConvenioService {
     private final EntidadRepository entidadRepository;
     private final OfertaEntidadRepository ofertaEntidadRepository;
     private final ImageService imageService;
+    private final AuditoriaService auditoriaService;
 
 
 
@@ -125,7 +127,11 @@ public class ConvenioService {
                 .entidadSs(entidadSs)
                 .build();
 
-        return mapToResumenDTO(repository.save(convenio));
+        ConvenioResumenDTO result = mapToResumenDTO(repository.save(convenio));
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
+                "Convenio creado: contrato=" + dto.contrato()
+                + ", entEdu=" + dto.idEntEdu() + ", entSs=" + dto.idEntSs());
+        return result;
     }
 
     private String guardarArchivo(org.springframework.web.multipart.MultipartFile file, String contrato) {
@@ -163,12 +169,18 @@ public class ConvenioService {
         existing.setResponsable(dto.responsable());
         existing.setCorreoResponsable(dto.correoResponsable());
         existing.setTelefonoResponsable(dto.telefonoResponsable());
-        return mapToResumenDTO(repository.save(existing));
+        ConvenioResumenDTO result = mapToResumenDTO(repository.save(existing));
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
+                "Convenio actualizado: contrato=" + existing.getContrato()
+                + " | fechaFin: '" + id.getId() + "'");
+        return result;
     }
 
     @Transactional
     public void delete(ConvenioId id) {
         repository.deleteById(id);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
+                "Convenio eliminado id=" + id.getId());
     }
 
 
@@ -204,6 +216,9 @@ public class ConvenioService {
 
         log.info("[HUSSO-03-CI4] Convenio {} vencido. {} plaza(s) suspendida(s) de entidad {}",
                 convenio.getContrato(), plazasSuspendidas, idEntSs);
+        auditoriaService.registrar(null, "CAMBIO_ESTADO",
+                "Convenio vencido automáticamente: contrato=" + convenio.getContrato()
+                + " | " + plazasSuspendidas + " plazas suspendidas");
     }
 
 
