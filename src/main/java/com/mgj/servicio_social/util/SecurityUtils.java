@@ -45,22 +45,18 @@ public class SecurityUtils {
                 .filter(principal -> principal instanceof Jwt)
                 .map(principal -> (Jwt) principal)
                 .map(jwt -> {
-                    // Primero: atributo personalizado "id" (admins creados manualmente en Keycloak)
                     String customId = jwt.getClaimAsString("id");
                     if (customId != null && !customId.isBlank()) {
                         try {
                             return UUID.fromString(customId);
                         } catch (IllegalArgumentException ignored) {
-                            // No es un UUID válido, continuar con sub
                         }
                     }
-                    // Fallback: claim "sub" (usuarios registrados vía AuthService)
                     String sub = jwt.getClaimAsString("sub");
                     if (sub != null && !sub.isBlank()) {
                         try {
                             return UUID.fromString(sub);
                         } catch (IllegalArgumentException ignored) {
-                            // ignorar
                         }
                     }
                     return null;

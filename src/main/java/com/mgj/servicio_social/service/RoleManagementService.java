@@ -38,7 +38,8 @@ public class RoleManagementService {
             UserResource userResource = usersResource.get(ku.getId());
             List<String> roles = userResource.roles().realmLevel().listEffective().stream()
                     .map(RoleRepresentation::getName)
-                    .filter(name -> !name.startsWith("default-roles") && !name.equals("offline_access") && !name.equals("uma_authorization"))
+                    .filter(name -> !name.startsWith("default-roles") && !name.equals("offline_access")
+                            && !name.equals("uma_authorization"))
                     .collect(Collectors.toList());
 
             return new UsuarioRoleResponseDTO(
@@ -46,8 +47,7 @@ public class RoleManagementService {
                     ku.getEmail(),
                     ku.getFirstName(),
                     ku.getLastName(),
-                    roles
-            );
+                    roles);
         }).collect(Collectors.toList());
     }
 
@@ -67,7 +67,7 @@ public class RoleManagementService {
         List<RoleRepresentation> rolesToAdd = request.roles().stream()
                 .map(roleName -> keycloak.realm(realm).roles().get(roleName).toRepresentation())
                 .collect(Collectors.toList());
-        
+
         if (!rolesToAdd.isEmpty()) {
             userResource.roles().realmLevel().add(rolesToAdd);
         }
@@ -75,7 +75,7 @@ public class RoleManagementService {
         emailService.enviarNotificacionCambioRol(userResource.toRepresentation().getEmail(), request.roles());
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ROL",
                 "Roles actualizados para usuario keycloak=" + userId
-                + " | nuevos roles=" + request.roles());
+                        + " | nuevos roles=" + request.roles());
     }
 
     public void revokeAccess(UUID userId) {
@@ -96,7 +96,8 @@ public class RoleManagementService {
         boolean hasEntidad = roles.stream().anyMatch(r -> r.equalsIgnoreCase("Entidad"));
 
         if (hasEstudiante && (hasAdmin || hasCoordinador || hasEntidad)) {
-            throw new BadRequestException("Conflicto de roles: Un estudiante no puede tener roles administrativos o de entidad");
+            throw new BadRequestException(
+                    "Conflicto de roles: Un estudiante no puede tener roles administrativos o de entidad");
         }
     }
 }
