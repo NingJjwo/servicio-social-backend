@@ -14,6 +14,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.MediaTypeFactory;
+import com.mgj.servicio_social.service.IFileStorageService;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.util.List;
 import java.util.UUID;
@@ -25,6 +31,10 @@ import java.util.UUID;
 public class ChatController {
 
     private final ChatService chatService;
+    private final IFileStorageService fileStorageService;
+
+    @Value("${app.chat-folder}")
+    private String chatFolder;
 
     @Operation(summary = "Obtener salas del usuario", description = "Devuelve las salas de chat asociadas al usuario actual (Estudiante o Entidad).")
     @GetMapping("/salas")
@@ -59,5 +69,18 @@ public class ChatController {
             @Parameter(description = "ID de la sala de chat") @PathVariable UUID salaId,
             @ModelAttribute MensajeRequestDTO requestDTO) {
         return new ResponseEntity<>(chatService.enviarMensaje(salaId, requestDTO), HttpStatus.CREATED);
+    }
+
+    @Operation(summary = "Ver archivo adjunto del chat", description = "Permite visualizar o descargar el archivo adjunto en tiempo real.")
+    @GetMapping("/archivo/{fileName:.+}")
+    @PreAuthorize("hasAnyRole('Estudiante', 'Entidad', 'Coordinador')")
+    public ResponseEntity<Resource> verArchivo(@PathVariable String fileName) {
+        Resource resource = fileStorageService.loadFileAsResource(chatFolder, fileName);
+        MediaType mediaType = MediaTypeFactory.getMediaType(resource).orElse(MediaType.APPLICATION_OCTET_STREAM);
+
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
+                .body(resource);
     }
 }

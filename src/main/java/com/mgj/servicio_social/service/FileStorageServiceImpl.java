@@ -1,0 +1,70 @@
+package com.mgj.servicio_social.service;
+
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+
+@Service
+public class FileStorageServiceImpl implements IFileStorageService {
+
+    @Override
+    public String storeFile(MultipartFile file, String uploadDir, String fileName) {
+        if (file == null || file.isEmpty()) {
+            throw new RuntimeException("Archivo inválido o vacío.");
+        }
+        
+        try {
+            Path fileStorageLocation = Paths.get(uploadDir).toAbsolutePath().normalize();
+            Files.createDirectories(fileStorageLocation);
+
+            String originalName = file.getOriginalFilename();
+            String extension = "";
+            if (originalName != null && originalName.contains(".")) {
+                extension = originalName.substring(originalName.lastIndexOf("."));
+            }
+            
+            String cleanFileName = StringUtils.cleanPath(fileName + extension);
+            Path targetLocation = fileStorageLocation.resolve(cleanFileName);
+            Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
+
+            return cleanFileName;
+        } catch (IOException ex) {
+            throw new RuntimeException("No se pudo guardar el archivo.", ex);
+        }
+    }
+
+    @Override
+    public Resource loadFileAsResource(String uploadDir, String fileName) {
+        try {
+            Path fileStorageLocation = Paths.get(uploadDir).toAbsolutePath().normalize();
+            Path filePath = fileStorageLocation.resolve(fileName).normalize();
+            Resource resource = new UrlResource(filePath.toUri());
+            if (resource.exists() && resource.isReadable()) {
+                return resource;
+            } else {
+                throw new RuntimeException("No se encontró o no se puede leer el archivo: " + fileName);
+            }
+        } catch (Exception ex) {
+            throw new RuntimeException("No se pudo cargar el archivo: " + fileName, ex);
+        }
+    }
+
+    @Override
+    public void deleteFile(String uploadDir, String fileName) {
+        try {
+            Path fileStorageLocation = Paths.get(uploadDir).toAbsolutePath().normalize();
+            Path filePath = fileStorageLocation.resolve(fileName).normalize();
+            Files.deleteIfExists(filePath);
+        } catch (IOException ex) {
+            throw new RuntimeException("No se pudo eliminar el archivo: " + fileName, ex);
+        }
+    }
+}
