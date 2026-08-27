@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -42,6 +43,7 @@ public class ChatService {
     private final EntidadRepository entidadRepository;
     private final PostulacionEstudianteRepository postulacionRepository;
     private final AuditoriaService auditoriaService;
+    private final SimpMessagingTemplate messagingTemplate;
 
     @Value("${app.chat-folder}")
     private String chatFolder;
@@ -160,7 +162,12 @@ public class ChatService {
                 .build();
                 
         MensajeChat guardado = mensajeRepository.save(mensaje);
-        return mapMensajeToDTO(guardado);
+        MensajeResponseDTO responseDTO = mapMensajeToDTO(guardado);
+        
+        // Notificar a través del WebSocket al topic de la sala
+        messagingTemplate.convertAndSend("/topic/salas/" + salaId, responseDTO);
+        
+        return responseDTO;
     }
     
     @Transactional

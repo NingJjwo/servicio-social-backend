@@ -63,6 +63,7 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers("/api/auth/**").permitAll();
+                    auth.requestMatchers("/ws-chat/**").permitAll();
                     auth.requestMatchers("/api/health/**").permitAll();
                     auth.requestMatchers("/api/privacidad/politica/actual").permitAll();
                     auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/tipos-identificacion/**").permitAll();

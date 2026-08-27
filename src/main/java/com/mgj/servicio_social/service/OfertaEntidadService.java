@@ -108,9 +108,11 @@ public class OfertaEntidadService {
         String municipio = "N/A";
         String departamento = "N/A";
         String imageUrl = null;
+        UUID idEntidad = null;
 
         if (entity.getEntidad() != null) {
             nombreEntidad = entity.getEntidad().getNombre();
+            idEntidad = entity.getEntidad().getId();
             imageUrl = imageService.getImageUrl(entity.getEntidad().getImage());
             if (entity.getEntidad().getMunicipio() != null) {
                 municipio = entity.getEntidad().getMunicipio().getNombre();
@@ -124,6 +126,7 @@ public class OfertaEntidadService {
                 entity.getId(),
                 imageUrl,
                 entity.getNombre(),
+                idEntidad,
                 nombreEntidad,
                 municipio,
                 departamento,
