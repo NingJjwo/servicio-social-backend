@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"></head>
+<body>
+    <h2>Ticket Escalado a Administración</h2>
+    <p>Se ha escalado automáticamente el ticket de soporte de alta prioridad.</p>
+    <ul>
+        <li><strong>Número de seguimiento:</strong> <span th:text="${numero}"></span></li>
+        <li><strong>Tipo de problema:</strong> <span th:text="${tipo}"></span></li>
+    </ul>
+    <p>Se requiere atención prioritaria por parte del administrador.</p>
+</body>
+</html>
