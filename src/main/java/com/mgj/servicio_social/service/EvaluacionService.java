@@ -74,7 +74,7 @@ public class EvaluacionService {
         EvaluacionRetroalimentacion entidad = mapper.toEntity(postulacionId, payload);
         EvaluacionRetroalimentacion guardada = evaluacionRepository.save(entidad);
 
-        log.info("[HUSSO-10] Evaluación registrada: postulacion={} tipo={} id={}",
+        log.info("[Evaluacion] Evaluación registrada: postulacion={} tipo={} id={}",
                 postulacionId, tipo, guardada.getId());
 
         return toResumen(guardada);
@@ -105,7 +105,7 @@ public class EvaluacionService {
                 round(evaluacionRepository.avgCriterio3(TipoEvaluador.ENTIDAD))
         );
 
-        log.info("[HUSSO-10] Reporte anónimo generado: evalEst={} evalEnt={}",
+        log.info("[Evaluacion] Reporte anónimo generado: evalEst={} evalEnt={}",
                 reporte.totalEvaluacionesEstudiante(), reporte.totalEvaluacionesEntidad());
 
         return reporte;

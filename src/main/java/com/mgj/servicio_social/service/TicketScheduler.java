@@ -30,7 +30,7 @@ public class TicketScheduler {
             ticket.setSatisfaction(TicketSatisfaction.SIN_RESPONDER);
             ticket.setUpdatedAt(LocalDateTime.now());
             ticketRepository.save(ticket);
-            log.info("[HUSSO-18] Ticket {} cerrado automaticamente por vencimiento de 48h", ticket.getTrackingNumber());
+            log.info("[Tickets] Ticket {} cerrado automaticamente por vencimiento de 48h", ticket.getTrackingNumber());
         }
     }
 }

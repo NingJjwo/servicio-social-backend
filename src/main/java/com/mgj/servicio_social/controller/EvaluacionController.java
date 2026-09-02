@@ -29,23 +29,23 @@ import java.util.UUID;
 @RequestMapping("/api/evaluacion")
 @RequiredArgsConstructor
 @PreAuthorize("isAuthenticated()")
-@Tag(name = "Retroalimentación Cruzada", description = "HUSSO-10: Evaluación mutua entre estudiante y entidad al finalizar el servicio social")
+@Tag(name = "Retroalimentación Cruzada", description = "Evaluación mutua entre estudiante y entidad al finalizar el servicio social")
 public class EvaluacionController {
 
     private final EvaluacionService evaluacionService;
 
     @PostMapping("/estudiante")
     @PreAuthorize("hasRole('Estudiante')")
-    @Operation(summary = "Estudiante evalúa la entidad", description = "CI-2: Califica acompañamiento, aprendizaje y logística (1–5 ★). "
+    @Operation(summary = "Estudiante evalúa la entidad", description = "Califica acompañamiento, aprendizaje y logística (1–5 ★). "
             +
-            "Solo disponible cuando la postulación está Finalizada (CI-1).")
+            "Solo disponible cuando la postulación está Finalizada.")
     public ResponseEntity<ModeloGenerico> evaluarComoEstudiante(
             @Parameter(description = "UUID de la postulación finalizada") @RequestParam UUID postulacionId,
             @Valid @RequestBody EvaluacionEstudianteDTO dto,
             @AuthenticationPrincipal Jwt jwt) {
 
         String usuario = jwt.getClaimAsString("preferred_username");
-        log.info("[HUSSO-10] Estudiante={} evalúa entidad en postulacion={}", usuario, postulacionId);
+        log.info("[Evaluacion] Estudiante={} evalúa entidad en postulacion={}", usuario, postulacionId);
 
         EvaluacionResumenDTO resultado = evaluacionService.registrarEvaluacion(postulacionId, dto);
         return ResponseEntity.ok(
@@ -54,16 +54,16 @@ public class EvaluacionController {
 
     @PostMapping("/entidad")
     @PreAuthorize("hasRole('Entidad')")
-    @Operation(summary = "Entidad evalúa al estudiante", description = "CI-3: Califica compromiso, puntualidad y desempeño (1–5 ★). "
+    @Operation(summary = "Entidad evalúa al estudiante", description = "Califica compromiso, puntualidad y desempeño (1–5 ★). "
             +
-            "Solo disponible cuando la postulación está Finalizada (CI-1).")
+            "Solo disponible cuando la postulación está Finalizada.")
     public ResponseEntity<ModeloGenerico> evaluarComoEntidad(
             @Parameter(description = "UUID de la postulación finalizada") @RequestParam UUID postulacionId,
             @Valid @RequestBody EvaluacionEntidadDTO dto,
             @AuthenticationPrincipal Jwt jwt) {
 
         String usuario = jwt.getClaimAsString("preferred_username");
-        log.info("[HUSSO-10] Entidad={} evalúa estudiante en postulacion={}", usuario, postulacionId);
+        log.info("[Evaluacion] Entidad={} evalúa estudiante en postulacion={}", usuario, postulacionId);
 
         EvaluacionResumenDTO resultado = evaluacionService.registrarEvaluacion(postulacionId, dto);
         return ResponseEntity.ok(
@@ -83,11 +83,11 @@ public class EvaluacionController {
 
     @GetMapping("/reporte-anonimo")
     @PreAuthorize("hasRole('Coordinador')")
-    @Operation(summary = "Reporte anónimo de evaluaciones", description = "CI-5: Devuelve promedios globales de todas las evaluaciones sin datos personales. "
+    @Operation(summary = "Reporte anónimo de evaluaciones", description = "Devuelve promedios globales de todas las evaluaciones sin datos personales. "
             +
             "Solo accesible para el coordinador.")
     public ResponseEntity<ModeloGenerico> getReporteAnonimo() {
-        log.info("[HUSSO-10] Generando reporte anónimo de retroalimentación");
+        log.info("[Evaluacion] Generando reporte anónimo de retroalimentación");
         ReporteAnonimoDTO reporte = evaluacionService.getReporteAnonimo();
         return ResponseEntity.ok(
                 GenericData.<ReporteAnonimoDTO>builder().data(reporte).build());

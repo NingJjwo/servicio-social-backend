@@ -28,7 +28,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/anuncios")
 @RequiredArgsConstructor
-@Tag(name = "Anuncios Institucionales", description = "HUSSO-19: Gestión de comunicados segmentados")
+@Tag(name = "Anuncios Institucionales", description = "Gestión de comunicados segmentados")
 public class AnuncioController {
 
     private final AnuncioService anuncioService;
@@ -60,7 +60,7 @@ public class AnuncioController {
             }
         }
 
-        log.info("[HUSSO-19] Obteniendo anuncios para usuario={} con audiencia={}", usuarioId, audiencia);
+        log.info("[Anuncios] Obteniendo anuncios para usuario={} con audiencia={}", usuarioId, audiencia);
         List<AnuncioResponse> anuncios = anuncioService.getAnunciosActivos(usuarioId, audiencia);
         return ResponseEntity.ok(GenericListData.<AnuncioResponse>builder().data(anuncios).build());
     }

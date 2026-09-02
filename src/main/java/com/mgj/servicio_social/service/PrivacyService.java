@@ -57,7 +57,7 @@ public class PrivacyService {
         auditoriaService.registrar(usuarioId, "CREACION",
                 "Consentimiento de privacidad registrado: politica=" + politicaId
                 + ", usuario=" + usuarioId);
-        log.info("[HUSSO-24] Consentimiento registrado para usuario {} (Política v{})", usuarioId, politica.getVersion());
+        log.info("[Privacy] Consentimiento registrado para usuario {} (Política v{})", usuarioId, politica.getVersion());
     }
 
     @Transactional(readOnly = true)
@@ -84,12 +84,12 @@ public class PrivacyService {
         
         trazabilidadRepository.save(traza);
 
-        // Notificar al DPO (CI-3)
+        // Notificar al DPO en caso de acciones sensibles
         if ("ELIMINACION".equals(accion) || "RECTIFICACION".equals(accion)) {
             emailService.enviarNotificacionDPO(usuario.getCorreo(), accion, detalle);
         }
 
-        log.info("[HUSSO-24] Solicitud de {} registrada para usuario {}", accion, usuarioId);
+        log.info("[Privacy] Solicitud de {} registrada para usuario {}", accion, usuarioId);
     }
 
     @Transactional
@@ -137,6 +137,6 @@ public class PrivacyService {
         solicitarAccion(usuarioId, "ANONIMIZACION", "Proceso automático de anonimización por expiración/graduación");
         auditoriaService.registrar(usuarioId, "EDICION",
                 "Usuario anonimizado id=" + usuarioId);
-        log.info("[HUSSO-24] Usuario {} anonimizado correctamente", usuarioId);
+        log.info("[Privacy] Usuario {} anonimizado correctamente", usuarioId);
     }
 }

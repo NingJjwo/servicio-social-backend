@@ -199,7 +199,7 @@ public class ConvenioService {
     }
 
     /**
-     * CI-4: Desactiva el convenio y suspende las plazas (ofertas) de la entidad receptora.
+     * Desactiva el convenio y suspende las plazas (ofertas) de la entidad receptora.
      * Reutiliza {@link OfertaEntidadRepository} para poner las plazas en estado SUSPENDIDA.
      */
     @Transactional
@@ -214,7 +214,7 @@ public class ConvenioService {
                 .mapToInt(o -> { ofertaEntidadRepository.save(o); return 1; })
                 .sum();
 
-        log.info("[HUSSO-03-CI4] Convenio {} vencido. {} plaza(s) suspendida(s) de entidad {}",
+        log.info("[Convenios] Convenio {} vencido. {} plaza(s) suspendida(s) de entidad {}",
                 convenio.getContrato(), plazasSuspendidas, idEntSs);
         auditoriaService.registrar(null, "CAMBIO_ESTADO",
                 "Convenio vencido automáticamente: contrato=" + convenio.getContrato()

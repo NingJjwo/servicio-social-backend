@@ -32,7 +32,7 @@ public class FiltroComentarioService {
                 .filter(normalizado::contains)
                 .findFirst()
                 .ifPresent(palabra -> {
-                    log.warn("[HUSSO-10] Comentario rechazado por contenido ofensivo. Palabra detectada: '{}'", palabra);
+                    log.warn("[Comentarios] Comentario rechazado por contenido ofensivo. Palabra detectada: '{}'", palabra);
                     throw new BadRequestException(
                             "El comentario contiene palabras inapropiadas. Por favor revise el contenido antes de enviar.");
                 });

@@ -27,12 +27,12 @@ public interface ConvenioRepository extends JpaRepository<Convenio, ConvenioId> 
     List<Convenio> findByActivo(Boolean activo);
 
     /**
-     * Convenios cuya fecha de fin cae dentro del rango [inicio, fin] — para alertas de 30 días (CI-3).
+     * Convenios cuya fecha de fin cae dentro del rango [inicio, fin] — para alertas de 30 días.
      */
     List<Convenio> findByFechaFinBetweenAndActivo(LocalDate inicio, LocalDate fin, Boolean activo);
 
     /**
-     * Convenios ya vencidos que aún están marcados como activos — para desactivación automática (CI-4).
+     * Convenios ya vencidos que aún están marcados como activos — para desactivación automática.
      */
     List<Convenio> findByFechaFinBeforeAndActivo(LocalDate fecha, Boolean activo);
 

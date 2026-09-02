@@ -30,11 +30,11 @@ public class AnuncioService {
     @Transactional(readOnly = true)
     public List<AnuncioResponse> getAnunciosActivos(UUID usuarioId, Audiencia audiencia) {
         LocalDateTime ahora = LocalDateTime.now();
-        log.info("[HUSSO-19] Buscando anuncios activos para audiencia {} y fecha {}", audiencia, ahora);
+        log.info("[Anuncios] Buscando anuncios activos para audiencia {} y fecha {}", audiencia, ahora);
 
         try {
             List<Anuncio> anuncios = anuncioRepository.findActiveAnnouncements(ahora, audiencia);
-            log.info("[HUSSO-19] Encontrados {} anuncios activos en DB", anuncios.size());
+            log.info("[Anuncios] Encontrados {} anuncios activos en DB", anuncios.size());
 
             return anuncios.stream().map(a -> {
                 boolean leido = false;
@@ -45,17 +45,17 @@ public class AnuncioService {
                 return toResponse(a, leido, totalLecturas);
             }).collect(Collectors.toList());
         } catch (Exception e) {
-            log.error("[HUSSO-19] Error al obtener anuncios activos: {}", e.getMessage(), e);
+            log.error("[Anuncios] Error al obtener anuncios activos: {}", e.getMessage(), e);
             throw e;
         }
     }
 
     @Transactional(readOnly = true)
     public List<AnuncioResponse> getAllAnunciosAdmin() {
-        log.info("[HUSSO-19] Buscando todos los anuncios para administración");
+        log.info("[Anuncios] Buscando todos los anuncios para administración");
         try {
             List<Anuncio> anuncios = anuncioRepository.findAllByOrderByFechaCreacionDesc();
-            log.info("[HUSSO-19] Encontrados {} anuncios en DB para admin", anuncios.size());
+            log.info("[Anuncios] Encontrados {} anuncios en DB para admin", anuncios.size());
             return anuncios.stream()
                     .map(a -> {
                         long totalLecturas = lecturaRepository.countLecturasByAnuncio(a.getId());
@@ -63,7 +63,7 @@ public class AnuncioService {
                     })
                     .collect(Collectors.toList());
         } catch (Exception e) {
-            log.error("[HUSSO-19] Error al obtener anuncios admin: {}", e.getMessage(), e);
+            log.error("[Anuncios] Error al obtener anuncios admin: {}", e.getMessage(), e);
             throw e;
         }
     }

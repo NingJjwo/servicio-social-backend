@@ -15,9 +15,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Scheduler para HUSSO-03:
- *  - CI-3: Alerta de renovación 30 días antes del vencimiento (correo al coordinador)
- *  - CI-4: Desactivación automática de convenios vencidos y sus plazas
+ * Scheduler para la gestión de convenios:
+ *  - Alerta de renovación 30 días antes del vencimiento (correo al coordinador)
+ *  - Desactivación automática de convenios vencidos y sus plazas
  */
 @Component
 @RequiredArgsConstructor
@@ -34,31 +34,31 @@ public class ConvenioScheduler {
 
     /**
      * Ejecuta diariamente a las 6 AM.
-     * CI-3: busca convenios a 30 días de vencer y notifica a los coordinadores.
-     * CI-4: vence convenios expirados y suspende sus plazas.
+     * Busca convenios a 30 días de vencer y notifica a los coordinadores.
+     * Vence convenios expirados y suspende sus plazas.
      */
     @Scheduled(cron = "0 0 6 * * *")
     public void ejecutarRevisionDiariaConvenios() {
-        log.info("[HUSSO-03] Iniciando revisión diaria de convenios...");
+        log.info("[Convenios] Iniciando revisión diaria de convenios...");
         notificarConveniosPorVencer();
         vencerConveniosExpirados();
-        log.info("[HUSSO-03] Revisión diaria completada.");
+        log.info("[Convenios] Revisión diaria completada.");
     }
 
-    // ── CI-3: Alerta de renovación ───────────────────────────────────────────
+    // ── Alerta de renovación ───────────────────────────────────────────
 
     private void notificarConveniosPorVencer() {
         List<Convenio> porVencer = convenioService.findPorVencerEnDias(30);
         if (porVencer.isEmpty()) {
-            log.info("[HUSSO-03-CI3] Sin convenios próximos a vencer en 30 días.");
+            log.info("[Convenios] Sin convenios próximos a vencer en 30 días.");
             return;
         }
 
-        log.info("[HUSSO-03-CI3] {} convenio(s) por vencer. Notificando coordinadores...", porVencer.size());
+        log.info("[Convenios] {} convenio(s) por vencer. Notificando coordinadores...", porVencer.size());
         List<String> correosCoordinadores = obtenerCorreosCoordinadores();
 
         if (correosCoordinadores.isEmpty()) {
-            log.warn("[HUSSO-03-CI3] No se encontraron coordinadores activos en Keycloak.");
+            log.warn("[Convenios] No se encontraron coordinadores activos en Keycloak.");
             return;
         }
 
@@ -86,16 +86,16 @@ public class ConvenioScheduler {
         );
     }
 
-    // ── CI-4: Desactivación automática ──────────────────────────────────────
+    // ── Desactivación automática ──────────────────────────────────────
 
     private void vencerConveniosExpirados() {
         List<Convenio> vencidos = convenioService.findVencidosSinDesactivar();
         if (vencidos.isEmpty()) {
-            log.info("[HUSSO-03-CI4] Sin convenios vencidos pendientes de desactivar.");
+            log.info("[Convenios] Sin convenios vencidos pendientes de desactivar.");
             return;
         }
 
-        log.info("[HUSSO-03-CI4] Desactivando {} convenio(s) vencido(s)...", vencidos.size());
+        log.info("[Convenios] Desactivando {} convenio(s) vencido(s)...", vencidos.size());
         vencidos.forEach(convenioService::vencerConvenio);
     }
 
@@ -116,7 +116,7 @@ public class ConvenioScheduler {
                     .filter(email -> email != null && !email.isBlank())
                     .collect(Collectors.toList());
         } catch (Exception e) {
-            log.error("[HUSSO-03-CI3] Error al consultar coordinadores en Keycloak: {}", e.getMessage());
+            log.error("[Convenios] Error al consultar coordinadores en Keycloak: {}", e.getMessage());
             return List.of();
         }
     }

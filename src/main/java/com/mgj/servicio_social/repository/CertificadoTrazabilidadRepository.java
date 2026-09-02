@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Repositorio de trazabilidad del certificado (HUSSO-08, CI-3).
+ * Repositorio de trazabilidad del certificado.
  */
 @Repository
 public interface CertificadoTrazabilidadRepository extends JpaRepository<CertificadoTrazabilidad, UUID> {

@@ -34,7 +34,7 @@ public class ConvenioController {
     private final ConvenioService service;
     private final ObjectMapper objectMapper;
 
-    @Operation(summary = "Listado de convenios con estado", description = "CI-1: Retorna todos los convenios con estado calculado (ACTIVO, POR_RENOVAR, VENCIDO).")
+    @Operation(summary = "Listado de convenios con estado", description = "Retorna todos los convenios con estado calculado (ACTIVO, POR_RENOVAR, VENCIDO).")
     @GetMapping("/resumen")
     public ResponseEntity<ModeloGenerico> findAllResumen() {
         List<ConvenioResumenDTO> convenios = service.findAllConResumen();
@@ -57,7 +57,7 @@ public class ConvenioController {
         return ResponseEntity.ok(GenericListData.<ConvenioResumenDTO>builder().data(convenios).build());
     }
 
-    @Operation(summary = "Detalle del convenio con datos de contacto", description = "CI-5: Retorna la información de contacto y responsable validado en el convenio.")
+    @Operation(summary = "Detalle del convenio con datos de contacto", description = "Retorna la información de contacto y responsable validado en el convenio.")
     @GetMapping("/{id}/{idEntEdu}/{idEntSs}/detalle")
     public ResponseEntity<ModeloGenerico> findDetalle(
             @Parameter(description = "UUID del convenio") @PathVariable UUID id,
@@ -67,7 +67,7 @@ public class ConvenioController {
         return ResponseEntity.ok(detalle);
     }
 
-    @Operation(summary = "Registrar nuevo convenio", description = "CI-2: Registra un nuevo convenio con URL del PDF firmado y fechas de vigencia.")
+    @Operation(summary = "Registrar nuevo convenio", description = "Registra un nuevo convenio con URL del PDF firmado y fechas de vigencia.")
     @PostMapping(value = "/registrar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ModeloGenerico> registrar(
             @RequestParam("dto") String dtoStr,
