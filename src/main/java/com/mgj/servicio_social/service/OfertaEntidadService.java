@@ -2,6 +2,7 @@ package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.dto.ofertaDTO.OfertaRequestDTO;
 import com.mgj.servicio_social.dto.ofertaDTO.OfertaResponseDTO;
+import com.mgj.servicio_social.event.NuevaPlazaPublicadaEvent;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.model.Entidad;
@@ -9,6 +10,7 @@ import com.mgj.servicio_social.repository.OfertaEntidadRepository;
 import com.mgj.servicio_social.repository.EntidadRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +27,7 @@ public class OfertaEntidadService {
     private final EntidadRepository entidadRepository;
     private final ImageService imageService;
     private final AuditoriaService auditoriaService;
-
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public List<OfertaResponseDTO> findAll() {
@@ -64,9 +66,12 @@ public class OfertaEntidadService {
         entity.setRequisitos(dto.requisitos());
         entity.setEstado(dto.estado());
 
-        OfertaResponseDTO result = mapToResponseDTO(repository.save(entity));
+        OfertaEntidad saved = repository.save(entity);
+        OfertaResponseDTO result = mapToResponseDTO(saved);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
                 "Oferta creada: nombre=" + dto.nombre() + ", entidad=" + dto.idEntidadSs());
+
+        eventPublisher.publishEvent(new NuevaPlazaPublicadaEvent(this, saved));
         return result;
     }
 

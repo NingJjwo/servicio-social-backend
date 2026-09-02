@@ -2,6 +2,7 @@ package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.dto.postulacionDTO.PostulacionRequestDTO;
 import com.mgj.servicio_social.dto.postulacionDTO.PostulacionResponseDTO;
+import com.mgj.servicio_social.event.PostulacionEstadoChangedEvent;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.PostulacionEstudiante;
 import com.mgj.servicio_social.repository.PostulacionEstudianteRepository;
@@ -11,6 +12,7 @@ import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.stream.Collectors;
@@ -27,6 +29,7 @@ public class PostulacionEstudianteService {
     private final UsuarioRepository usuarioRepository;
     private final OfertaEntidadRepository ofertaEntidadRepository;
     private final AuditoriaService auditoriaService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public PostulacionResponseDTO findById(UUID id) {
@@ -79,9 +82,12 @@ public class PostulacionEstudianteService {
         PostulacionEstudiante existing = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Postulación no encontrada con ID: " + id));
         existing.setRechazado(true);
-        PostulacionResponseDTO result = mapToResponseDTO(repository.save(existing));
+        PostulacionEstudiante saved = repository.save(existing);
+        PostulacionResponseDTO result = mapToResponseDTO(saved);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
                 "Postulación rechazada id=" + id + ", estudiante=" + existing.getEstudiante().getId());
+
+        eventPublisher.publishEvent(new PostulacionEstadoChangedEvent(this, saved, false));
         return result;
     }
 
@@ -113,6 +119,8 @@ public class PostulacionEstudianteService {
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
                 "Postulación aceptada id=" + id + ", estudiante=" + saved.getEstudiante().getId()
                 + ", oferta=" + (oferta != null ? oferta.getId() : "N/A"));
+
+        eventPublisher.publishEvent(new PostulacionEstadoChangedEvent(this, saved, true));
         return result;
     }
 

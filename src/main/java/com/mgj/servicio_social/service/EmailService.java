@@ -119,4 +119,84 @@ public class EmailService {
             log.error("Error al enviar notificación de cambio de rol a {}: {}", destinatario, e.getMessage());
         }
     }
+
+    @Async
+    public void enviarNotificacionPostulacion(String destinatario, String nombreEstudiante, String tituloPlaza,
+                                               String nombreEntidad, boolean esAceptada) {
+        if (destinatario == null || destinatario.isBlank()) return;
+        String estadoStr = esAceptada ? "ACEPTADA" : "RECHAZADA";
+        Map<String, Object> variables = Map.of(
+                "nombreEstudiante", nombreEstudiante != null ? nombreEstudiante : "Estudiante",
+                "tituloPlaza", tituloPlaza != null ? tituloPlaza : "Plaza de Servicio Social",
+                "nombreEntidad", nombreEntidad != null ? nombreEntidad : "Entidad de Servicio Social",
+                "esAceptada", esAceptada
+        );
+        sendEmail(destinatario, "Actualización de Postulación (" + estadoStr + ") - Servicio Social",
+                "postulacion-estado", variables);
+    }
+
+    @Async
+    public void enviarNotificacionBitacoraRechazada(String destinatario, String nombreEstudiante,
+                                                     String tituloActividad, Object horas, String motivoRechazo) {
+        if (destinatario == null || destinatario.isBlank()) return;
+        Map<String, Object> variables = Map.of(
+                "nombreEstudiante", nombreEstudiante != null ? nombreEstudiante : "Estudiante",
+                "tituloActividad", tituloActividad != null ? tituloActividad : "Actividad / Bitácora",
+                "horas", horas != null ? horas : 0,
+                "motivoRechazo", motivoRechazo != null && !motivoRechazo.isBlank() ? motivoRechazo : "No especificado"
+        );
+        sendEmail(destinatario, "Observación / Rechazo en Bitácora - Servicio Social",
+                "bitacora-rechazada", variables);
+    }
+
+    @Async
+    public void enviarRecordatorioCierrePeriodo(String destinatario, String nombreEstudiante,
+                                                double horasCompletadas, double horasMeta,
+                                                int diasRestantes, String fechaCierre) {
+        if (destinatario == null || destinatario.isBlank()) return;
+        double porcentaje = horasMeta > 0 ? Math.min(100.0, Math.round((horasCompletadas / horasMeta * 100.0) * 10.0) / 10.0) : 0;
+        Map<String, Object> variables = Map.of(
+                "nombreEstudiante", nombreEstudiante != null ? nombreEstudiante : "Estudiante",
+                "horasCompletadas", (int) horasCompletadas,
+                "horasMeta", (int) horasMeta,
+                "diasRestantes", diasRestantes,
+                "porcentaje", porcentaje,
+                "fechaCierre", fechaCierre != null ? fechaCierre : "Próximamente"
+        );
+        sendEmail(destinatario, "⚠️ Recordatorio: " + diasRestantes + " días para el Cierre de Periodo - Servicio Social",
+                "periodo-recordatorio", variables);
+    }
+
+    @Async
+    public void enviarNotificacionNuevaPlaza(String destinatario, String nombreEstudiante,
+                                             String tituloPlaza, String nombreEntidad,
+                                             String municipio, Integer cupos, String descripcion) {
+        if (destinatario == null || destinatario.isBlank()) return;
+        Map<String, Object> variables = Map.of(
+                "nombreEstudiante", nombreEstudiante != null ? nombreEstudiante : "Estudiante",
+                "tituloPlaza", tituloPlaza != null ? tituloPlaza : "Nueva Plaza",
+                "nombreEntidad", nombreEntidad != null ? nombreEntidad : "Entidad de Servicio Social",
+                "municipio", municipio != null ? municipio : "N/A",
+                "cupos", cupos != null ? cupos : 0,
+                "descripcion", descripcion != null ? descripcion : "Sin descripción detallada"
+        );
+        sendEmail(destinatario, "📢 Nueva Plaza Disponible: " + tituloPlaza,
+                "nueva-plaza", variables);
+    }
+
+    @Async
+    public void enviarNotificacionCertificado(String destinatario, String nombreDestinatario,
+                                              String nombreEstudiante, String evento,
+                                              String generadoPor, String fecha) {
+        if (destinatario == null || destinatario.isBlank()) return;
+        Map<String, Object> variables = Map.of(
+                "nombre", nombreDestinatario != null ? nombreDestinatario : "Usuario",
+                "nombreEstudiante", nombreEstudiante != null ? nombreEstudiante : "Estudiante",
+                "evento", evento != null ? evento : "CERTIFICADO DISPONIBLE",
+                "generadoPor", generadoPor != null ? generadoPor : "Sistema ServiSocial",
+                "fecha", fecha != null ? fecha : "Reciente"
+        );
+        sendEmail(destinatario, "🎓 Certificado de Servicio Social Disponible - " + nombreEstudiante,
+                "certificado-disponible", variables);
+    }
 }
