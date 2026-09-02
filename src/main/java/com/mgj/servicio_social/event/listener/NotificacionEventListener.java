@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -21,6 +22,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -31,6 +33,7 @@ public class NotificacionEventListener {
     private final EmailService emailService;
     private final UsuarioRepository usuarioRepository;
     private final Keycloak keycloak;
+    private final SimpMessagingTemplate messagingTemplate;
 
     @Value("${keycloak.realm}")
     private String realm;
@@ -53,6 +56,16 @@ public class NotificacionEventListener {
 
             log.info("[Notificaciones] Notificando cambio de estado de postulación a estudiante={}", email);
             emailService.enviarNotificacionPostulacion(email, nombre, plazaTitulo, entidadNombre, event.isAceptada());
+
+            if (est.getId() != null) {
+                messagingTemplate.convertAndSend("/topic/notificaciones/" + est.getId(), (Object) Map.of(
+                        "tipo", "POSTULACION_ESTADO",
+                        "titulo", event.isAceptada() ? "¡Postulación Aceptada!" : "Postulación No Seleccionada",
+                        "plaza", plazaTitulo,
+                        "estado", event.isAceptada(),
+                        "fecha", LocalDateTime.now().toString()
+                ));
+            }
         } catch (Exception e) {
             log.error("[Notificaciones] Error al procesar evento PostulacionEstadoChangedEvent: {}", e.getMessage(), e);
         }
@@ -73,6 +86,16 @@ public class NotificacionEventListener {
 
             log.info("[Notificaciones] Notificando rechazo de bitácora a estudiante={}", email);
             emailService.enviarNotificacionBitacoraRechazada(email, nombre, actividadTitulo, horas, event.getMotivoRechazo());
+
+            if (est.getId() != null) {
+                messagingTemplate.convertAndSend("/topic/notificaciones/" + est.getId(), (Object) Map.of(
+                        "tipo", "BITACORA_RECHAZADA",
+                        "titulo", "Evidencia Observada",
+                        "actividad", actividadTitulo,
+                        "motivo", event.getMotivoRechazo() != null ? event.getMotivoRechazo() : "",
+                        "fecha", LocalDateTime.now().toString()
+                ));
+            }
         } catch (Exception e) {
             log.error("[Notificaciones] Error al procesar evento BitacoraRechazadaEvent: {}", e.getMessage(), e);
         }
@@ -94,6 +117,15 @@ public class NotificacionEventListener {
 
             List<Usuario> estudiantesActivos = usuarioRepository.findByActivo(true);
             log.info("[Notificaciones] Notificando nueva plaza '{}' a {} estudiantes activos", plazaTitulo, estudiantesActivos.size());
+
+            messagingTemplate.convertAndSend("/topic/notificaciones", (Object) Map.of(
+                    "tipo", "NUEVA_PLAZA",
+                    "titulo", plazaTitulo,
+                    "entidad", entidadNombre,
+                    "municipio", municipio,
+                    "cupos", cupos,
+                    "fecha", LocalDateTime.now().toString()
+            ));
 
             for (Usuario est : estudiantesActivos) {
                 if (est.getCorreo() != null && !est.getCorreo().isBlank()) {
@@ -135,7 +167,24 @@ public class NotificacionEventListener {
                     fechaActual
             );
 
-            // Notificar a coordinadores
+            if (est.getId() != null) {
+                messagingTemplate.convertAndSend("/topic/notificaciones/" + est.getId(), (Object) Map.of(
+                        "tipo", "CERTIFICADO_DISPONIBLE",
+                        "titulo", "Certificado Disponible",
+                        "evento", event.getEvento(),
+                        "fecha", LocalDateTime.now().toString()
+                ));
+            }
+
+            messagingTemplate.convertAndSend("/topic/notificaciones/coordinacion", (Object) Map.of(
+                    "tipo", "CERTIFICADO_DISPONIBLE",
+                    "titulo", "Certificado Estudiante Emitido/Validado",
+                    "estudiante", nombreEstudiante,
+                    "evento", event.getEvento(),
+                    "fecha", LocalDateTime.now().toString()
+            ));
+
+            // Notificar a coordinadores por correo
             List<String> correosCoordinadores = obtenerCorreosCoordinadores();
             log.info("[Notificaciones] Notificando certificado a {} coordinador(es)", correosCoordinadores.size());
 
