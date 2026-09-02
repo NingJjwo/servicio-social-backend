@@ -14,6 +14,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.MediaTypeFactory;
+import com.mgj.servicio_social.service.IFileStorageService;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -26,6 +32,10 @@ import java.util.UUID;
 public class ActividadEstudianteController {
 
     private final ActividadEstudianteService service;
+    private final IFileStorageService fileStorageService;
+
+    @Value("${app.actividades-folder}")
+    private String actividadesFolder;
 
     @Operation(summary = "Consultar historial general", description = "Devuelve ltodos los registros disponibles de actividades realizadas por los estudiantes.")
     @GetMapping
@@ -63,7 +73,7 @@ public class ActividadEstudianteController {
 
     @Operation(summary = "Registrar control de actividad", description = "Toma nota de asistencia o califica a un estudiante sobre una actividad en ejecución.")
     @PostMapping(consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
+    @PreAuthorize("hasAnyRole('Estudiante', 'Entidad', 'Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> create(@ModelAttribute ActividadEstudianteRequestDTO dto) {
         return new ResponseEntity<>(service.save(dto), HttpStatus.CREATED);
     }
@@ -91,4 +101,17 @@ public class ActividadEstudianteController {
             String observacion,
             String retroalimentacionEnt
     ) {}
+
+    @Operation(summary = "Ver archivo de evidencia de la actividad", description = "Permite visualizar o descargar el archivo de evidencia adjunto por el estudiante.")
+    @GetMapping("/archivo/{fileName:.+}")
+    @PreAuthorize("hasAnyRole('Estudiante', 'Entidad', 'Coordinador', 'Admin')")
+    public ResponseEntity<Resource> verArchivo(@PathVariable String fileName) {
+        Resource resource = fileStorageService.loadFileAsResource(actividadesFolder, fileName);
+        MediaType mediaType = MediaTypeFactory.getMediaType(resource).orElse(MediaType.APPLICATION_OCTET_STREAM);
+
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
+                .body(resource);
+    }
 }

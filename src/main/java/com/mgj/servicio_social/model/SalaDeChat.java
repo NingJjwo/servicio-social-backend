@@ -1,0 +1,48 @@
+package com.mgj.servicio_social.model;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.sql.Timestamp;
+import java.util.UUID;
+
+@Entity
+@Table(name = "ss_sala_de_chat", schema = "ss", indexes = {
+        @Index(name = "ss_sala_de_chat_id_entidad_idx", columnList = "id_entidad"),
+        @Index(name = "ss_sala_de_chat_id_estudiante_idx", columnList = "id_estudiante")
+})
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class SalaDeChat {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", updatable = false, nullable = false)
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JsonIgnore
+    @JoinColumn(name = "id_estudiante", nullable = false)
+    @ToString.Exclude
+    private Usuario estudiante;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JsonIgnore
+    @JoinColumn(name = "id_entidad", nullable = false)
+    @ToString.Exclude
+    private Entidad entidad;
+
+    @Column(name = "fecha_creacion", nullable = false)
+    private Timestamp fechaCreacion;
+    
+    @PrePersist
+    protected void onCreate() {
+        if (fechaCreacion == null) {
+            fechaCreacion = new Timestamp(System.currentTimeMillis());
+        }
+    }
+}

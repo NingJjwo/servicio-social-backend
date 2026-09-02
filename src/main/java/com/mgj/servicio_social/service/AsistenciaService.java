@@ -12,6 +12,7 @@ import com.mgj.servicio_social.repository.ActividadEstudianteRepository;
 import com.mgj.servicio_social.repository.ActividadRepository;
 import com.mgj.servicio_social.repository.PostulacionEstudianteRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
+import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,7 @@ public class AsistenciaService {
     private final ActividadRepository actividadRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final UsuarioRepository usuarioRepository;
+    private final AuditoriaService auditoriaService;
 
     @Transactional(readOnly = true)
     public List<StudentAttendanceResponse> getAssignedStudents(UUID entidadId, UUID idActividad) {
@@ -74,6 +76,10 @@ public class AsistenciaService {
                 eventPublisher.publishEvent(new AsistenciaInjustificadaEvent(this, estudianteId, request.idActividad()));
             }
         }
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
+                "Asistencia masiva registrada: actividad=" + request.idActividad()
+                + ", estudiantes=" + request.idEstudiantes().size()
+                + ", asistencia=" + request.asistencia());
     }
 
     @Transactional
@@ -84,6 +90,9 @@ public class AsistenciaService {
         if (Boolean.TRUE.equals(ae.getAsistencia())) {
             ae.setHorasValidadas(ae.getActividad().getValorHoras());
             actividadEstudianteRepository.save(ae);
+            auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
+                    "Actividad validada id=" + idActividadEstudiante
+                    + ", horas=" + ae.getActividad().getValorHoras());
         }
     }
 

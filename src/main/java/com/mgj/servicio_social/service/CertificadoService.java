@@ -5,12 +5,14 @@ import com.lowagie.text.Font;
 import com.lowagie.text.pdf.*;
 import com.mgj.servicio_social.dto.certificado.CertificadoEstadoDTO;
 import com.mgj.servicio_social.dto.certificado.TrazabilidadDTO;
+import com.mgj.servicio_social.event.CertificadoDisponibleEvent;
 import com.mgj.servicio_social.model.CertificadoTrazabilidad;
 import com.mgj.servicio_social.model.PostulacionEstudiante;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +44,7 @@ public class CertificadoService {
     private final CertificadoTrazabilidadRepository trazabilidadRepository;
     private final PostulacionEstudianteRepository   postulacionRepository;
     private final ConfiguracionRepository           configuracionRepository;
+    private final ApplicationEventPublisher         eventPublisher;
 
     @Transactional(readOnly = true)
     public CertificadoEstadoDTO getEstado(UUID estudianteId) {
@@ -56,7 +59,7 @@ public class CertificadoService {
                 ? "Has completado " + (int) validadas + " horas. ¡Puedes descargar tu certificado!"
                 : "Llevas " + validadas + " de " + (int) meta + " horas requeridas (" + porcentaje + "%).";
 
-        log.info("[HUSSO-08] Estado certificado estudiante={} horas={} meta={} habilitado={}",
+        log.info("[Certificado] Estado certificado estudiante={} horas={} meta={} habilitado={}",
                 estudianteId, validadas, meta, habilitado);
 
         return new CertificadoEstadoDTO(habilitado, porcentaje, validadas, meta, mensaje);
@@ -90,7 +93,9 @@ public class CertificadoService {
                 .build();
         trazabilidadRepository.save(traza);
 
-        log.info("[HUSSO-08] {} registro trazabilidad para estudiante={}", evento, estudianteId);
+        log.info("[Certificado] {} registro trazabilidad para estudiante={}", evento, estudianteId);
+
+        eventPublisher.publishEvent(new CertificadoDisponibleEvent(this, estudiante, evento, generadoPor));
         return pdfBytes;
     }
 
@@ -118,7 +123,12 @@ public class CertificadoService {
                 .build();
         trazabilidadRepository.save(traza);
 
-        log.info("[HUSSO-08] Certificado VALIDADO por coordinador={} para estudiante={}", coordinadorId, estudianteId);
+        log.info("[Certificado] Certificado VALIDADO por coordinador={} para estudiante={}", coordinadorId, estudianteId);
+
+        Usuario estudiante = usuarioRepository.findById(estudianteId).orElse(null);
+        if (estudiante != null) {
+            eventPublisher.publishEvent(new CertificadoDisponibleEvent(this, estudiante, EVENTO_VALIDADO, coordinadorId));
+        }
     }
 
     @Transactional(readOnly = true)
@@ -142,7 +152,7 @@ public class CertificadoService {
                     try {
                         return Double.parseDouble(c.getValor());
                     } catch (NumberFormatException e) {
-                        log.warn("[HUSSO-08] Valor inválido en configuración META_HORAS_SS: '{}'. Se usará {}",
+                        log.warn("[Certificado] Valor inválido en configuración META_HORAS_SS: '{}'. Se usará {}",
                                 c.getValor(), META_HORAS_DEFAULT);
                         return META_HORAS_DEFAULT;
                     }
@@ -294,7 +304,7 @@ public class CertificadoService {
             return out.toByteArray();
 
         } catch (Exception e) {
-            log.error("[HUSSO-08] Error al generar PDF del certificado", e);
+            log.error("[Certificado] Error al generar PDF del certificado", e);
             throw new RuntimeException("Error al generar el certificado PDF: " + e.getMessage(), e);
         }
     }

@@ -14,6 +14,11 @@ import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.security.web.SecurityFilterChain;
 
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.client.RestTemplate;
+
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -21,6 +26,9 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private final JwtAuthConverter jwtAuthConverter;
+
+    @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
+    private String issuerUri;
 
     @Value("${springdoc.api-docs.enabled:true}")
     private boolean swaggerEnabled;
@@ -36,16 +44,32 @@ public class SecurityConfig {
     }
 
     @Bean
+    public JwtDecoder jwtDecoder() {
+        // Construimos la URL de certificados a partir del issuer
+        String jwkSetUri = issuerUri + "/protocol/openid-connect/certs";
+        
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(15000); // 15 segundos
+        factory.setReadTimeout(15000);    // 15 segundos
+        
+        RestTemplate restTemplate = new RestTemplate(factory);
+        return NimbusJwtDecoder.withJwkSetUri(jwkSetUri).restOperations(restTemplate).build();
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers("/api/auth/**").permitAll();
+                    auth.requestMatchers("/ws-chat/**").permitAll();
                     auth.requestMatchers("/api/health/**").permitAll();
                     auth.requestMatchers("/api/privacidad/politica/actual").permitAll();
                     auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/tipos-identificacion/**").permitAll();
                     auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/grados/**").permitAll();
+                    auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/images/**").permitAll();
+                    auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/documentos/**").permitAll();
 
                     if (swaggerEnabled) {
                         auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();

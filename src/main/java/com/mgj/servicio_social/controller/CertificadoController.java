@@ -27,7 +27,7 @@ import java.util.UUID;
 @RequestMapping("/api/certificado")
 @RequiredArgsConstructor
 @PreAuthorize("isAuthenticated()")
-@Tag(name = "Certificado de Cumplimiento", description = "HUSSO-08: Generación y gestión del certificado de servicio social")
+@Tag(name = "Certificado de Cumplimiento", description = "Generación y gestión del certificado de servicio social")
 public class CertificadoController {
 
     private final CertificadoService certificadoService;
@@ -35,27 +35,25 @@ public class CertificadoController {
     @GetMapping("/estado")
     @Operation(
         summary = "Obtener estado del certificado",
-        description = "CI-1 y CI-4: Verifica si el estudiante autenticado cumplió la meta de horas. " +
-                      "Siempre retorna el porcentaje de avance."
+        description = "Verifica si el estudiante autenticado cumplió la meta de horas. Siempre retorna el porcentaje de avance."
     )
     public ResponseEntity<ModeloGenerico> getEstado(
             @AuthenticationPrincipal Jwt jwt) {
         UUID estudianteId = extraerEstudianteId(jwt);
-        log.info("[HUSSO-08] /estado consultado por estudianteId={}", estudianteId);
+        log.info("[Certificado] /estado consultado por estudianteId={}", estudianteId);
         return ResponseEntity.ok(certificadoService.getEstado(estudianteId));
     }
 
     @GetMapping("/descargar")
     @Operation(
         summary = "Descargar certificado PDF",
-        description = "CI-2 y CI-3: Genera el PDF del certificado con firma digital textual " +
-                      "de la entidad y la institución educativa, y registra el evento."
+        description = "Genera el PDF del certificado con firma digital textual de la entidad y la institución educativa, y registra el evento."
     )
     public ResponseEntity<byte[]> descargar(
             @AuthenticationPrincipal Jwt jwt) {
         UUID estudianteId = extraerEstudianteId(jwt);
         String generadoPor = jwt.getClaimAsString("preferred_username");
-        log.info("[HUSSO-08] Solicitud de descarga de certificado estudianteId={} usuario={}",
+        log.info("[Certificado] Solicitud de descarga de certificado estudianteId={} usuario={}",
                 estudianteId, generadoPor);
         byte[] pdfBytes = certificadoService.generarCertificadoPdf(estudianteId, generadoPor);
         String nombreArchivo = "certificado_servicio_social.pdf";
@@ -70,7 +68,7 @@ public class CertificadoController {
     @GetMapping("/trazabilidad")
     @Operation(
         summary = "Historial de trazabilidad del certificado",
-        description = "CI-3: Lista todos los eventos registrados del certificado del estudiante (generación, reimpresión, validación)."
+        description = "Lista todos los eventos registrados del certificado del estudiante (generación, reimpresión, validación)."
     )
     public ResponseEntity<ModeloGenerico> getTrazabilidad(
             @AuthenticationPrincipal Jwt jwt) {
@@ -83,13 +81,13 @@ public class CertificadoController {
     @PreAuthorize("hasRole('coordinador')")
     @Operation(
         summary = "Validar certificado (coordinador)",
-        description = "CI-5: El coordinador valida el certificado del estudiante y cambia el estado del servicio social a Finalizado."
+        description = "El coordinador valida el certificado del estudiante y cambia el estado del servicio social a Finalizado."
     )
     public ResponseEntity<ModeloGenerico> validar(
             @Parameter(description = "UUID del estudiante a validar") @PathVariable UUID estudianteId,
             @AuthenticationPrincipal Jwt jwt) {
         String coordinadorId = jwt.getClaimAsString("preferred_username");
-        log.info("[HUSSO-08] Validación institucional de certificado estudianteId={} por coordinador={}",
+        log.info("[Certificado] Validación institucional de certificado estudianteId={} por coordinador={}",
                 estudianteId, coordinadorId);
         certificadoService.validarCertificado(estudianteId, coordinadorId);
         return ResponseEntity.ok(GenericResponse.builder().mensaje("Certificado validado exitosamente").build());

@@ -8,6 +8,7 @@ public record OfertaResponseDTO(
                 UUID id,
                 String imageUrl,
                 String nombre,
+                UUID idEntidad,
                 String nombreEntidad,
                 String municipio,
                 String departamento,

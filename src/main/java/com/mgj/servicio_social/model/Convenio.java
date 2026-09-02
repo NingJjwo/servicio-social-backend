@@ -3,7 +3,7 @@ package com.mgj.servicio_social.model;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalTime;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "ss_convenio", schema = "ss")
@@ -21,13 +21,28 @@ public class Convenio implements ModeloGenerico {
     private String contrato;
 
     @Column(name = "fecha_inicio", nullable = false)
-    private LocalTime fechaInicio;
+    private LocalDate fechaInicio;
 
     @Column(name = "fecha_fin", nullable = false)
-    private LocalTime fechaFin;
+    private LocalDate fechaFin;
 
     @Column(name = "activo", nullable = false)
-    private Boolean activo;
+    @Builder.Default
+    private Boolean activo = true;
+
+    /** URL local al documento PDF firmado del convenio */
+    @Column(name = "url_documento")
+    private String urlDocumento;
+
+    /** Responsable del convenio en la entidad receptora */
+    @Column(name = "responsable")
+    private String responsable;
+
+    @Column(name = "correo_responsable")
+    private String correoResponsable;
+
+    @Column(name = "telefono_responsable")
+    private String telefonoResponsable;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_ent_edu", insertable = false, updatable = false)

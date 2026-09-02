@@ -34,21 +34,16 @@ public class UsuarioController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> getMe(JwtAuthenticationToken token) {
         log.info("[UsuarioController] Intentando resolver '/me' para identificar al estudiante/usuario.");
-        Object idUsuarioStr = token.getTokenAttributes().get("ss-id");
         
-        if (idUsuarioStr == null) {
-            log.error("El JWT no contiene 'ss-id'. Claims recibidos: {}", token.getTokenAttributes().keySet());
-            throw new BadRequestException("No se pudo identificar al usuario. El claim 'ss-id' no existe en el token.");
+        java.util.UUID id = com.mgj.servicio_social.util.SecurityUtils.getCurrentUserId();
+        
+        if (id == null) {
+            log.error("No se pudo identificar al usuario desde el token. Claims recibidos: {}", token.getTokenAttributes().keySet());
+            throw new BadRequestException("No se pudo identificar al usuario. El claim con el ID no existe o es inválido en el token.");
         }
         
-        try {
-            UUID id = UUID.fromString(idUsuarioStr.toString());
-            log.info("Usuario identificado correctamente con UUID: {}", id);
-            return ResponseEntity.ok(service.findById(id));
-        } catch (IllegalArgumentException e) {
-            log.error("El 'ss-id' no es un UUID válido: {}", idUsuarioStr);
-            throw new BadRequestException("Formato de ss-id incorrecto.");
-        }
+        log.info("Usuario identificado correctamente con UUID: {}", id);
+        return ResponseEntity.ok(service.findById(id));
     }
 
     @Operation(summary = "Examinar un usuario en particular", description = "Recoge los datos del perfil privado de un usuario partiendo estrictamente de su UUID referencial.")

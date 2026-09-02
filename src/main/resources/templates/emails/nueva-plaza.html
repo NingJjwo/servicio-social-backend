@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nueva Plaza Disponible – Servicio Social</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Inter, system-ui, -apple-system, Roboto, sans-serif;
+            font-size: 15px;
+            line-height: 1.65;
+            color: #374151;
+            background-color: #f5f3ff;
+        }
+        .wrapper {
+            max-width: 620px;
+            margin: 32px auto;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(109, 40, 217, 0.10);
+        }
+        /* Header – tema Estudiante: violet/purple */
+        .header {
+            background: linear-gradient(135deg, #581c87 0%, #7c3aed 60%, #6d28d9 100%);
+            padding: 36px 40px 28px;
+            text-align: center;
+        }
+        .header-icon {
+            display: inline-block;
+            width: 52px;
+            height: 52px;
+            background: rgba(255,255,255,0.18);
+            border-radius: 12px;
+            line-height: 52px;
+            font-size: 26px;
+            margin-bottom: 12px;
+        }
+        .header h1 { color: #ffffff; font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+        .header .subtitle { color: #e9d5ff; font-size: 13px; margin-top: 4px; }
+        /* Cuerpo */
+        .body { background-color: #ffffff; padding: 36px 40px; }
+        .greeting { font-size: 16px; color: #374151; margin-bottom: 14px; }
+        .greeting strong { color: #581c87; }
+        .lead-text { font-size: 14.5px; color: #4b5563; line-height: 1.7; margin-bottom: 6px; }
+        /* Tarjeta de la plaza */
+        .card {
+            background-color: #faf5ff;
+            border: 1px solid #e9d5ff;
+            border-left: 4px solid #7c3aed;
+            border-radius: 10px;
+            padding: 20px 22px;
+            margin: 22px 0;
+        }
+        .card p { margin: 7px 0; font-size: 14px; color: #4b5563; }
+        .card p strong { color: #1f2937; display: inline-block; min-width: 90px; }
+        .message-box { font-size: 14.5px; color: #4b5563; line-height: 1.7; margin: 18px 0; }
+        /* CTA */
+        .cta-container { text-align: center; margin: 28px 0 10px; }
+        .cta-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #7c3aed, #6d28d9);
+            color: #ffffff !important;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        /* Pie legal */
+        .legal {
+            background-color: #faf5ff;
+            padding: 18px 40px;
+            font-size: 11.5px;
+            color: #9ca3af;
+            line-height: 1.6;
+        }
+        /* Footer */
+        .footer {
+            background-color: #1e1b4b;
+            padding: 16px 40px;
+            text-align: center;
+            font-size: 12px;
+            color: #a5b4fc;
+        }
+    </style>
+</head>
+<body>
+<div class="wrapper">
+
+    <div class="header">
+        <div class="header-icon">📌</div>
+        <h1>Nueva Plaza Disponible</h1>
+        <div class="subtitle">Sistema de Gestión de Servicio Social · Universidad Mariana</div>
+    </div>
+
+    <div class="body">
+
+        <p class="greeting">
+            Estimado(a) <strong th:text="${nombreEstudiante}">Estudiante</strong>,
+        </p>
+
+        <p class="lead-text">
+            Se ha publicado una nueva oferta de plaza de Servicio Social que podría ser de su interés:
+        </p>
+
+        <div class="card">
+            <p><strong>Título:</strong> <span th:text="${tituloPlaza}">Nombre de la Plaza</span></p>
+            <p><strong>Entidad:</strong> <span th:text="${nombreEntidad}">Entidad Asignada</span></p>
+            <p><strong>Ubicación:</strong> <span th:text="${municipio}">Municipio</span></p>
+            <p><strong>Cupos:</strong> <span th:text="${cupos}">0</span> disponibles</p>
+            <p><strong>Descripción:</strong> <span th:text="${descripcion}">Requisitos de la oferta</span></p>
+        </div>
+
+        <p class="message-box">
+            Le invitamos a ingresar al módulo de Postulaciones en la plataforma ServiSocial
+            si desea postularse a esta convocatoria.
+        </p>
+
+        <div class="cta-container">
+            <a class="cta-btn" href="#">Ver oferta y postularme</a>
+        </div>
+
+    </div>
+
+    <div class="legal">
+        <strong>Protección de Datos Personales – Ley 1581 de 2012:</strong><br>
+        La Universidad Mariana trata sus datos con estricta confidencialidad en el marco de la
+        gestión académica del Servicio Social. Este mensaje es generado automáticamente; por favor
+        no responda directamente a este correo.
+    </div>
+
+    <div class="footer">
+        &copy; 2026 Universidad Mariana &mdash; Sistema de Gestión de Servicio Social
+    </div>
+
+</div>
+</body>
+</html>
+

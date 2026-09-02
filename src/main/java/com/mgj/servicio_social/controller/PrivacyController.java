@@ -27,7 +27,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/privacidad")
 @RequiredArgsConstructor
-@Tag(name = "Privacidad y Datos", description = "HUSSO-24: Gestión de políticas de privacidad y derechos ARCO (Ley 1581)")
+@Tag(name = "Privacidad y Datos", description = "Gestión de políticas de privacidad y derechos ARCO (Ley 1581)")
 public class PrivacyController {
 
     private final PrivacyService privacyService;
@@ -71,7 +71,7 @@ public class PrivacyController {
     }
 
     @GetMapping("/mis-datos")
-    @Operation(summary = "Descargar reporte de datos personales almacenados (CI-2)")
+    @Operation(summary = "Descargar reporte de datos personales almacenados")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> descargarReporte(@AuthenticationPrincipal Jwt jwt) {
         UUID usuarioId = extraerUsuarioId(jwt);
@@ -80,7 +80,7 @@ public class PrivacyController {
     }
 
     @PostMapping("/solicitar-accion")
-    @Operation(summary = "Solicitar rectificación o eliminación de datos (CI-3)")
+    @Operation(summary = "Solicitar rectificación o eliminación de datos")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> solicitarAccion(
             @AuthenticationPrincipal Jwt jwt,

@@ -2,6 +2,7 @@ package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.dto.ActividadDTO.ActividadEstudianteRequestDTO;
 import com.mgj.servicio_social.dto.ActividadDTO.ActividadEstudianteResponseDTO;
+import com.mgj.servicio_social.event.BitacoraRechazadaEvent;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.model.Actividad;
@@ -10,8 +11,10 @@ import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.repository.ActividadRepository;
 import com.mgj.servicio_social.repository.ActividadEstudianteRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
+import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -33,6 +36,8 @@ public class ActividadEstudianteService {
     private final ActividadEstudianteRepository repository;
     private final ActividadRepository actividadRepository;
     private final UsuarioRepository usuarioRepository;
+    private final AuditoriaService auditoriaService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${app.actividades-folder}")
     private String actividadesFolder;
@@ -89,7 +94,11 @@ public class ActividadEstudianteService {
                 .asistencia(false)
                 .build();
 
-        return convertToResponseDTO(repository.save(entity));
+        ActividadEstudianteResponseDTO result = convertToResponseDTO(repository.save(entity));
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
+                "ActividadEstudiante creada: actividad=" + dto.idActividad()
+                + ", estudiante=" + dto.idEstudiante());
+        return result;
     }
 
     private String guardarArchivo(MultipartFile file, Actividad actividad, Usuario estudiante) {
@@ -152,12 +161,24 @@ public class ActividadEstudianteService {
         entity.setRetroalimentacionEnt(retroalimentacionEnt);
         entity.setAsistencia(true);
 
-        return convertToResponseDTO(repository.save(entity));
+        ActividadEstudiante saved = repository.save(entity);
+        ActividadEstudianteResponseDTO result = convertToResponseDTO(saved);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
+                "ActividadEstudiante calificada id=" + id
+                + " | calificacion=" + calificacion);
+
+        if ((calificacion != null && calificacion.compareTo(new BigDecimal("3.0")) < 0) || (observacion != null && !observacion.isBlank())) {
+            eventPublisher.publishEvent(new BitacoraRechazadaEvent(this, saved, observacion != null ? observacion : "Calificación no satisfactoria"));
+        }
+
+        return result;
     }
 
     @Transactional
     public void delete(UUID id) {
         repository.deleteById(id);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
+                "ActividadEstudiante eliminada id=" + id);
     }
 
     private ActividadEstudianteResponseDTO convertToResponseDTO(ActividadEstudiante entity) {

@@ -9,6 +9,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import java.util.stream.Collectors;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @Slf4j
 @RestControllerAdvice
@@ -44,6 +45,26 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST)
                 .body(GenericResponse.builder()
                         .mensaje(ex.getMessage())
+                        .build());
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ModeloGenerico> handleConflictException(ConflictException ex) {
+        log.error("Conflicto de datos: {}", ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(GenericResponse.builder()
+                        .mensaje(ex.getMessage())
+                        .build());
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ModeloGenerico> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex) {
+        log.error("Archivo demasiado grande: {}", ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(GenericResponse.builder()
+                        .mensaje("El archivo supera el tamaño máximo permitido")
                         .build());
     }
 

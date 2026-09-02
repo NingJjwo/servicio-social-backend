@@ -20,27 +20,27 @@ public class WebConfig implements WebMvcConfigurer {
     @Value("${app.image-folder}")
     private String imageFolder;
 
+    @Value("${app.documentos-folder}")
+    private String documentosFolder;
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        // Try to get the raw environment variable to avoid backslash stripping by Spring properties
-        String rawPath = System.getenv("IMAGE_FOLDER");
+        configHandler(registry, "/api/images/**", "IMAGE_FOLDER", imageFolder);
+        configHandler(registry, "/api/documentos/**", "DOCUMENTOS_FOLDER", documentosFolder);
+    }
+
+    private void configHandler(ResourceHandlerRegistry registry, String pattern, String envVar, String defaultPath) {
+        String rawPath = System.getenv(envVar);
         if (rawPath == null || rawPath.isEmpty()) {
-            rawPath = imageFolder;
+            rawPath = defaultPath;
         }
         
         String path = rawPath.replace("\\", "/");
-        if (!path.endsWith("/")) {
-            path += "/";
-        }
+        java.io.File file = new java.io.File(path);
+        String resourceLocation = "file:///" + file.getAbsolutePath().replace("\\", "/") + "/";
+        System.out.println("Mapping " + pattern + " to " + resourceLocation);
         
-        // Ensure valid file URL format for Windows
-        String resourceLocation = path.startsWith("/") ? "file:" + path : "file:///" + path;
-        
-        System.out.println("Property imageFolder: " + imageFolder);
-        System.out.println("Env IMAGE_FOLDER: " + System.getenv("IMAGE_FOLDER"));
-        System.out.println("Mapping /api/images/** to " + resourceLocation);
-        
-        registry.addResourceHandler("/api/images/**")
+        registry.addResourceHandler(pattern)
                 .addResourceLocations(resourceLocation);
     }
 

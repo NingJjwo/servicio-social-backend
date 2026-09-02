@@ -2,12 +2,15 @@ package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.dto.ofertaDTO.OfertaRequestDTO;
 import com.mgj.servicio_social.dto.ofertaDTO.OfertaResponseDTO;
+import com.mgj.servicio_social.event.NuevaPlazaPublicadaEvent;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.repository.OfertaEntidadRepository;
 import com.mgj.servicio_social.repository.EntidadRepository;
+import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +26,8 @@ public class OfertaEntidadService {
     private final OfertaEntidadRepository repository;
     private final EntidadRepository entidadRepository;
     private final ImageService imageService;
-
+    private final AuditoriaService auditoriaService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public List<OfertaResponseDTO> findAll() {
@@ -62,7 +66,13 @@ public class OfertaEntidadService {
         entity.setRequisitos(dto.requisitos());
         entity.setEstado(dto.estado());
 
-        return mapToResponseDTO(repository.save(entity));
+        OfertaEntidad saved = repository.save(entity);
+        OfertaResponseDTO result = mapToResponseDTO(saved);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
+                "Oferta creada: nombre=" + dto.nombre() + ", entidad=" + dto.idEntidadSs());
+
+        eventPublisher.publishEvent(new NuevaPlazaPublicadaEvent(this, saved));
+        return result;
     }
 
     @Transactional
@@ -85,12 +95,17 @@ public class OfertaEntidadService {
         existing.setRequisitos(dto.requisitos());
         existing.setEstado(dto.estado());
 
-        return mapToResponseDTO(repository.save(existing));
+        OfertaResponseDTO result = mapToResponseDTO(repository.save(existing));
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
+                "Oferta actualizada id=" + id + " | estado: '" + existing.getEstado() + "'");
+        return result;
     }
 
     @Transactional
     public void delete(UUID id) {
         repository.deleteById(id);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
+                "Oferta eliminada id=" + id);
     }
 
     private OfertaResponseDTO mapToResponseDTO(OfertaEntidad entity) {
@@ -98,9 +113,11 @@ public class OfertaEntidadService {
         String municipio = "N/A";
         String departamento = "N/A";
         String imageUrl = null;
+        UUID idEntidad = null;
 
         if (entity.getEntidad() != null) {
             nombreEntidad = entity.getEntidad().getNombre();
+            idEntidad = entity.getEntidad().getId();
             imageUrl = imageService.getImageUrl(entity.getEntidad().getImage());
             if (entity.getEntidad().getMunicipio() != null) {
                 municipio = entity.getEntidad().getMunicipio().getNombre();
@@ -114,6 +131,7 @@ public class OfertaEntidadService {
                 entity.getId(),
                 imageUrl,
                 entity.getNombre(),
+                idEntidad,
                 nombreEntidad,
                 municipio,
                 departamento,

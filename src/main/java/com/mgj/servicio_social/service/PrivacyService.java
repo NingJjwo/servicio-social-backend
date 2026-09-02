@@ -2,6 +2,7 @@ package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.model.*;
 import com.mgj.servicio_social.repository.*;
+import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,7 @@ public class PrivacyService {
     private final PrivacidadTrazabilidadRepository trazabilidadRepository;
     private final UsuarioRepository usuarioRepository;
     private final EmailService emailService;
+    private final AuditoriaService auditoriaService;
 
     @Transactional(readOnly = true)
     public PoliticaPrivacidad getPoliticaActual() {
@@ -52,7 +54,10 @@ public class PrivacyService {
         usuario.setIdUltimaPoliticaAceptada(politicaId);
         usuarioRepository.save(usuario);
 
-        log.info("[HUSSO-24] Consentimiento registrado para usuario {} (Política v{})", usuarioId, politica.getVersion());
+        auditoriaService.registrar(usuarioId, "CREACION",
+                "Consentimiento de privacidad registrado: politica=" + politicaId
+                + ", usuario=" + usuarioId);
+        log.info("[Privacy] Consentimiento registrado para usuario {} (Política v{})", usuarioId, politica.getVersion());
     }
 
     @Transactional(readOnly = true)
@@ -79,12 +84,12 @@ public class PrivacyService {
         
         trazabilidadRepository.save(traza);
 
-        // Notificar al DPO (CI-3)
+        // Notificar al DPO en caso de acciones sensibles
         if ("ELIMINACION".equals(accion) || "RECTIFICACION".equals(accion)) {
             emailService.enviarNotificacionDPO(usuario.getCorreo(), accion, detalle);
         }
 
-        log.info("[HUSSO-24] Solicitud de {} registrada para usuario {}", accion, usuarioId);
+        log.info("[Privacy] Solicitud de {} registrada para usuario {}", accion, usuarioId);
     }
 
     @Transactional
@@ -128,8 +133,10 @@ public class PrivacyService {
         usuario.setActivo(false);
         
         usuarioRepository.save(usuario);
-        
+
         solicitarAccion(usuarioId, "ANONIMIZACION", "Proceso automático de anonimización por expiración/graduación");
-        log.info("[HUSSO-24] Usuario {} anonimizado correctamente", usuarioId);
+        auditoriaService.registrar(usuarioId, "EDICION",
+                "Usuario anonimizado id=" + usuarioId);
+        log.info("[Privacy] Usuario {} anonimizado correctamente", usuarioId);
     }
 }

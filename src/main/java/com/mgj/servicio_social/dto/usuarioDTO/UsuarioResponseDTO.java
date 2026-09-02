@@ -12,6 +12,7 @@ public record UsuarioResponseDTO(
                 String telefono,
                 String direccion,
                 UUID entidadEducativa,
+                String nombreEntidadEdu,
                 String entidadSs,
                 UUID idEntidadSs,
                 String grado,
