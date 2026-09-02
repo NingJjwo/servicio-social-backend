@@ -30,11 +30,11 @@ public class Convenio implements ModeloGenerico {
     @Builder.Default
     private Boolean activo = true;
 
-    /** URL local al documento PDF firmado del convenio (CI-2) */
+    /** URL local al documento PDF firmado del convenio */
     @Column(name = "url_documento")
     private String urlDocumento;
 
-    /** Responsable del convenio en la entidad receptora (CI-5) */
+    /** Responsable del convenio en la entidad receptora */
     @Column(name = "responsable")
     private String responsable;
 
