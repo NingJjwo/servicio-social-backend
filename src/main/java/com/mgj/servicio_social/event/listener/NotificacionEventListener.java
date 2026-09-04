@@ -2,6 +2,7 @@ package com.mgj.servicio_social.event.listener;
 
 import com.mgj.servicio_social.event.BitacoraRechazadaEvent;
 import com.mgj.servicio_social.event.CertificadoDisponibleEvent;
+import com.mgj.servicio_social.event.NuevaEvidenciaActividadEvent;
 import com.mgj.servicio_social.event.NuevaPlazaPublicadaEvent;
 import com.mgj.servicio_social.event.PostulacionEstadoChangedEvent;
 import com.mgj.servicio_social.model.Usuario;
@@ -201,6 +202,39 @@ public class NotificacionEventListener {
 
         } catch (Exception e) {
             log.error("[Notificaciones] Error al procesar evento CertificadoDisponibleEvent: {}", e.getMessage(), e);
+        }
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleNuevaEvidenciaActividad(NuevaEvidenciaActividadEvent event) {
+        try {
+            var ae = event.getActividadEstudiante();
+            if (ae == null) return;
+
+            String nombreEstudiante = ae.getEstudiante() != null ? UserNameFormatter.format(ae.getEstudiante()) : "Estudiante";
+            String tituloActividad = ae.getActividad() != null ? ae.getActividad().getTitulo() : "Actividad";
+            String entidadId = (ae.getActividad() != null && ae.getActividad().getOfertaEntidad() != null && ae.getActividad().getOfertaEntidad().getEntidad() != null && ae.getActividad().getOfertaEntidad().getEntidad().getId() != null)
+                    ? ae.getActividad().getOfertaEntidad().getEntidad().getId().toString()
+                    : null;
+
+            log.info("[Notificaciones] Notificando nueva evidencia enviada por {} para actividad '{}'", nombreEstudiante, tituloActividad);
+
+            Map<String, Object> payload = Map.of(
+                    "tipo", "ACTIVIDAD_POR_APROBAR",
+                    "titulo", "Nueva evidencia por aprobar",
+                    "mensaje", nombreEstudiante + " ha subido evidencia para la actividad: " + tituloActividad,
+                    "estudiante", nombreEstudiante,
+                    "actividad", tituloActividad,
+                    "fecha", LocalDateTime.now().toString()
+            );
+
+            messagingTemplate.convertAndSend("/topic/notificaciones/entidad", (Object) payload);
+            if (entidadId != null) {
+                messagingTemplate.convertAndSend("/topic/notificaciones/entidad/" + entidadId, (Object) payload);
+            }
+        } catch (Exception e) {
+            log.error("[Notificaciones] Error al procesar evento NuevaEvidenciaActividadEvent: {}", e.getMessage(), e);
         }
     }
 

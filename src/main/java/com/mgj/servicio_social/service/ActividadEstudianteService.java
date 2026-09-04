@@ -94,10 +94,13 @@ public class ActividadEstudianteService {
                 .asistencia(false)
                 .build();
 
-        ActividadEstudianteResponseDTO result = convertToResponseDTO(repository.save(entity));
+        ActividadEstudiante saved = repository.save(entity);
+        ActividadEstudianteResponseDTO result = convertToResponseDTO(saved);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
                 "ActividadEstudiante creada: actividad=" + dto.idActividad()
                 + ", estudiante=" + dto.idEstudiante());
+
+        eventPublisher.publishEvent(new com.mgj.servicio_social.event.NuevaEvidenciaActividadEvent(this, saved));
         return result;
     }
 

@@ -1,0 +1,138 @@
+package com.mgj.servicio_social.service;
+
+import com.mgj.servicio_social.dto.dashboard.DashboardEntidadDTO;
+import com.mgj.servicio_social.dto.dashboard.ResumenColegioDTO;
+import com.mgj.servicio_social.model.*;
+import com.mgj.servicio_social.repository.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class DashboardEntidadService {
+
+    private final OfertaEntidadRepository ofertaEntidadRepository;
+    private final PostulacionEstudianteRepository postulacionRepository;
+    private final ActividadEstudianteRepository actividadEstudianteRepository;
+
+    @Transactional(readOnly = true)
+    public DashboardEntidadDTO getResumen(UUID entidadId) {
+        if (entidadId == null) {
+            return new DashboardEntidadDTO(0, 0, 0, 0, List.of());
+        }
+
+        List<OfertaEntidad> ofertas = ofertaEntidadRepository.findByEntidad_Id(entidadId);
+        if (ofertas.isEmpty()) {
+            return new DashboardEntidadDTO(0, 0, 0, 0, List.of());
+        }
+
+        List<UUID> ofertaIds = ofertas.stream().map(OfertaEntidad::getId).toList();
+
+        List<PostulacionEstudiante> todasPostulaciones = new ArrayList<>();
+        for (UUID oId : ofertaIds) {
+            todasPostulaciones.addAll(postulacionRepository.findByOfertaEntidadId(oId));
+        }
+
+        long postulacionesPendientes = todasPostulaciones.stream()
+                .filter(p -> Boolean.FALSE.equals(p.getEstado()) && Boolean.FALSE.equals(p.getRechazado()) && p.getFechaAceptado() == null)
+                .count();
+
+        List<PostulacionEstudiante> postulacionesAceptadas = todasPostulaciones.stream()
+                .filter(p -> Boolean.TRUE.equals(p.getEstado()) || (p.getFechaAceptado() != null && !Boolean.TRUE.equals(p.getRechazado())))
+                .toList();
+
+        Map<UUID, List<PostulacionEstudiante>> porColegio = new HashMap<>();
+        Map<UUID, String> nombresColegio = new HashMap<>();
+
+        for (PostulacionEstudiante p : postulacionesAceptadas) {
+            Usuario est = p.getEstudiante();
+            if (est != null && est.getEntidadEducativa() != null) {
+                UUID colegioId = est.getEntidadEducativa().getId();
+                porColegio.computeIfAbsent(colegioId, k -> new ArrayList<>()).add(p);
+                nombresColegio.put(colegioId, est.getEntidadEducativa().getNombre());
+            } else if (est != null) {
+                UUID defaultId = UUID.fromString("00000000-0000-0000-0000-000000000000");
+                porColegio.computeIfAbsent(defaultId, k -> new ArrayList<>()).add(p);
+                nombresColegio.putIfAbsent(defaultId, "Institución no especificada");
+            }
+        }
+
+        long totalActividadesPorAprobar = 0;
+        long totalEstudiantesEnCurso = 0;
+        long totalEstudiantesFinalizados = 0;
+        List<ResumenColegioDTO> resumenColegios = new ArrayList<>();
+
+        for (Map.Entry<UUID, List<PostulacionEstudiante>> entry : porColegio.entrySet()) {
+            UUID colegioId = entry.getKey();
+            List<PostulacionEstudiante> posts = entry.getValue();
+            String nombreColegio = nombresColegio.getOrDefault(colegioId, "Colegio");
+
+            int cantEstudiantes = posts.size();
+            int actsPendientesColegio = 0;
+            int finalizadosColegio = 0;
+            double sumaHorasColegio = 0.0;
+
+            for (PostulacionEstudiante p : posts) {
+                Usuario est = p.getEstudiante();
+                if (est == null) continue;
+
+                List<ActividadEstudiante> acts = actividadEstudianteRepository.findByEstudiante_Id(est.getId());
+                List<ActividadEstudiante> actsEntidad = acts.stream()
+                        .filter(a -> a.getActividad() != null && a.getActividad().getOfertaEntidad() != null
+                                && a.getActividad().getOfertaEntidad().getEntidad() != null
+                                && entidadId.equals(a.getActividad().getOfertaEntidad().getEntidad().getId()))
+                        .toList();
+
+                long pend = actsEntidad.stream()
+                        .filter(a -> Boolean.FALSE.equals(a.getAsistencia()) && a.getArchivoEvidencia() != null)
+                        .count();
+
+                actsPendientesColegio += pend;
+                totalActividadesPorAprobar += pend;
+
+                double horasVal = actsEntidad.stream()
+                        .filter(a -> Boolean.TRUE.equals(a.getAsistencia()))
+                        .mapToDouble(a -> a.getActividad().getValorHoras() != null ? a.getActividad().getValorHoras().doubleValue() : 0.0)
+                        .sum();
+
+                sumaHorasColegio += horasVal;
+
+                boolean finalizado = horasVal >= 80.0 || (Boolean.FALSE.equals(p.getEstado()) && p.getFechaAceptado() != null);
+                if (finalizado) {
+                    finalizadosColegio++;
+                    totalEstudiantesFinalizados++;
+                } else {
+                    totalEstudiantesEnCurso++;
+                }
+            }
+
+            double promedioHoras = cantEstudiantes > 0 ? Math.round((sumaHorasColegio / cantEstudiantes) * 10.0) / 10.0 : 0.0;
+            double porcentajeProgreso = Math.min(100.0, Math.round((promedioHoras / 80.0 * 100.0) * 10.0) / 10.0);
+
+            resumenColegios.add(new ResumenColegioDTO(
+                    colegioId,
+                    nombreColegio,
+                    cantEstudiantes,
+                    actsPendientesColegio,
+                    finalizadosColegio,
+                    promedioHoras,
+                    porcentajeProgreso
+            ));
+        }
+
+        resumenColegios.sort((a, b) -> Integer.compare(b.actividadesPendientes(), a.actividadesPendientes()));
+
+        return new DashboardEntidadDTO(
+                totalActividadesPorAprobar,
+                totalEstudiantesEnCurso,
+                totalEstudiantesFinalizados,
+                postulacionesPendientes,
+                resumenColegios
+        );
+    }
+}

@@ -12,7 +12,7 @@ public record ConvenioRequestDTO(
 
                 @NotNull(message = "La entidad receptora es obligatoria") UUID idEntSs,
 
-                @NotBlank(message = "El número/código de contrato es obligatorio") String contrato,
+                String contrato,
 
                 @NotNull(message = "La fecha de inicio es obligatoria") LocalDate fechaInicio,
 

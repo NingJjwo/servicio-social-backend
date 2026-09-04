@@ -1,12 +1,13 @@
 package com.mgj.servicio_social.service;
 
 import com.lowagie.text.*;
-import com.lowagie.text.Font;
 import com.lowagie.text.pdf.*;
 import com.mgj.servicio_social.dto.certificado.CertificadoEstadoDTO;
 import com.mgj.servicio_social.dto.certificado.TrazabilidadDTO;
 import com.mgj.servicio_social.event.CertificadoDisponibleEvent;
 import com.mgj.servicio_social.model.CertificadoTrazabilidad;
+import com.mgj.servicio_social.model.Convenio;
+import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.PostulacionEstudiante;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.repository.*;
@@ -44,6 +45,7 @@ public class CertificadoService {
     private final CertificadoTrazabilidadRepository trazabilidadRepository;
     private final PostulacionEstudianteRepository   postulacionRepository;
     private final ConfiguracionRepository           configuracionRepository;
+    private final ConvenioRepository                convenioRepository;
     private final ApplicationEventPublisher         eventPublisher;
 
     @Transactional(readOnly = true)
@@ -219,15 +221,21 @@ public class CertificadoService {
 
             addSeparador(document, colorPrimario);
 
+            Entidad entSsObj  = resolverEntidadSs(estudiante);
+            Entidad entEduObj = estudiante.getEntidadEducativa();
+
             String nombreCompleto = estudiante.getNombres() + " " + estudiante.getApellidos();
             String tipoId  = estudiante.getTipoIdentificacion() != null
                     ? estudiante.getTipoIdentificacion().getTipo() : "Identificación";
-            String entSS   = estudiante.getEntidadSs() != null
-                    ? estudiante.getEntidadSs().getNombre() : "No registrada";
-            String entEdu  = estudiante.getEntidadEducativa() != null
-                    ? estudiante.getEntidadEducativa().getNombre() : "Universidad Mariana";
+            String entSS   = entSsObj != null
+                    ? entSsObj.getNombre() : "No registrada";
+            String entEdu  = entEduObj != null
+                    ? entEduObj.getNombre() : "Universidad Mariana";
             String grado   = estudiante.getGrado() != null
                     ? estudiante.getGrado().getNombre() : "No especificado";
+
+            String representanteSs = obtenerNombreRepresentanteSs(entSsObj);
+            String coordinadorEdu  = obtenerNombreCoordinadorEdu(entEduObj, generadoPor);
 
             addParrafo(document,
                     "La Universidad Mariana, a través de su sistema de gestión ServiSocial, certifica que el(la) estudiante:",
@@ -280,14 +288,16 @@ public class CertificadoService {
 
             agregarBloqueGrafico(firmas,
                     "Firma Digital — Entidad de Servicio Social",
-                    entSS,
+                    representanteSs != null ? representanteSs : "Representante de la Entidad",
                     "Responsable del programa de Servicio Social",
+                    entSS,
                     colorPrimario, colorFondo);
 
             agregarBloqueGrafico(firmas,
                     "Firma Digital — Institución Educativa",
-                    entEdu,
+                    coordinadorEdu != null ? coordinadorEdu : "Coordinación Institucional",
                     "Coordinador(a) de Servicio Social",
+                    entEdu,
                     colorSecundario, new Color(240, 253, 250));
 
             document.add(firmas);
@@ -307,6 +317,88 @@ public class CertificadoService {
             log.error("[Certificado] Error al generar PDF del certificado", e);
             throw new RuntimeException("Error al generar el certificado PDF: " + e.getMessage(), e);
         }
+    }
+
+    private Entidad resolverEntidadSs(Usuario estudiante) {
+        if (estudiante.getEntidadSs() != null) {
+            return estudiante.getEntidadSs();
+        }
+        List<PostulacionEstudiante> postulaciones = postulacionRepository
+                .findByEstudianteId(estudiante.getId());
+        for (PostulacionEstudiante p : postulaciones) {
+            if (Boolean.TRUE.equals(p.getEstado()) && p.getOfertaEntidad() != null && p.getOfertaEntidad().getEntidad() != null) {
+                return p.getOfertaEntidad().getEntidad();
+            }
+        }
+        for (PostulacionEstudiante p : postulaciones) {
+            if (p.getOfertaEntidad() != null && p.getOfertaEntidad().getEntidad() != null) {
+                return p.getOfertaEntidad().getEntidad();
+            }
+        }
+        return null;
+    }
+
+    private String obtenerNombreRepresentanteSs(Entidad entidadSs) {
+        if (entidadSs == null) {
+            return null;
+        }
+        if (entidadSs.getRepresentanteLegal() != null && !entidadSs.getRepresentanteLegal().isBlank()) {
+            return entidadSs.getRepresentanteLegal().trim();
+        }
+        List<Usuario> usuarios = usuarioRepository.findByEntidadSs_Id(entidadSs.getId());
+        for (Usuario u : usuarios) {
+            if (Boolean.TRUE.equals(u.getActivo())) {
+                String nom = ((u.getNombres() != null ? u.getNombres() : "") + " " + (u.getApellidos() != null ? u.getApellidos() : "")).trim();
+                if (!nom.isBlank()) {
+                    return nom;
+                }
+            }
+        }
+        List<Convenio> convenios = convenioRepository.findByEntidadSs_Id(entidadSs.getId());
+        for (Convenio c : convenios) {
+            if (c.getResponsable() != null && !c.getResponsable().isBlank()) {
+                return c.getResponsable().trim();
+            }
+        }
+        return null;
+    }
+
+    private String obtenerNombreCoordinadorEdu(Entidad entidadEdu, String generadoPor) {
+        if (entidadEdu != null) {
+            List<Usuario> usuarios = usuarioRepository.findByEntidadEducativa_Id(entidadEdu.getId());
+            for (Usuario u : usuarios) {
+                if (Boolean.TRUE.equals(u.getActivo()) && u.getGrado() == null && u.getEntidadSs() == null) {
+                    String nom = ((u.getNombres() != null ? u.getNombres() : "") + " " + (u.getApellidos() != null ? u.getApellidos() : "")).trim();
+                    if (!nom.isBlank()) {
+                        return nom;
+                    }
+                }
+            }
+            if (entidadEdu.getRepresentanteLegal() != null && !entidadEdu.getRepresentanteLegal().isBlank()) {
+                return entidadEdu.getRepresentanteLegal().trim();
+            }
+        }
+        if (generadoPor != null && !generadoPor.isBlank()) {
+            Usuario user = usuarioRepository.findByCorreo(generadoPor)
+                    .or(() -> usuarioRepository.findByCorreoIgnoreCase(generadoPor))
+                    .orElse(null);
+            if (user != null && user.getGrado() == null) {
+                String nom = ((user.getNombres() != null ? user.getNombres() : "") + " " + (user.getApellidos() != null ? user.getApellidos() : "")).trim();
+                if (!nom.isBlank()) {
+                    return nom;
+                }
+            }
+        }
+        List<Usuario> todosActivos = usuarioRepository.findByActivo(true);
+        for (Usuario u : todosActivos) {
+            if (u.getEntidadEducativa() != null && u.getGrado() == null && u.getEntidadSs() == null) {
+                String nom = ((u.getNombres() != null ? u.getNombres() : "") + " " + (u.getApellidos() != null ? u.getApellidos() : "")).trim();
+                if (!nom.isBlank()) {
+                    return nom;
+                }
+            }
+        }
+        return null;
     }
 
     private void addParrafo(Document doc, String texto, Font font, int alignment,
@@ -349,23 +441,36 @@ public class CertificadoService {
         tabla.addCell(cValue);
     }
 
-    private void agregarBloqueGrafico(PdfPTable tabla, String titulo, String entidad,
-                                       String cargo, Color colorTitulo, Color bgColor) {
+    private void agregarBloqueGrafico(PdfPTable tabla, String titulo, String nombrePersona,
+                                       String cargo, String entidad, Color colorTitulo, Color bgColor) {
         PdfPCell cell = new PdfPCell();
         cell.setBackgroundColor(bgColor);
-        cell.setPadding(14f);
+        cell.setPadding(12f);
         cell.setBorderColor(new Color(221, 214, 254));
         cell.setBorderWidth(0.8f);
 
         Paragraph p = new Paragraph();
-        p.add(new Chunk(titulo + "\n",
+        p.add(new Chunk(titulo + "\n\n",
                 FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, colorTitulo)));
-        p.add(new Chunk("\n_________________________________\n",
-                FontFactory.getFont(FontFactory.HELVETICA, 11, new Color(100, 116, 139))));
-        p.add(new Chunk(entidad + "\n",
-                FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, new Color(30, 41, 59))));
-        p.add(new Chunk(cargo,
-                FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 9, new Color(100, 116, 139))));
+
+        if (nombrePersona != null && !nombrePersona.isBlank()) {
+            p.add(new Chunk(nombrePersona + "\n",
+                    FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, new Color(30, 41, 59))));
+        }
+
+        p.add(new Chunk("_________________________________\n",
+                FontFactory.getFont(FontFactory.HELVETICA, 10, new Color(100, 116, 139))));
+        
+        if (cargo != null && !cargo.isBlank()) {
+            p.add(new Chunk(cargo + "\n",
+                    FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 9, new Color(71, 85, 105))));
+        }
+
+        if (entidad != null && !entidad.isBlank()) {
+            p.add(new Chunk(entidad,
+                    FontFactory.getFont(FontFactory.HELVETICA, 9, new Color(100, 116, 139))));
+        }
+
         p.setAlignment(Element.ALIGN_CENTER);
         cell.addElement(p);
         tabla.addCell(cell);

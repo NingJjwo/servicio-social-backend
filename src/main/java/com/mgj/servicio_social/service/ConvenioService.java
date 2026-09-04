@@ -9,6 +9,7 @@ import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Convenio;
 import com.mgj.servicio_social.model.ConvenioId;
 import com.mgj.servicio_social.model.Entidad;
+import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.model.enums.EstadoConvenio;
 import com.mgj.servicio_social.repository.ConvenioRepository;
 import com.mgj.servicio_social.repository.EntidadRepository;
@@ -97,10 +98,14 @@ public class ConvenioService {
         Entidad entidadSs = entidadRepository.findById(dto.idEntSs())
                 .orElseThrow(() -> new ResourceNotFoundException("Entidad receptora no encontrada con ID: " + dto.idEntSs()));
 
+        String numContrato = (dto.contrato() != null && !dto.contrato().isBlank())
+                ? dto.contrato().trim()
+                : "CONV-" + System.currentTimeMillis() % 100000;
+
         // Guardar archivo si existe
         String urlDocumento = dto.urlDocumento();
         if (archivo != null && !archivo.isEmpty()) {
-            urlDocumento = guardarArchivo(archivo, dto.contrato());
+            urlDocumento = guardarArchivo(archivo, numContrato);
         }
 
         // Verificar que no haya un convenio activo vigente entre estas dos entidades
@@ -115,7 +120,7 @@ public class ConvenioService {
         ConvenioId id = new ConvenioId(UUID.randomUUID(), dto.idEntEdu(), dto.idEntSs());
         Convenio convenio = Convenio.builder()
                 .id(id)
-                .contrato(dto.contrato())
+                .contrato(numContrato)
                 .fechaInicio(dto.fechaInicio())
                 .fechaFin(dto.fechaFin())
                 .activo(true)
@@ -129,7 +134,7 @@ public class ConvenioService {
 
         ConvenioResumenDTO result = mapToResumenDTO(repository.save(convenio));
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
-                "Convenio creado: contrato=" + dto.contrato()
+                "Convenio creado: contrato=" + numContrato
                 + ", entEdu=" + dto.idEntEdu() + ", entSs=" + dto.idEntSs());
         return result;
     }
@@ -162,7 +167,9 @@ public class ConvenioService {
             throw new BadRequestException("La fecha de fin no puede ser anterior a la fecha de inicio");
         }
         Convenio existing = findById(id);
-        existing.setContrato(dto.contrato());
+        if (dto.contrato() != null && !dto.contrato().isBlank()) {
+            existing.setContrato(dto.contrato().trim());
+        }
         existing.setFechaInicio(dto.fechaInicio());
         existing.setFechaFin(dto.fechaFin());
         existing.setUrlDocumento(dto.urlDocumento());
@@ -235,8 +242,17 @@ public class ConvenioService {
         if (idEntSs == null) return 0;
         try {
             return ofertaEntidadRepository.findByEntidad_Id(idEntSs).stream()
-                    .filter(o -> "ACTIVA".equals(o.getEstado()) || "PENDIENTE".equals(o.getEstado()))
-                    .mapToInt(o -> o.getCupos() != null ? o.getCupos() : 0)
+                    .filter(o -> o.getCupos() != null && o.getCupos() > 0)
+                    .filter(o -> {
+                        String est = o.getEstado();
+                        if (est == null || est.isBlank()) return true;
+                        return !"SUSPENDIDA".equalsIgnoreCase(est)
+                                && !"CANCELADA".equalsIgnoreCase(est)
+                                && !"FINALIZADA".equalsIgnoreCase(est)
+                                && !"SIN_CUPOS".equalsIgnoreCase(est)
+                                && !"INACTIVA".equalsIgnoreCase(est);
+                    })
+                    .mapToInt(OfertaEntidad::getCupos)
                     .sum();
         } catch (Exception e) {
             log.error("Error al contar cupos para entidad {}: {}", idEntSs, e.getMessage());
