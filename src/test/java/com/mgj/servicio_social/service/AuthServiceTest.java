@@ -6,6 +6,7 @@ import com.mgj.servicio_social.model.TipoIdentificacion;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.repository.EntidadRepository;
 import com.mgj.servicio_social.repository.TipoIdentificacionRepository;
+import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.repository.UsuarioRepository;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,6 +55,9 @@ class AuthServiceTest {
     @Mock
     private Response response;
 
+    @Mock
+    private com.mgj.servicio_social.service.AuditoriaService auditoriaService;
+
     @InjectMocks
     private AuthService authService;
 
@@ -69,7 +73,7 @@ class AuthServiceTest {
         UUID entidadId = UUID.randomUUID();
         RegisterRequestDTO request = new RegisterRequestDTO(
                 "1234567890", tipoId, "John", "Doe", "555", "Dir",
-                "test@test.com", "pass", entidadId, null
+                "test@test.com", "pass", "M", null, entidadId, null, null, null, null
         );
 
         TipoIdentificacion tipo = new TipoIdentificacion();
@@ -91,6 +95,9 @@ class AuthServiceTest {
 
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(i -> i.getArguments()[0]);
 
+        org.keycloak.representations.idm.UserRepresentation createdUserRep = new org.keycloak.representations.idm.UserRepresentation();
+        when(userResource.toRepresentation()).thenReturn(createdUserRep);
+        doNothing().when(auditoriaService).registrar(any(UUID.class), anyString(), anyString());
 
         authService.register(request);
 
@@ -104,12 +111,12 @@ class AuthServiceTest {
 
         RegisterRequestDTO request = new RegisterRequestDTO(
                 "123", UUID.randomUUID(), "John", "Doe", "555", "Dir",
-                "test@test.com", "pass", null, null
+                "test@test.com", "pass", "M", null, null, null, null, null, null
         );
 
         when(usuarioRepository.existsByCorreo(anyString())).thenReturn(true);
 
-        assertThrows(IllegalArgumentException.class, () -> authService.register(request),
+        assertThrows(BadRequestException.class, () -> authService.register(request),
                 "Expected to throw when email already exists in DB");
         
         verify(usersResource, never()).create(any());
@@ -121,7 +128,7 @@ class AuthServiceTest {
         UUID tipoId = UUID.randomUUID();
         RegisterRequestDTO request = new RegisterRequestDTO(
                 "123", tipoId, "John", "Doe", "555", "Dir",
-                "test@test.com", "pass", null, null
+                "test@test.com", "pass", "M", null, null, null, null, null, null
         );
 
         when(usuarioRepository.existsByCorreo(anyString())).thenReturn(false);
@@ -132,7 +139,7 @@ class AuthServiceTest {
         when(usersResource.create(any(UserRepresentation.class))).thenReturn(response);
         when(response.getStatus()).thenReturn(409);
 
-        assertThrows(IllegalArgumentException.class, () -> authService.register(request),
+        assertThrows(BadRequestException.class, () -> authService.register(request),
                 "Expected to throw when Keycloak returns 409 Conflict");
         
         verify(usuarioRepository, never()).save(any());
