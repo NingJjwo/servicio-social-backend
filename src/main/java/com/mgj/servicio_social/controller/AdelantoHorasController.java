@@ -35,7 +35,7 @@ public class AdelantoHorasController {
         if (coordinadorId == null) {
             throw new BadRequestException("No se pudo identificar al coordinador desde el token");
         }
-        AdelantoHorasResponseDTO response = adelantoHorasService.registrarAdelanto(dto, coordinadorId);
+        adelantoHorasService.registrarAdelanto(dto, coordinadorId);
         return ResponseEntity.ok(GenericResponse.builder().mensaje("Adelanto de horas registrado exitosamente").build());
     }
 
