@@ -21,6 +21,9 @@ public interface ActividadEstudianteRepository extends JpaRepository<ActividadEs
 
     @Query("""
         SELECT COALESCE(SUM(ae.actividad.valorHoras), 0)
+            + COALESCE((SELECT SUM(ah.cantidadHoras)
+                        FROM AdelantoHoras ah
+                        WHERE ah.estudiante.id = :estudianteId), 0)
         FROM ActividadEstudiante ae
         WHERE ae.estudiante.id = :estudianteId
           AND ae.asistencia = true
