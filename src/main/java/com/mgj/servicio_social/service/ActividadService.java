@@ -1,8 +1,11 @@
 package com.mgj.servicio_social.service;
 
+import com.mgj.servicio_social.dto.ActividadDTO.ActividadRequestDTO;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Actividad;
+import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.repository.ActividadRepository;
+import com.mgj.servicio_social.repository.OfertaEntidadRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,6 +19,7 @@ import java.util.UUID;
 public class ActividadService {
 
     private final ActividadRepository repository;
+    private final OfertaEntidadRepository ofertaEntidadRepository;
     private final AuditoriaService auditoriaService;
 
     @Transactional(readOnly = true)
@@ -35,7 +39,20 @@ public class ActividadService {
     }
 
     @Transactional
-    public Actividad save(Actividad entity) {
+    public Actividad save(ActividadRequestDTO dto) {
+        OfertaEntidad oferta = ofertaEntidadRepository.findById(dto.ofertaEntidad())
+                .orElseThrow(() -> new ResourceNotFoundException("Oferta de entidad no encontrada con ID: " + dto.ofertaEntidad()));
+
+        Actividad entity = Actividad.builder()
+                .titulo(dto.titulo())
+                .descripcion(dto.descripcion())
+                .tipo(dto.tipo())
+                .valorHoras(dto.valorHoras())
+                .horaInicio(dto.horaInicio())
+                .horaFin(dto.horaFin())
+                .ofertaEntidad(oferta)
+                .build();
+
         Actividad saved = repository.save(entity);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
                 "Actividad creada: titulo=" + saved.getTitulo() + ", id=" + saved.getId());
@@ -43,18 +60,26 @@ public class ActividadService {
     }
 
     @Transactional
-    public Actividad update(UUID id, Actividad entity) {
+    public Actividad update(UUID id, ActividadRequestDTO dto) {
         Actividad existing = findById(id);
         String tituloAnterior = existing.getTitulo();
-        existing.setTitulo(entity.getTitulo());
-        existing.setDescripcion(entity.getDescripcion());
-        existing.setTipo(entity.getTipo());
-        existing.setHoraInicio(entity.getHoraInicio());
-        existing.setHoraFin(entity.getHoraFin());
-        existing.setOfertaEntidad(entity.getOfertaEntidad());
+
+        if (dto.ofertaEntidad() != null) {
+            OfertaEntidad oferta = ofertaEntidadRepository.findById(dto.ofertaEntidad())
+                    .orElseThrow(() -> new ResourceNotFoundException("Oferta de entidad no encontrada con ID: " + dto.ofertaEntidad()));
+            existing.setOfertaEntidad(oferta);
+        }
+
+        existing.setTitulo(dto.titulo());
+        existing.setDescripcion(dto.descripcion());
+        existing.setTipo(dto.tipo());
+        existing.setValorHoras(dto.valorHoras());
+        existing.setHoraInicio(dto.horaInicio());
+        existing.setHoraFin(dto.horaFin());
+
         Actividad saved = repository.save(existing);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
-                "Actividad actualizada id=" + id + " | titulo: '" + tituloAnterior + "'->'" + entity.getTitulo() + "'");
+                "Actividad actualizada id=" + id + " | titulo: '" + tituloAnterior + "'->'" + dto.titulo() + "'");
         return saved;
     }
 
@@ -65,3 +90,4 @@ public class ActividadService {
                 "Actividad eliminada id=" + id);
     }
 }
+

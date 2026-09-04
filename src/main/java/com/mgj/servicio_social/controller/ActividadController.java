@@ -1,5 +1,6 @@
 package com.mgj.servicio_social.controller;
 
+import com.mgj.servicio_social.dto.ActividadDTO.ActividadRequestDTO;
 import com.mgj.servicio_social.model.Actividad;
 import com.mgj.servicio_social.model.GenericListData;
 import com.mgj.servicio_social.model.GenericResponse;
@@ -8,6 +9,7 @@ import com.mgj.servicio_social.service.ActividadService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -51,8 +53,8 @@ public class ActividadController {
     @Operation(summary = "Registrar nueva actividad", description = "Crea una nueva actividad asignada a una oferta existente.")
     @PostMapping
     @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
-    public ResponseEntity<ModeloGenerico> create(@RequestBody Actividad entity) {
-        return new ResponseEntity<>(service.save(entity), HttpStatus.CREATED);
+    public ResponseEntity<ModeloGenerico> create(@Valid @RequestBody ActividadRequestDTO dto) {
+        return new ResponseEntity<>(service.save(dto), HttpStatus.CREATED);
     }
 
     @Operation(summary = "Actualizar actividad", description = "Modifica los detalles (título, fechas, descripción) de una actividad existente.")
@@ -60,8 +62,8 @@ public class ActividadController {
     @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> update(
             @Parameter(description = "Identificador de la actividad a modificar") @PathVariable UUID id, 
-            @RequestBody Actividad entity) {
-        return ResponseEntity.ok(service.update(id, entity));
+            @Valid @RequestBody ActividadRequestDTO dto) {
+        return ResponseEntity.ok(service.update(id, dto));
     }
 
     @Operation(summary = "Eliminar actividad", description = "Elimina permanentemente una actividad del registro.")
