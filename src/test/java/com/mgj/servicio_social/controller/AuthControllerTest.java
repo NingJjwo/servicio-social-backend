@@ -62,6 +62,11 @@ class AuthControllerTest {
                 "Calle 123",
                 "john.doe@example.com",
                 "Password123!",
+                "M",
+                null,
+                null,
+                null,
+                null,
                 null,
                 null
         );
@@ -73,8 +78,7 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.message").value("Usuario registrado exitosamente."))
-                .andExpect(jsonPath("$.correo").value("john.doe@example.com"));
+                .andExpect(jsonPath("$.mensaje").value("Usuario registrado exitosamente con el correo: john.doe@example.com"));
     }
 
     @Test
@@ -89,6 +93,11 @@ class AuthControllerTest {
                 "Calle 123",
                 "invalid-email", // Invalid email
                 "", // Blank password
+                "M",
+                null,
+                null,
+                null,
+                null,
                 null,
                 null
         );
