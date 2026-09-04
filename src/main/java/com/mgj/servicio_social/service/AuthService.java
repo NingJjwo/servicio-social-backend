@@ -48,6 +48,11 @@ public class AuthService {
 
     @Transactional
     public void register(RegisterRequestDTO request) {
+        registrarEstudiante(request);
+    }
+
+    @Transactional
+    public void registrarEstudiante(RegisterRequestDTO request) {
         if (usuarioRepository.existsByCorreo(request.correo())) {
             throw new BadRequestException("Ya existe un usuario registrado con el correo: " + request.correo());
         }
@@ -101,7 +106,6 @@ public class AuthService {
             }
             privacyService.registrarConsentimiento(officialId, actual.getId(), esMenor, request.acudienteNombre(), "REGISTRO_INICIAL");
         }
-        // Auditar el registro usando el ID del nuevo usuario (no hay sesión activa aún)
         auditoriaService.registrar(officialId, "CREACION",
                 "Usuario registrado: correo=" + request.correo() + ", id=" + officialId);
     }
@@ -115,7 +119,6 @@ public class AuthService {
         userRepresentation.setEnabled(true);
         userRepresentation.setEmailVerified(true);
         
-        // Atributos iniciales
         userRepresentation.singleAttribute("identificacion", request.identificacion());
         userRepresentation.singleAttribute("ID", dbId.toString());
         userRepresentation.singleAttribute("id", dbId.toString());
@@ -140,7 +143,6 @@ public class AuthService {
 
                 org.keycloak.admin.client.resource.UserResource userResource = usersResource.get(keycloakIdStr);
 
-                // Forzar actualización de atributos por si Keycloak los ignoró en la creación
                 UserRepresentation createdUser = userResource.toRepresentation();
                 if (createdUser.getAttributes() == null) {
                     createdUser.setAttributes(new java.util.HashMap<>());
