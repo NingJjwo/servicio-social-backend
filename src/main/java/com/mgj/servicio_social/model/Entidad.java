@@ -20,7 +20,7 @@ public class Entidad implements ModeloGenerico {
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "\"NIT\"", nullable = false)
+    @Column(name = "nit", nullable = false)
     private String nit;
 
     @Column(name = "image")

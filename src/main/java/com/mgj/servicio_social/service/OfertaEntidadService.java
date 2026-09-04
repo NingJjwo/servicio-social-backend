@@ -82,7 +82,8 @@ public class OfertaEntidadService {
 
         if (dto.idEntidadSs() != null) {
             Entidad entidad = entidadRepository.findById(dto.idEntidadSs())
-                    .orElseThrow(() -> new ResourceNotFoundException("Entidad no encontrada con ID: " + dto.idEntidadSs()));
+                    .orElseThrow(
+                            () -> new ResourceNotFoundException("Entidad no encontrada con ID: " + dto.idEntidadSs()));
             existing.setEntidad(entidad);
         }
 

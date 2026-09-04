@@ -5,6 +5,7 @@ import com.mgj.servicio_social.model.ModeloGenerico;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import java.util.stream.Collectors;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -65,6 +66,17 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.PAYLOAD_TOO_LARGE)
                 .body(GenericResponse.builder()
                         .mensaje("El archivo supera el tamaño máximo permitido")
+                        .build());
+    }
+
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ModeloGenerico> handleAccessDeniedException(AccessDeniedException ex) {
+        log.warn("Acceso denegado: {}", ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(GenericResponse.builder()
+                        .mensaje("No tiene permisos para realizar esta acción")
                         .build());
     }
 

@@ -45,12 +45,11 @@ public class SecurityConfig {
 
     @Bean
     public JwtDecoder jwtDecoder() {
-        // Construimos la URL de certificados a partir del issuer
         String jwkSetUri = issuerUri + "/protocol/openid-connect/certs";
         
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(15000); // 15 segundos
-        factory.setReadTimeout(15000);    // 15 segundos
+        factory.setConnectTimeout(15000);
+        factory.setReadTimeout(15000);
         
         RestTemplate restTemplate = new RestTemplate(factory);
         return NimbusJwtDecoder.withJwkSetUri(jwkSetUri).restOperations(restTemplate).build();
@@ -70,6 +69,7 @@ public class SecurityConfig {
                     auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/grados/**").permitAll();
                     auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/images/**").permitAll();
                     auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/documentos/**").permitAll();
+                    auth.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/coordinador/estudiantes/plantilla").permitAll();
 
                     if (swaggerEnabled) {
                         auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
