@@ -153,9 +153,7 @@ public class TicketService {
                                    String previousState) {
         if (request.state() == null || request.state().isBlank()) return;
         TicketState newState = TicketState.valueOf(request.state().toUpperCase());
-        if (newState == ticket.getState()) {
-            throw new BadRequestException("El ticket ya se encuentra en estado " + newState);
-        }
+        if (newState == ticket.getState()) return;
         stateMachine.transition(ticket, author, newState, previousState);
     }
 
