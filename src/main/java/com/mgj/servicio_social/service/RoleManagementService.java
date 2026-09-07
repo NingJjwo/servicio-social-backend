@@ -42,13 +42,16 @@ public class RoleManagementService {
                             && !name.equals("uma_authorization"))
                     .collect(Collectors.toList());
 
+            UserRepresentation user = userResource.toRepresentation();
+            Boolean activo = user.getEnabled() != null ? user.getEnabled() : Boolean.TRUE;
+
             return new UsuarioRoleResponseDTO(
                     UUID.fromString(ku.getId()),
                     ku.getEmail(),
                     ku.getFirstName(),
                     ku.getLastName(),
                     roles,
-                    ku.isEnabled());
+                    activo);
         }).collect(Collectors.toList());
     }
 
