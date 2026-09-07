@@ -47,7 +47,8 @@ public class RoleManagementService {
                     ku.getEmail(),
                     ku.getFirstName(),
                     ku.getLastName(),
-                    roles);
+                    roles,
+                    ku.isEnabled());
         }).collect(Collectors.toList());
     }
 

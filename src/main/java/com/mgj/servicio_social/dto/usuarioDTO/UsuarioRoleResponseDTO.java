@@ -9,5 +9,6 @@ public record UsuarioRoleResponseDTO(
     String correo,
     String nombres,
     String apellidos,
-    List<String> roles
+    List<String> roles,
+    Boolean activo
 ) implements ModeloGenerico {}
