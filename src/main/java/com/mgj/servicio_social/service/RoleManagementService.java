@@ -3,6 +3,9 @@ package com.mgj.servicio_social.service;
 import com.mgj.servicio_social.dto.usuarioDTO.RoleUpdateRequestDTO;
 import com.mgj.servicio_social.dto.usuarioDTO.UsuarioRoleResponseDTO;
 import com.mgj.servicio_social.exception.BadRequestException;
+import com.mgj.servicio_social.exception.ResourceNotFoundException;
+import com.mgj.servicio_social.model.Usuario;
+import com.mgj.servicio_social.repository.UsuarioRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,8 +16,14 @@ import org.keycloak.representations.idm.RoleRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -23,42 +32,35 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class RoleManagementService {
 
+    private static final int KEYCLOAK_BATCH_SIZE = 100;
+
     private final Keycloak keycloak;
     private final EmailService emailService;
     private final AuditoriaService auditoriaService;
+    private final UsuarioRepository usuarioRepository;
 
     @Value("${keycloak.realm}")
     private String realm;
 
+    @Transactional(readOnly = true)
     public List<UsuarioRoleResponseDTO> getAllUsersWithRoles() {
         UsersResource usersResource = keycloak.realm(realm).users();
-        List<UserRepresentation> keycloakUsers = usersResource.list();
+        Map<String, UserRepresentation> keycloakByCorreo = fetchAllKeycloakUsersByCorreo(usersResource);
 
-        return keycloakUsers.stream().map(ku -> {
-            UserResource userResource = usersResource.get(ku.getId());
-            List<String> roles = userResource.roles().realmLevel().listEffective().stream()
-                    .map(RoleRepresentation::getName)
-                    .filter(name -> !name.startsWith("default-roles") && !name.equals("offline_access")
-                            && !name.equals("uma_authorization"))
-                    .collect(Collectors.toList());
-
-            UserRepresentation user = userResource.toRepresentation();
-            Boolean activo = user.isEnabled() != null ? user.isEnabled() : Boolean.TRUE;
-
-            return new UsuarioRoleResponseDTO(
-                    UUID.fromString(ku.getId()),
-                    ku.getEmail(),
-                    ku.getFirstName(),
-                    ku.getLastName(),
-                    roles,
-                    activo);
-        }).collect(Collectors.toList());
+        return usuarioRepository.findAll().stream()
+                .map(usuario -> toResponse(usuario, keycloakByCorreo.get(normalizarCorreo(usuario.getCorreo())), usersResource))
+                .sorted(Comparator.comparing(UsuarioRoleResponseDTO::apellidos)
+                        .thenComparing(UsuarioRoleResponseDTO::nombres))
+                .collect(Collectors.toList());
     }
 
+    @Transactional
     public void updateRoles(UUID userId, RoleUpdateRequestDTO request) {
         validateRoleConflicts(request.roles());
 
-        UserResource userResource = keycloak.realm(realm).users().get(userId.toString());
+        Usuario usuario = findUsuarioOrThrow(userId);
+        UserResource userResource = resolveUserResourceByCorreo(usuario.getCorreo());
+
         List<RoleRepresentation> currentRoles = userResource.roles().realmLevel().listAll();
 
         List<RoleRepresentation> rolesToRemove = currentRoles.stream()
@@ -78,19 +80,85 @@ public class RoleManagementService {
 
         emailService.enviarNotificacionCambioRol(userResource.toRepresentation().getEmail(), request.roles());
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ROL",
-                "Roles actualizados para usuario keycloak=" + userId
+                "Roles actualizados para usuario db=" + userId
                         + " | nuevos roles=" + request.roles());
     }
 
+    @Transactional
     public void revokeAccess(UUID userId) {
-        UserResource userResource = keycloak.realm(realm).users().get(userId.toString());
-        userResource.logout();
+        Usuario usuario = findUsuarioOrThrow(userId);
+        String correo = usuario.getCorreo();
 
-        UserRepresentation user = userResource.toRepresentation();
-        user.setEnabled(false);
-        userResource.update(user);
+        try {
+            UserResource userResource = resolveUserResourceByCorreo(correo);
+            userResource.logout();
+
+            UserRepresentation user = userResource.toRepresentation();
+            user.setEnabled(false);
+            userResource.update(user);
+        } catch (ResourceNotFoundException e) {
+            log.warn("Usuario sin cuenta de autenticación, solo se desactiva en DB: {}", correo);
+        }
+
+        if (Boolean.TRUE.equals(usuario.getActivo())) {
+            usuario.setActivo(false);
+            usuarioRepository.save(usuario);
+        }
+
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
-                "Acceso revocado para usuario keycloak=" + userId);
+                "Acceso revocado para usuario db=" + userId + " | activo=false");
+    }
+
+    private UsuarioRoleResponseDTO toResponse(Usuario usuario, UserRepresentation keycloakUser, UsersResource usersResource) {
+        List<String> roles = List.of();
+        if (keycloakUser != null) {
+            roles = usersResource.get(keycloakUser.getId()).roles().realmLevel().listEffective().stream()
+                    .map(RoleRepresentation::getName)
+                    .filter(name -> !name.startsWith("default-roles") && !name.equals("offline_access")
+                            && !name.equals("uma_authorization"))
+                    .collect(Collectors.toList());
+        }
+        return new UsuarioRoleResponseDTO(
+                usuario.getId(),
+                usuario.getCorreo(),
+                usuario.getNombres(),
+                usuario.getApellidos(),
+                roles,
+                usuario.getActivo());
+    }
+
+    private Map<String, UserRepresentation> fetchAllKeycloakUsersByCorreo(UsersResource usersResource) {
+        Map<String, UserRepresentation> byCorreo = new HashMap<>();
+        int first = 0;
+        List<UserRepresentation> page;
+        do {
+            page = usersResource.list(first, KEYCLOAK_BATCH_SIZE);
+            for (UserRepresentation user : page) {
+                String correo = user.getEmail() != null ? user.getEmail() : user.getUsername();
+                if (correo != null) {
+                    byCorreo.putIfAbsent(normalizarCorreo(correo), user);
+                }
+            }
+            first += page.size();
+        } while (page.size() == KEYCLOAK_BATCH_SIZE);
+        return byCorreo;
+    }
+
+    private Usuario findUsuarioOrThrow(UUID userId) {
+        return usuarioRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado en la base de datos con ID: " + userId));
+    }
+
+    private UserResource resolveUserResourceByCorreo(String correo) {
+        List<UserRepresentation> matches = keycloak.realm(realm).users().searchByEmail(normalizarCorreo(correo), true);
+        if (matches.isEmpty()) {
+            throw new ResourceNotFoundException("El usuario no tiene cuenta en el sistema de autenticación: " + correo);
+        }
+        return keycloak.realm(realm).users().get(matches.get(0).getId());
+    }
+
+    private String normalizarCorreo(String correo) {
+        return correo == null ? "" : correo.trim().toLowerCase(Locale.ROOT);
     }
 
     private void validateRoleConflicts(List<String> roles) {
