@@ -43,7 +43,7 @@ public class RoleManagementService {
                     .collect(Collectors.toList());
 
             UserRepresentation user = userResource.toRepresentation();
-            Boolean activo = user.getEnabled() != null ? user.getEnabled() : Boolean.TRUE;
+            Boolean activo = user.isEnabled() != null ? user.isEnabled() : Boolean.TRUE;
 
             return new UsuarioRoleResponseDTO(
                     UUID.fromString(ku.getId()),
