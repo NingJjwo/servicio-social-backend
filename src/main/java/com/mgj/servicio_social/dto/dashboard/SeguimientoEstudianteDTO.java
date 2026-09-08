@@ -20,5 +20,6 @@ public class SeguimientoEstudianteDTO implements ModeloGenerico {
     private Double porcentajeProgreso;
     private String estado;
     private Boolean alertaCritica;
+    private Boolean validado;
     private LocalDateTime ultimaActividad;
 }

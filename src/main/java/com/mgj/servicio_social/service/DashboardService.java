@@ -36,6 +36,7 @@ public class DashboardService {
     private final ConfiguracionRepository configuracionRepository;
     private final ActividadEstudianteRepository actividadEstudianteRepository;
     private final EntidadRepository entidadRepository;
+    private final CertificadoTrazabilidadRepository certificadoTrazabilidadRepository;
 
     private static final String META_CLAVE = "META_HORAS_SS";
 
@@ -90,6 +91,8 @@ public class DashboardService {
                         .porcentajeProgreso(v.getHorasTotales() > 0 ? (v.getHorasValidadas() * 100.0) / v.getHorasTotales() : 0)
                         .estado(v.getEstado())
                         .alertaCritica(v.getUltimaActividad() == null || v.getUltimaActividad().isBefore(ago))
+                        .validado(certificadoTrazabilidadRepository
+                                .existsByEstudianteIdAndEvento(v.getEstudianteId(), "VALIDADO_INSTITUCION"))
                         .ultimaActividad(v.getUltimaActividad())
                         .build())
                 .collect(Collectors.toList());
