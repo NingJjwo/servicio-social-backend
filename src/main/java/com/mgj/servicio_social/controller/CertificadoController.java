@@ -78,7 +78,7 @@ public class CertificadoController {
     }
 
     @PatchMapping("/{estudianteId}/validar")
-    @PreAuthorize("hasRole('coordinador')")
+    @PreAuthorize("hasRole('Coordinador')")
     @Operation(
         summary = "Validar certificado (coordinador)",
         description = "El coordinador valida el certificado del estudiante y cambia el estado del servicio social a Finalizado."
