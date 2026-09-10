@@ -4,6 +4,7 @@ import com.mgj.servicio_social.dto.postulacionDTO.PostulacionRequestDTO;
 import com.mgj.servicio_social.dto.postulacionDTO.PostulacionResponseDTO;
 import com.mgj.servicio_social.event.PostulacionEstadoChangedEvent;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
+import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.model.PostulacionEstudiante;
 import com.mgj.servicio_social.repository.PostulacionEstudianteRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
@@ -54,6 +55,19 @@ public class PostulacionEstudianteService {
 
     @Transactional
     public PostulacionResponseDTO save(PostulacionRequestDTO dto) {
+        if (dto.idEstudiante() == null || dto.idOfertaEntSs() == null) {
+            throw new BadRequestException("El estudiante y la oferta son obligatorios");
+        }
+
+        List<PostulacionEstudiante> existentes = repository.findByEstudianteId(dto.idEstudiante());
+        boolean yaPostulado = existentes.stream()
+                .anyMatch(p -> p.getOfertaEntidad().getId().equals(dto.idOfertaEntSs())
+                        && !Boolean.TRUE.equals(p.getRechazado()));
+
+        if (yaPostulado) {
+            throw new BadRequestException("El estudiante ya se encuentra postulado a esta oferta");
+        }
+
         PostulacionEstudiante entity = new PostulacionEstudiante();
         entity.setEstado(false);
         entity.setFechaAceptado(null);
@@ -112,7 +126,13 @@ public class PostulacionEstudianteService {
         PostulacionEstudiante saved = repository.save(existing);
 
         if (saved.getEstudiante() != null) {
-            repository.deleteByEstudianteIdAndIdNot(saved.getEstudiante().getId(), id);
+            repository.findByEstudianteId(saved.getEstudiante().getId()).stream()
+                    .filter(p -> !p.getId().equals(id))
+                    .forEach(p -> {
+                        p.setRechazado(true);
+                        p.setEstado(false);
+                        repository.save(p);
+                    });
         }
 
         PostulacionResponseDTO result = mapToResponseDTO(saved);
