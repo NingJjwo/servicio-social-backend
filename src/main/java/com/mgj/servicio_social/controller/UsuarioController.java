@@ -1,5 +1,6 @@
 package com.mgj.servicio_social.controller;
 
+import com.mgj.servicio_social.dto.usuarioDTO.UsuarioResponseDTO;
 import com.mgj.servicio_social.model.GenericListData;
 import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.ModeloGenerico;
@@ -66,24 +67,24 @@ public class UsuarioController {
     @GetMapping("/entidad-educativa/{entidadId}")
     public ResponseEntity<ModeloGenerico> findByEntidadEducativa(
             @Parameter(description = "ID raíz de la facultad/universidad") @PathVariable UUID entidadId) {
-        List<Usuario> usuarios = service.findByEntidadEducativaId(entidadId);
-        return ResponseEntity.ok(GenericListData.<Usuario>builder().data(usuarios).build());
+        List<UsuarioResponseDTO> usuarios = service.findByEntidadEducativaId(entidadId);
+        return ResponseEntity.ok(GenericListData.<UsuarioResponseDTO>builder().data(usuarios).build());
     }
 
     @Operation(summary = "Usuarios inactivos o activos", description = "Separa funcionalmente la cantidad de perfiles dados de baja temporal frente a los habilitados.")
     @GetMapping("/estado/{activo}")
     public ResponseEntity<ModeloGenerico> findByActivo(
             @Parameter(description = "Booleano que señala si están habilitados (true) o suspendidos (false)") @PathVariable Boolean activo) {
-        List<Usuario> usuarios = service.findByActivo(activo);
-        return ResponseEntity.ok(GenericListData.<Usuario>builder().data(usuarios).build());
+        List<UsuarioResponseDTO> usuarios = service.findByActivo(activo);
+        return ResponseEntity.ok(GenericListData.<UsuarioResponseDTO>builder().data(usuarios).build());
     }
 
     @Operation(summary = "Participantes por entidad receptora", description = "Extrae todos los usuarios asignados operativamente a una entidad de servicio social.")
     @GetMapping("/entidad-ss/{entidadId}")
     public ResponseEntity<ModeloGenerico> findByEntidadSs(
             @Parameter(description = "UUID base de la entidad receptora") @PathVariable UUID entidadId) {
-        List<Usuario> usuarios = service.findByEntidadSsId(entidadId);
-        return ResponseEntity.ok(GenericListData.<Usuario>builder().data(usuarios).build());
+        List<UsuarioResponseDTO> usuarios = service.findByEntidadSsId(entidadId);
+        return ResponseEntity.ok(GenericListData.<UsuarioResponseDTO>builder().data(usuarios).build());
     }
 
     @Operation(summary = "Sincronizar correcciones de perfil", description = "Actúa cambiando de golpe números de teléfono, correos de contacto o las respectivas contraseñas vinculadas.")
