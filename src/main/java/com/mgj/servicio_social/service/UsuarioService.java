@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mgj.servicio_social.dto.usuarioDTO.UsuarioResponseDTO;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -57,18 +58,24 @@ public class UsuarioService {
     }
 
     @Transactional(readOnly = true)
-    public List<Usuario> findByActivo(Boolean activo) {
-        return repository.findByActivo(activo);
+    public List<UsuarioResponseDTO> findByActivo(Boolean activo) {
+        return repository.findByActivo(activo).stream()
+                .map(this::mapToResponseDTO)
+                .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public List<Usuario> findByEntidadEducativaId(UUID entidadId) {
-        return repository.findByEntidadEducativa_IdAndGradoIsNotNull(entidadId);
+    public List<UsuarioResponseDTO> findByEntidadEducativaId(UUID entidadId) {
+        return repository.findByEntidadEducativa_IdAndGradoIsNotNull(entidadId).stream()
+                .map(this::mapToResponseDTO)
+                .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public List<Usuario> findByEntidadSsId(UUID entidadId) {
-        return repository.findByEntidadSs_Id(entidadId);
+    public List<UsuarioResponseDTO> findByEntidadSsId(UUID entidadId) {
+        return repository.findByEntidadSs_Id(entidadId).stream()
+                .map(this::mapToResponseDTO)
+                .collect(Collectors.toList());
     }
 
     @Transactional
