@@ -42,3 +42,7 @@ out/
 ### Database Dumps ###
 # Binary dumps are regenerated from source - never commit sensitive data
 db/init/*.sql
+
+.agents/
+skills-lock.json
+opencode.json
