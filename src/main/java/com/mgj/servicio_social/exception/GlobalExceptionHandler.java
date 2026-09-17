@@ -1,7 +1,6 @@
 package com.mgj.servicio_social.exception;
 
 import jakarta.validation.ConstraintViolationException;
-
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.TypeMismatchException;
