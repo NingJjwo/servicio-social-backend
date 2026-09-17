@@ -77,20 +77,13 @@ public class ActividadEstudianteService {
             throw new BadRequestException("El estudiante ya ha registrado evidencia para esta actividad");
         }
 
-        Actividad actividad = actividadRepository.findById(dto.idActividad())
-                .orElseThrow(() -> new ResourceNotFoundException("Actividad no encontrada con ID: " + dto.idActividad()));
-        Usuario estudiante = usuarioRepository.findById(dto.idEstudiante())
-                .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado con ID: " + dto.idEstudiante()));
-
-        String nombreArchivo = null;
-        if (dto.archivoEvidencia() != null && !dto.archivoEvidencia().isEmpty()) {
-            nombreArchivo = guardarArchivo(dto.archivoEvidencia(), actividad, estudiante);
-        }
+        Actividad actividad = resolveActividad(dto.idActividad());
+        Usuario estudiante = resolveEstudiante(dto.idEstudiante());
 
         ActividadEstudiante entity = ActividadEstudiante.builder()
                 .actividad(actividad)
                 .estudiante(estudiante)
-                .archivoEvidencia(nombreArchivo)
+                .archivoEvidencia(guardarEvidencia(dto, actividad, estudiante))
                 .retroalimentacionEst(dto.retroalimentacionEst())
                 .asistencia(false)
                 .build();
@@ -140,6 +133,23 @@ public class ActividadEstudianteService {
                 "ActividadEstudiante eliminada id=" + id
                 + " actividad=" + existing.getActividad().getId()
                 + " estudiante=" + existing.getEstudiante().getId());
+    }
+
+    private Actividad resolveActividad(UUID id) {
+        return actividadRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Actividad no encontrada con ID: " + id));
+    }
+
+    private Usuario resolveEstudiante(UUID id) {
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado con ID: " + id));
+    }
+
+    private String guardarEvidencia(ActividadEstudianteRequestDTO dto, Actividad actividad, Usuario estudiante) {
+        if (dto.archivoEvidencia() == null || dto.archivoEvidencia().isEmpty()) {
+            return null;
+        }
+        return guardarArchivo(dto.archivoEvidencia(), actividad, estudiante);
     }
 
     private String guardarArchivo(MultipartFile file, Actividad actividad, Usuario estudiante) {
