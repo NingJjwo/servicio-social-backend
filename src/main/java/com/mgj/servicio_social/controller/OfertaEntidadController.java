@@ -15,7 +15,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -30,8 +29,7 @@ public class OfertaEntidadController {
     @GetMapping
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> findAll() {
-        List<OfertaResponseDTO> ofertas = service.findAll();
-        return ResponseEntity.ok(GenericListData.<OfertaResponseDTO>builder().data(ofertas).build());
+        return ResponseEntity.ok(GenericListData.<OfertaResponseDTO>builder().data(service.findAll()).build());
     }
 
     @Operation(summary = "Analizar detalles de oferta", description = "Visualiza cupos, fechas permitidas y perfil buscado en una oferta concreta.")
@@ -47,8 +45,7 @@ public class OfertaEntidadController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> findByEntidadSs(
             @Parameter(description = "UUID referencial del centro o empresa") @PathVariable UUID entidadId) {
-        List<OfertaResponseDTO> ofertas = service.findByEntidadSsId(entidadId);
-        return ResponseEntity.ok(GenericListData.<OfertaResponseDTO>builder().data(ofertas).build());
+        return ResponseEntity.ok(GenericListData.<OfertaResponseDTO>builder().data(service.findByEntidadSsId(entidadId)).build());
     }
 
     @Operation(summary = "Crear una nueva oferta", description = "Abre un nuevo conjunto de cupos detallando un flujo formativo con fechas definidas mediante la entidad emisora.")
