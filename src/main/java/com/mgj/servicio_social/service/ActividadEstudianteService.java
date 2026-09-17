@@ -146,10 +146,11 @@ public class ActividadEstudianteService {
     }
 
     private String guardarEvidencia(ActividadEstudianteRequestDTO dto, Actividad actividad, Usuario estudiante) {
-        if (dto.archivoEvidencia() == null || dto.archivoEvidencia().isEmpty()) {
+        MultipartFile archivo = dto.archivoEvidencia();
+        if (archivo == null || archivo.isEmpty()) {
             return null;
         }
-        return guardarArchivo(dto.archivoEvidencia(), actividad, estudiante);
+        return guardarArchivo(archivo, actividad, estudiante);
     }
 
     private String guardarArchivo(MultipartFile file, Actividad actividad, Usuario estudiante) {
@@ -157,7 +158,7 @@ public class ActividadEstudianteService {
         try {
             return fileStorageService.storeFile(file, actividadesFolder, nombreBase);
         } catch (RuntimeException e) {
-            throw new BadRequestException("Error al guardar el archivo de evidencia");
+            throw new BadRequestException("Error al guardar el archivo de evidencia", e);
         }
     }
 
@@ -172,26 +173,30 @@ public class ActividadEstudianteService {
     }
 
     private String toCamelCase(String text) {
-        if (text == null || text.isEmpty()) {
+        String normalized = normalizarTexto(text);
+        if (normalized.isEmpty()) {
             return "";
         }
 
-        String normalized = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .replaceAll("[^a-zA-Z0-9\\s]", "");
-
         String[] words = normalized.split("\\s+");
-        StringBuilder result = new StringBuilder();
+        StringBuilder result = new StringBuilder(words[0].toLowerCase());
 
-        for (int i = 0; i < words.length; i++) {
+        for (int i = 1; i < words.length; i++) {
             String word = words[i].toLowerCase();
-            if (i > 0 && !word.isEmpty()) {
+            if (!word.isEmpty()) {
                 result.append(Character.toUpperCase(word.charAt(0)))
                         .append(word.substring(1));
-            } else {
-                result.append(word);
             }
         }
         return result.toString();
+    }
+
+    private String normalizarTexto(String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        return java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .replaceAll("[^a-zA-Z0-9\\s]", "");
     }
 }
