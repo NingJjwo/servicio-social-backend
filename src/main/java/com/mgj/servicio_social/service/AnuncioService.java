@@ -20,7 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -40,10 +43,14 @@ public class AnuncioService {
         List<Anuncio> anuncios = anuncioRepository.findActiveAnnouncements(ahora, audiencia);
         log.info("[Anuncios] Encontrados {} anuncios activos en DB", anuncios.size());
 
+        Set<UUID> anuncioIds = anuncios.stream().map(Anuncio::getId).collect(Collectors.toSet());
+        Set<UUID> leidos = usuarioId != null ? lecturaRepository.findIdAnuncioLeidosByUsuario(anuncioIds, usuarioId) : Set.of();
+        Map<UUID, Long> totalLecturas = contarLecturas(anuncioIds);
+
         return anuncios.stream().map(a -> {
-            boolean leido = usuarioId != null && lecturaRepository.existsByIdAnuncioAndIdUsuario(a.getId(), usuarioId);
-            long totalLecturas = lecturaRepository.countLecturasByAnuncio(a.getId());
-            return AnuncioResponse.from(a, leido, totalLecturas);
+            boolean leido = usuarioId != null && leidos.contains(a.getId());
+            long total = totalLecturas.getOrDefault(a.getId(), 0L);
+            return AnuncioResponse.from(a, leido, total);
         }).toList();
     }
 
@@ -52,8 +59,10 @@ public class AnuncioService {
         log.info("[Anuncios] Buscando todos los anuncios para administración");
         List<Anuncio> anuncios = anuncioRepository.findAllByOrderByFechaCreacionDesc();
         log.info("[Anuncios] Encontrados {} anuncios en DB para admin", anuncios.size());
+        Set<UUID> anuncioIds = anuncios.stream().map(Anuncio::getId).collect(Collectors.toSet());
+        Map<UUID, Long> totalLecturas = contarLecturas(anuncioIds);
         return anuncios.stream()
-                .map(a -> AnuncioResponse.from(a, false, lecturaRepository.countLecturasByAnuncio(a.getId())))
+                .map(a -> AnuncioResponse.from(a, false, totalLecturas.getOrDefault(a.getId(), 0L)))
                 .toList();
     }
 
@@ -150,6 +159,16 @@ public class AnuncioService {
         if (archivados > 0) {
             log.info("Se archivaron {} anuncios automáticamente por expiración.", archivados);
         }
+    }
+
+    private Map<UUID, Long> contarLecturas(Set<UUID> anuncioIds) {
+        if (anuncioIds.isEmpty()) {
+            return Map.of();
+        }
+        return lecturaRepository.countByIdAnuncioIn(anuncioIds).stream()
+                .collect(Collectors.toMap(
+                        row -> (UUID) row[0],
+                        row -> ((Number) row[1]).longValue()));
     }
 
     private Audiencia resolveAudiencia() {
