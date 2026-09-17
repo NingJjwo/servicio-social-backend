@@ -23,7 +23,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
@@ -121,46 +123,46 @@ public class UsuarioService {
 
     private List<String> applyChanges(Usuario existing, UsuarioUpdateRequest request) {
         List<String> changes = new ArrayList<>();
-        applyChange(changes, "identificacion", existing.getIdentificacion(), request.identificacion(),
-                request.identificacion(), existing::setIdentificacion);
-        TipoIdentificacion tipoIdentificacion = resolveTipoIdentificacion(request.tipoIdentificacion());
-        applyChange(changes, "tipoIdentificacion",
-                typeName(existing.getTipoIdentificacion()), typeName(tipoIdentificacion),
-                tipoIdentificacion, existing::setTipoIdentificacion);
-        applyChange(changes, "nombres", existing.getNombres(), request.nombres(),
-                request.nombres(), existing::setNombres);
-        applyChange(changes, "apellidos", existing.getApellidos(), request.apellidos(),
-                request.apellidos(), existing::setApellidos);
-        applyChange(changes, "correo", existing.getCorreo(), request.correo(),
-                request.correo(), existing::setCorreo);
-        applyChange(changes, "telefono", existing.getTelefono(), request.telefono(),
-                request.telefono(), existing::setTelefono);
-        applyChange(changes, "direccion", existing.getDireccion(), request.direccion(),
-                request.direccion(), existing::setDireccion);
-        Entidad entidadEducativa = resolveEntidad(request.entidadEducativa());
-        applyChange(changes, "entidadEducativa",
-                entityName(existing.getEntidadEducativa()), entityName(entidadEducativa),
-                entidadEducativa, existing::setEntidadEducativa);
-        Entidad entidadSs = resolveEntidad(request.entidadSs());
-        applyChange(changes, "entidadSs",
-                entityName(existing.getEntidadSs()), entityName(entidadSs),
-                entidadSs, existing::setEntidadSs);
-        Grado grado = resolveGrado(request.grado());
-        applyChange(changes, "grado",
-                gradoName(existing.getGrado()), gradoName(grado),
-                grado, existing::setGrado);
-        applyChange(changes, "activo", String.valueOf(existing.getActivo()), String.valueOf(request.activo()),
-                request.activo(), existing::setActivo);
+        for (FieldRule<?> rule : rules()) {
+            applyRule(existing, request, rule, changes);
+        }
         return changes;
     }
 
-    private <T> void applyChange(List<String> changes, String label, String oldDisplay, String newDisplay,
-            T newValue, Consumer<T> setter) {
-        if (newValue == null || Objects.equals(oldDisplay, newDisplay)) {
+    private <T> void applyRule(Usuario existing, UsuarioUpdateRequest request, FieldRule<T> rule, List<String> changes) {
+        T currentValue = rule.current().apply(existing);
+        T desiredValue = rule.desired().apply(request);
+        if (desiredValue == null || Objects.equals(describe(rule, currentValue), describe(rule, desiredValue))) {
             return;
         }
-        changes.add(" | " + label + ": '" + oldDisplay + "'->'" + newDisplay + "'");
-        setter.accept(newValue);
+        changes.add(" | " + rule.label() + ": '" + describe(rule, currentValue) + "'->'" + describe(rule, desiredValue) + "'");
+        rule.setter().accept(existing, desiredValue);
+    }
+
+    private <T> String describe(FieldRule<T> rule, T value) {
+        return value == null ? null : rule.display().apply(value);
+    }
+
+    private record FieldRule<T>(String label,
+            Function<Usuario, T> current,
+            Function<UsuarioUpdateRequest, T> desired,
+            Function<T, String> display,
+            BiConsumer<Usuario, T> setter) {
+    }
+
+    private List<FieldRule<?>> rules() {
+        return List.of(
+                new FieldRule<String>("identificacion", Usuario::getIdentificacion, UsuarioUpdateRequest::identificacion, Function.identity(), Usuario::setIdentificacion),
+                new FieldRule<TipoIdentificacion>("tipoIdentificacion", Usuario::getTipoIdentificacion, u -> resolveTipoIdentificacion(u.tipoIdentificacion()), TipoIdentificacion::getTipo, Usuario::setTipoIdentificacion),
+                new FieldRule<String>("nombres", Usuario::getNombres, UsuarioUpdateRequest::nombres, Function.identity(), Usuario::setNombres),
+                new FieldRule<String>("apellidos", Usuario::getApellidos, UsuarioUpdateRequest::apellidos, Function.identity(), Usuario::setApellidos),
+                new FieldRule<String>("correo", Usuario::getCorreo, UsuarioUpdateRequest::correo, Function.identity(), Usuario::setCorreo),
+                new FieldRule<String>("telefono", Usuario::getTelefono, UsuarioUpdateRequest::telefono, Function.identity(), Usuario::setTelefono),
+                new FieldRule<String>("direccion", Usuario::getDireccion, UsuarioUpdateRequest::direccion, Function.identity(), Usuario::setDireccion),
+                new FieldRule<Entidad>("entidadEducativa", Usuario::getEntidadEducativa, u -> resolveEntidad(u.entidadEducativa()), Entidad::getNombre, Usuario::setEntidadEducativa),
+                new FieldRule<Entidad>("entidadSs", Usuario::getEntidadSs, u -> resolveEntidad(u.entidadSs()), Entidad::getNombre, Usuario::setEntidadSs),
+                new FieldRule<Grado>("grado", Usuario::getGrado, u -> resolveGrado(u.grado()), Grado::getNombre, Usuario::setGrado),
+                new FieldRule<Boolean>("activo", Usuario::getActivo, UsuarioUpdateRequest::activo, String::valueOf, Usuario::setActivo));
     }
 
     private TipoIdentificacion resolveTipoIdentificacion(UUID id) {
@@ -176,18 +178,6 @@ public class UsuarioService {
     private Grado resolveGrado(UUID id) {
         return id == null ? null : gradoRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Grado no encontrado: " + id));
-    }
-
-    private String typeName(TipoIdentificacion tipo) {
-        return tipo != null ? tipo.getTipo() : null;
-    }
-
-    private String entityName(Entidad entidad) {
-        return entidad != null ? entidad.getNombre() : null;
-    }
-
-    private String gradoName(Grado grado) {
-        return grado != null ? grado.getNombre() : null;
     }
 
     @Transactional
