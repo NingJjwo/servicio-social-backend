@@ -56,8 +56,6 @@ public class CertificadoService {
 
     @Transactional(readOnly = true)
     public CertificadoEstadoDTO getEstado(UUID estudianteId) {
-        verificarEstudianteExiste(estudianteId);
-
         double meta = obtenerMetaHoras();
         double validadas = obtenerHorasValidadas(estudianteId);
         double porcentaje = Math.min(100.0, Math.round((validadas / meta * 100.0) * 10.0) / 10.0);
@@ -114,8 +112,6 @@ public class CertificadoService {
 
     @Transactional
     public void validarCertificado(UUID estudianteId, String coordinadorId) {
-        verificarEstudianteExiste(estudianteId);
-
         List<PostulacionEstudiante> postulaciones = postulacionRepository
                 .findByEstudiante_IdAndEstado(estudianteId, true);
 
@@ -146,7 +142,6 @@ public class CertificadoService {
 
     @Transactional(readOnly = true)
     public List<TrazabilidadDTO> getTrazabilidad(UUID estudianteId) {
-        verificarEstudianteExiste(estudianteId);
         return trazabilidadRepository
                 .findByEstudianteIdOrderByFechaEventoDesc(estudianteId)
                 .stream()
@@ -176,12 +171,6 @@ public class CertificadoService {
     private double obtenerHorasValidadas(UUID estudianteId) {
         BigDecimal horas = actividadEstudianteRepository.sumHorasValidadasByEstudianteId(estudianteId);
         return horas != null ? horas.doubleValue() : 0.0;
-    }
-
-    private void verificarEstudianteExiste(UUID estudianteId) {
-        if (!usuarioRepository.existsById(estudianteId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Estudiante no encontrado: " + estudianteId);
-        }
     }
 
     private Entidad resolverEntidadSs(Usuario estudiante) {
