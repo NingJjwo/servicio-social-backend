@@ -21,12 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,6 +33,7 @@ public class ActividadEstudianteService {
 
     private final AuditoriaService auditoriaService;
     private final ApplicationEventPublisher eventPublisher;
+    private final IFileStorageService fileStorageService;
 
     private final ActividadEstudianteRepository repository;
     private final ActividadRepository actividadRepository;
@@ -144,20 +140,11 @@ public class ActividadEstudianteService {
     }
 
     private String guardarArchivo(MultipartFile file, Actividad actividad, Usuario estudiante) {
+        String nombreBase = toCamelCase(actividad.getTitulo()) + estudiante.getIdentificacion();
         try {
-            String extension = getFileExtension(file.getOriginalFilename());
-            String nombreBase = toCamelCase(actividad.getTitulo()) + estudiante.getIdentificacion();
-            String nombreFinal = nombreBase + (extension.isEmpty() ? "" : "." + extension);
-
-            Path root = Paths.get(actividadesFolder);
-            if (!Files.exists(root)) {
-                Files.createDirectories(root);
-            }
-
-            Files.copy(file.getInputStream(), root.resolve(nombreFinal), StandardCopyOption.REPLACE_EXISTING);
-            return nombreFinal;
-        } catch (IOException e) {
-            throw new BadRequestException("Error al guardar el archivo de evidencia: " + e.getMessage());
+            return fileStorageService.storeFile(file, actividadesFolder, nombreBase);
+        } catch (RuntimeException e) {
+            throw new BadRequestException("Error al guardar el archivo de evidencia");
         }
     }
 
@@ -183,12 +170,5 @@ public class ActividadEstudianteService {
             }
         }
         return result.toString();
-    }
-
-    private String getFileExtension(String filename) {
-        if (filename == null || !filename.contains(".")) {
-            return "";
-        }
-        return filename.substring(filename.lastIndexOf(".") + 1);
     }
 }
