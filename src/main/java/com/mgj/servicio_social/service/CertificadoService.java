@@ -30,6 +30,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 @Slf4j
 @Service
@@ -203,56 +204,72 @@ public class CertificadoService {
     }
 
     private String obtenerNombreRepresentanteSs(Entidad entidadSs) {
-        if (entidadSs == null) {
-            return null;
-        }
-        if (entidadSs.getRepresentanteLegal() != null && !entidadSs.getRepresentanteLegal().isBlank()) {
-            return entidadSs.getRepresentanteLegal().trim();
-        }
-        return usuarioRepository.findByEntidadSs_Id(entidadSs.getId()).stream()
-                .filter(u -> Boolean.TRUE.equals(u.getActivo()))
-                .map(this::buildNombreCompleto)
-                .filter(nom -> !nom.isBlank())
-                .findFirst()
-                .or(() -> convenioRepository.findByEntidadSs_Id(entidadSs.getId()).stream()
-                        .map(Convenio::getResponsable)
-                        .filter(r -> r != null && !r.isBlank())
-                        .map(String::trim)
-                        .findFirst())
+        return Optional.ofNullable(entidadSs)
+                .map(Entidad::getRepresentanteLegal)
+                .map(String::trim)
+                .filter(Predicate.not(String::isBlank))
+                .or(() -> Optional.ofNullable(entidadSs)
+                        .map(Entidad::getId)
+                        .flatMap(id -> usuarioRepository.findByEntidadSs_Id(id).stream()
+                                .filter(u -> Boolean.TRUE.equals(u.getActivo()))
+                                .map(this::buildNombreCompleto)
+                                .filter(Predicate.not(String::isBlank))
+                                .findFirst()))
+                .or(() -> Optional.ofNullable(entidadSs)
+                        .map(Entidad::getId)
+                        .flatMap(id -> convenioRepository.findByEntidadSs_Id(id).stream()
+                                .map(Convenio::getResponsable)
+                                .filter(r -> r != null && !r.isBlank())
+                                .map(String::trim)
+                                .findFirst()))
                 .orElse(null);
     }
 
     private String obtenerNombreCoordinadorEdu(Entidad entidadEdu, String generadoPor) {
-        if (entidadEdu != null) {
-            Optional<String> coordinadorDeEntidad = usuarioRepository.findByEntidadEducativa_Id(entidadEdu.getId()).stream()
-                    .filter(u -> Boolean.TRUE.equals(u.getActivo()) && u.getGrado() == null && u.getEntidadSs() == null)
-                    .map(this::buildNombreCompleto)
-                    .filter(nom -> !nom.isBlank())
-                    .findFirst();
-            if (coordinadorDeEntidad.isPresent()) {
-                return coordinadorDeEntidad.get();
-            }
-            if (entidadEdu.getRepresentanteLegal() != null && !entidadEdu.getRepresentanteLegal().isBlank()) {
-                return entidadEdu.getRepresentanteLegal().trim();
-            }
-        }
-        if (generadoPor != null && !generadoPor.isBlank()) {
-            Usuario user = usuarioRepository.findByCorreo(generadoPor)
-                    .or(() -> usuarioRepository.findByCorreoIgnoreCase(generadoPor))
-                    .orElse(null);
-            if (user != null && user.getGrado() == null) {
-                String nom = buildNombreCompleto(user);
-                if (!nom.isBlank()) {
-                    return nom;
-                }
-            }
-        }
-        return usuarioRepository.findByActivo(true).stream()
-                .filter(u -> u.getEntidadEducativa() != null && u.getGrado() == null && u.getEntidadSs() == null)
-                .map(this::buildNombreCompleto)
-                .filter(nom -> !nom.isBlank())
-                .findFirst()
+        return buscarCoordinadorDeEntidad(entidadEdu)
+                .or(() -> buscarRepresentanteLegal(entidadEdu))
+                .or(() -> buscarPorGenerador(generadoPor))
+                .or(this::buscarCualquierCoordinador)
                 .orElse(null);
+    }
+
+    private Optional<String> buscarCoordinadorDeEntidad(Entidad entidadEdu) {
+        return Optional.ofNullable(entidadEdu)
+                .map(Entidad::getId)
+                .flatMap(id -> usuarioRepository.findByEntidadEducativa_Id(id).stream()
+                        .filter(this::isCoordinadorEdu)
+                        .map(this::buildNombreCompleto)
+                        .filter(Predicate.not(String::isBlank))
+                        .findFirst());
+    }
+
+    private Optional<String> buscarRepresentanteLegal(Entidad entidadEdu) {
+        return Optional.ofNullable(entidadEdu)
+                .map(Entidad::getRepresentanteLegal)
+                .map(String::trim)
+                .filter(Predicate.not(String::isBlank));
+    }
+
+    private Optional<String> buscarPorGenerador(String generadoPor) {
+        return Optional.ofNullable(generadoPor)
+                .filter(Predicate.not(String::isBlank))
+                .flatMap(email -> usuarioRepository.findByCorreo(email)
+                        .or(() -> usuarioRepository.findByCorreoIgnoreCase(email)))
+                .filter(u -> u.getGrado() == null)
+                .map(this::buildNombreCompleto)
+                .filter(Predicate.not(String::isBlank));
+    }
+
+    private Optional<String> buscarCualquierCoordinador() {
+        return usuarioRepository.findByActivo(true).stream()
+                .filter(u -> u.getEntidadEducativa() != null && isCoordinadorEdu(u))
+                .map(this::buildNombreCompleto)
+                .filter(Predicate.not(String::isBlank))
+                .findFirst();
+    }
+
+    private boolean isCoordinadorEdu(Usuario u) {
+        return Boolean.TRUE.equals(u.getActivo()) && u.getGrado() == null && u.getEntidadSs() == null;
     }
 
     private String buildNombreCompleto(Usuario u) {
