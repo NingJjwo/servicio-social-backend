@@ -14,7 +14,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -28,8 +27,7 @@ public class TipoIdentificacionController {
     @Operation(summary = "Ver tipos de documentos", description = "Suministra todos los tipos de formato civil (ej., Cédula de Ciudadanía, Pasaporte, etc.) activos.")
     @GetMapping
     public ResponseEntity<ModeloGenerico> findAll() {
-        List<TipoIdentificacion> tipos = service.findAll();
-        return ResponseEntity.ok(GenericListData.<TipoIdentificacion>builder().data(tipos).build());
+        return ResponseEntity.ok(GenericListData.<TipoIdentificacion>builder().data(service.findAll()).build());
     }
 
     @Operation(summary = "Obtener formato exacto", description = "Busca la definición detallada de un tipo de identificación dado un UUID.")
