@@ -177,19 +177,29 @@ public class CertificadoService {
         if (estudiante.getEntidadSs() != null) {
             return estudiante.getEntidadSs();
         }
-        List<PostulacionEstudiante> postulaciones = postulacionRepository
-                .findByEstudianteId(estudiante.getId());
-        return postulaciones.stream()
-                .filter(p -> Boolean.TRUE.equals(p.getEstado())
-                        && p.getOfertaEntidad() != null
-                        && p.getOfertaEntidad().getEntidad() != null)
-                .map(p -> p.getOfertaEntidad().getEntidad())
-                .findFirst()
-                .or(() -> postulaciones.stream()
-                        .filter(p -> p.getOfertaEntidad() != null && p.getOfertaEntidad().getEntidad() != null)
-                        .map(p -> p.getOfertaEntidad().getEntidad())
-                        .findFirst())
+        List<PostulacionEstudiante> postulaciones = postulacionRepository.findByEstudianteId(estudiante.getId());
+        return buscarEntidadAceptada(postulaciones)
+                .or(() -> buscarPrimeraEntidadDePostulaciones(postulaciones))
                 .orElse(null);
+    }
+
+    private Optional<Entidad> buscarEntidadAceptada(List<PostulacionEstudiante> postulaciones) {
+        return postulaciones.stream()
+                .filter(p -> Boolean.TRUE.equals(p.getEstado()))
+                .filter(this::tieneEntidadAsignada)
+                .map(p -> p.getOfertaEntidad().getEntidad())
+                .findFirst();
+    }
+
+    private Optional<Entidad> buscarPrimeraEntidadDePostulaciones(List<PostulacionEstudiante> postulaciones) {
+        return postulaciones.stream()
+                .filter(this::tieneEntidadAsignada)
+                .map(p -> p.getOfertaEntidad().getEntidad())
+                .findFirst();
+    }
+
+    private boolean tieneEntidadAsignada(PostulacionEstudiante p) {
+        return p.getOfertaEntidad() != null && p.getOfertaEntidad().getEntidad() != null;
     }
 
     private String obtenerNombreRepresentanteSs(Entidad entidadSs) {
@@ -197,21 +207,29 @@ public class CertificadoService {
                 .map(Entidad::getRepresentanteLegal)
                 .map(String::trim)
                 .filter(Predicate.not(String::isBlank))
-                .or(() -> Optional.ofNullable(entidadSs)
-                        .map(Entidad::getId)
-                        .flatMap(id -> usuarioRepository.findByEntidadSs_Id(id).stream()
-                                .filter(u -> Boolean.TRUE.equals(u.getActivo()))
-                                .map(this::buildNombreCompleto)
-                                .filter(Predicate.not(String::isBlank))
-                                .findFirst()))
-                .or(() -> Optional.ofNullable(entidadSs)
-                        .map(Entidad::getId)
-                        .flatMap(id -> convenioRepository.findByEntidadSs_Id(id).stream()
-                                .map(Convenio::getResponsable)
-                                .filter(r -> r != null && !r.isBlank())
-                                .map(String::trim)
-                                .findFirst()))
+                .or(() -> buscarRepresentanteUsuarioActivo(entidadSs))
+                .or(() -> buscarResponsableConvenio(entidadSs))
                 .orElse(null);
+    }
+
+    private Optional<String> buscarRepresentanteUsuarioActivo(Entidad entidadSs) {
+        return Optional.ofNullable(entidadSs)
+                .map(Entidad::getId)
+                .flatMap(id -> usuarioRepository.findByEntidadSs_Id(id).stream()
+                        .filter(u -> Boolean.TRUE.equals(u.getActivo()))
+                        .map(this::buildNombreCompleto)
+                        .filter(Predicate.not(String::isBlank))
+                        .findFirst());
+    }
+
+    private Optional<String> buscarResponsableConvenio(Entidad entidadSs) {
+        return Optional.ofNullable(entidadSs)
+                .map(Entidad::getId)
+                .flatMap(id -> convenioRepository.findByEntidadSs_Id(id).stream()
+                        .map(Convenio::getResponsable)
+                        .filter(r -> r != null && !r.isBlank())
+                        .map(String::trim)
+                        .findFirst());
     }
 
     private String obtenerNombreCoordinadorEdu(Entidad entidadEdu, String generadoPor) {
