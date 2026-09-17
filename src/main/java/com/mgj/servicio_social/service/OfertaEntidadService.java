@@ -4,36 +4,44 @@ import com.mgj.servicio_social.dto.ofertaDTO.OfertaRequestDTO;
 import com.mgj.servicio_social.dto.ofertaDTO.OfertaResponseDTO;
 import com.mgj.servicio_social.event.NuevaPlazaPublicadaEvent;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
-import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.model.Entidad;
-import com.mgj.servicio_social.repository.OfertaEntidadRepository;
+import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.repository.EntidadRepository;
+import com.mgj.servicio_social.repository.OfertaEntidadRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
+
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OfertaEntidadService {
 
-    private final OfertaEntidadRepository repository;
-    private final EntidadRepository entidadRepository;
+    private static final Set<String> ESTADOS_OFERTA_EXCLUIDOS = Set.of(
+            "SUSPENDIDA", "CANCELADA", "FINALIZADA", "SIN_CUPOS", "INACTIVA"
+    );
+
     private final ImageService imageService;
     private final AuditoriaService auditoriaService;
     private final ApplicationEventPublisher eventPublisher;
+
+    private final OfertaEntidadRepository repository;
+    private final EntidadRepository entidadRepository;
 
     @Transactional(readOnly = true)
     public List<OfertaResponseDTO> findAll() {
         return repository.findAll().stream()
                 .map(this::mapToResponseDTO)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -47,7 +55,40 @@ public class OfertaEntidadService {
     public List<OfertaResponseDTO> findByEntidadSsId(UUID entidadId) {
         return repository.findByEntidad_Id(entidadId).stream()
                 .map(this::mapToResponseDTO)
-                .collect(Collectors.toList());
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public int contarCuposDisponibles(UUID idEntSs) {
+        if (idEntSs == null) {
+            return 0;
+        }
+        try {
+            return repository.findByEntidad_Id(idEntSs).stream()
+                    .filter(o -> o.getCupos() != null && o.getCupos() > 0)
+                    .filter(o -> {
+                        String est = o.getEstado();
+                        return est == null || est.isBlank() || !ESTADOS_OFERTA_EXCLUIDOS.contains(est.toUpperCase());
+                    })
+                    .mapToInt(OfertaEntidad::getCupos)
+                    .sum();
+        } catch (Exception e) {
+            log.error("Error al contar cupos para entidad {}: {}", idEntSs, e.getMessage());
+            return 0;
+        }
+    }
+
+    @Transactional
+    public int suspenderPlazasPorEntidad(UUID idEntSs) {
+        if (idEntSs == null) {
+            return 0;
+        }
+        List<OfertaEntidad> ofertas = repository.findByEntidad_Id(idEntSs).stream()
+                .filter(o -> !"SUSPENDIDA".equals(o.getEstado()) && !"FINALIZADA".equals(o.getEstado()))
+                .peek(o -> o.setEstado("SUSPENDIDA"))
+                .toList();
+        repository.saveAll(ofertas);
+        return ofertas.size();
     }
 
     @Transactional
