@@ -1,9 +1,9 @@
 package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.model.Convenio;
+
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,18 +12,11 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
-/**
- * Scheduler para la gestión de convenios:
- *  - Alerta de renovación 30 días antes del vencimiento (correo al coordinador)
- *  - Desactivación automática de convenios vencidos y sus plazas
- */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ConvenioScheduler {
-
-    private static final Logger log = LoggerFactory.getLogger(ConvenioScheduler.class);
 
     private final ConvenioService convenioService;
     private final EmailService emailService;
@@ -32,11 +25,6 @@ public class ConvenioScheduler {
     @Value("${keycloak.realm}")
     private String realm;
 
-    /**
-     * Ejecuta diariamente a las 6 AM.
-     * Busca convenios a 30 días de vencer y notifica a los coordinadores.
-     * Vence convenios expirados y suspende sus plazas.
-     */
     @Scheduled(cron = "0 0 6 * * *")
     public void ejecutarRevisionDiariaConvenios() {
         log.info("[Convenios] Iniciando revisión diaria de convenios...");
@@ -44,8 +32,6 @@ public class ConvenioScheduler {
         vencerConveniosExpirados();
         log.info("[Convenios] Revisión diaria completada.");
     }
-
-    // ── Alerta de renovación ───────────────────────────────────────────
 
     private void notificarConveniosPorVencer() {
         List<Convenio> porVencer = convenioService.findPorVencerEnDias(30);
@@ -80,13 +66,11 @@ public class ConvenioScheduler {
 
         emailService.sendEmail(
                 correo,
-                "⚠️ Convenio por vencer: " + nombreEntidad,
+                "[ALERTA] Convenio por vencer: " + nombreEntidad,
                 "convenio-vencimiento",
                 variables
         );
     }
-
-    // ── Desactivación automática ──────────────────────────────────────
 
     private void vencerConveniosExpirados() {
         List<Convenio> vencidos = convenioService.findVencidosSinDesactivar();
@@ -99,12 +83,6 @@ public class ConvenioScheduler {
         vencidos.forEach(convenioService::vencerConvenio);
     }
 
-    // ── Keycloak: obtener coordinadores por rol ──────────────────────────────
-
-    /**
-     * Obtiene los emails de todos los usuarios con rol "Coordinador" en Keycloak.
-     * Reutiliza el cliente Keycloak ya configurado (KeycloakAdminConfig).
-     */
     private List<String> obtenerCorreosCoordinadores() {
         try {
             return keycloak.realm(realm)
@@ -114,7 +92,7 @@ public class ConvenioScheduler {
                     .stream()
                     .map(UserRepresentation::getEmail)
                     .filter(email -> email != null && !email.isBlank())
-                    .collect(Collectors.toList());
+                    .toList();
         } catch (Exception e) {
             log.error("[Convenios] Error al consultar coordinadores en Keycloak: {}", e.getMessage());
             return List.of();
