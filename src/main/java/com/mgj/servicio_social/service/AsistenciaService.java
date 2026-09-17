@@ -22,6 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -39,10 +42,13 @@ public class AsistenciaService {
     public List<StudentAttendanceResponse> getAssignedStudents(UUID idActividad) {
         UUID entidadId = resolveEntidadSsId();
 
+        List<ActividadEstudiante> actividadEstudiantes = actividadEstudianteRepository.findByActividad_Id(idActividad);
+        Map<UUID, ActividadEstudiante> actividadEstudianteMap = actividadEstudiantes.stream()
+                .collect(Collectors.toMap(ae -> ae.getEstudiante().getId(), ae -> ae));
+
         return postulacionRepository.findByOfertaEntidad_Entidad_IdAndEstadoTrueAndRechazadoFalse(entidadId).stream()
                 .map(p -> {
-                    ActividadEstudiante ae = actividadEstudianteRepository.findByActividad_IdAndEstudiante_Id(idActividad, p.getEstudiante().getId())
-                            .orElse(null);
+                    ActividadEstudiante ae = actividadEstudianteMap.get(p.getEstudiante().getId());
                     return StudentAttendanceResponse.from(p, ae);
                 })
                 .toList();
@@ -75,7 +81,7 @@ public class AsistenciaService {
                 .orElseThrow(() -> new ResourceNotFoundException("Registro de actividad no encontrado"));
 
         if (!ae.validarHoras()) {
-            return;
+            throw new BadRequestException("No se pudieron validar las horas de la actividad");
         }
 
         actividadEstudianteRepository.save(ae);
