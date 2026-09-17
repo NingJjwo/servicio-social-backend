@@ -25,7 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -127,25 +129,21 @@ public class DashboardService {
     }
 
     private ResumenDashboardDTO buildResumenDTO(List<Object[]> counts) {
-        long total = 0;
-        long completados = 0;
-        long enProceso = 0;
-        long sinIniciar = 0;
+        Map<String, Long> conteoPorEstado = counts.stream()
+                .collect(Collectors.toMap(
+                        row -> (String) row[0],
+                        row -> ((Number) row[1]).longValue(),
+                        Long::sum
+                ));
 
-        for (Object[] row : counts) {
-            String estado = (String) row[0];
-            long count = (long) row[1];
-            total += count;
-            if ("Finalizado".equals(estado)) {
-                completados = count;
-            } else if ("En proceso".equals(estado)) {
-                enProceso = count;
-            } else if ("Iniciado".equals(estado)) {
-                sinIniciar = count;
-            }
-        }
+        long completados = conteoPorEstado.getOrDefault("Finalizado", 0L);
+        long enProceso = conteoPorEstado.getOrDefault("En proceso", 0L);
+        long sinIniciar = conteoPorEstado.getOrDefault("Iniciado", 0L);
+        long total = conteoPorEstado.values().stream().mapToLong(Long::longValue).sum();
 
-        double cumplimiento = total > 0 ? Math.round(((double) completados / total * 100.0) * 100.0) / 100.0 : 0;
+        double cumplimiento = total > 0
+                ? Math.round(((double) completados / total * 100.0) * 100.0) / 100.0
+                : 0.0;
 
         return ResumenDashboardDTO.builder()
                 .totalEstudiantes(total)
