@@ -14,7 +14,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -38,8 +37,7 @@ public class PostulacionEstudianteController {
     @PreAuthorize("hasAnyRole('Estudiante', 'Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> findByEstudiante(
             @Parameter(description = "UUID del usuario/estudiante") @PathVariable UUID estudianteId) {
-        List<PostulacionResponseDTO> postulaciones = service.findByEstudianteId(estudianteId);
-        return ResponseEntity.ok(GenericListData.<PostulacionResponseDTO>builder().data(postulaciones).build());
+        return ResponseEntity.ok(GenericListData.<PostulacionResponseDTO>builder().data(service.findByEstudianteId(estudianteId)).build());
     }
 
     @Operation(summary = "Postulantes en una oferta", description = "Genera el listado de candidatos que han aplicado a una vacante concreta.")
@@ -47,8 +45,7 @@ public class PostulacionEstudianteController {
     @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> findByOfertaEntidad(
             @Parameter(description = "UUID base de la oferta de la entidad") @PathVariable UUID ofertaId) {
-        List<PostulacionResponseDTO> postulaciones = service.findByOfertaEntidadId(ofertaId);
-        return ResponseEntity.ok(GenericListData.<PostulacionResponseDTO>builder().data(postulaciones).build());
+        return ResponseEntity.ok(GenericListData.<PostulacionResponseDTO>builder().data(service.findByOfertaEntidadId(ofertaId)).build());
     }
 
     @Operation(summary = "Aplicar a oferta (Postularse)", description = "El estudiante somete su candidatura formalmente para acceder a una plaza o cupo disponible.")
