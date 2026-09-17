@@ -9,11 +9,8 @@ import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Convenio;
 import com.mgj.servicio_social.model.ConvenioId;
 import com.mgj.servicio_social.model.Entidad;
-import com.mgj.servicio_social.model.OfertaEntidad;
-import com.mgj.servicio_social.model.enums.EstadoConvenio;
 import com.mgj.servicio_social.repository.ConvenioRepository;
 import com.mgj.servicio_social.repository.EntidadRepository;
-import com.mgj.servicio_social.repository.OfertaEntidadRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
 
 import lombok.RequiredArgsConstructor;
@@ -23,15 +20,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
+import java.util.Optional;
 import java.util.UUID;
 
 @Slf4j
@@ -39,16 +31,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ConvenioService {
 
-    private static final Set<String> ESTADOS_OFERTA_EXCLUIDOS = Set.of(
-            "SUSPENDIDA", "CANCELADA", "FINALIZADA", "SIN_CUPOS", "INACTIVA"
-    );
-
-    private final ImageService imageService;
+    private final ConvenioMapper convenioMapper;
+    private final IFileStorageService fileStorageService;
+    private final OfertaEntidadService ofertaEntidadService;
     private final AuditoriaService auditoriaService;
 
     private final ConvenioRepository repository;
     private final EntidadRepository entidadRepository;
-    private final OfertaEntidadRepository ofertaEntidadRepository;
 
     @Value("${app.documentos-folder}")
     private String documentosFolder;
@@ -56,7 +45,7 @@ public class ConvenioService {
     @Transactional(readOnly = true)
     public List<ConvenioResumenDTO> findAllConResumen() {
         return repository.findAll().stream()
-                .map(this::mapToResumenDTO)
+                .map(convenioMapper::toResumenDTO)
                 .filter(Objects::nonNull)
                 .toList();
     }
@@ -74,14 +63,15 @@ public class ConvenioService {
 
     @Transactional(readOnly = true)
     public ConvenioDetalleDTO findDetalleById(ConvenioId id) {
-        Convenio convenio = findById(id);
-        return mapToDetalleDTO(convenio);
+        return repository.findById(id)
+                .map(convenioMapper::toDetalleDTO)
+                .orElseThrow(() -> new ResourceNotFoundException("Convenio no encontrado con el ID proporcionado"));
     }
 
     @Transactional(readOnly = true)
     public List<ConvenioResumenDTO> findByEntidadEducativaId(UUID entidadEducativaId) {
         return repository.findByEntidadEducativa_Id(entidadEducativaId).stream()
-                .map(this::mapToResumenDTO)
+                .map(convenioMapper::toResumenDTO)
                 .filter(Objects::nonNull)
                 .toList();
     }
@@ -89,7 +79,7 @@ public class ConvenioService {
     @Transactional(readOnly = true)
     public List<ConvenioResumenDTO> findByEntidadSsId(UUID entidadSsId) {
         return repository.findByEntidadSs_Id(entidadSsId).stream()
-                .map(this::mapToResumenDTO)
+                .map(convenioMapper::toResumenDTO)
                 .filter(Objects::nonNull)
                 .toList();
     }
@@ -105,13 +95,16 @@ public class ConvenioService {
         Entidad entidadSs = entidadRepository.findById(dto.idEntSs())
                 .orElseThrow(() -> new ResourceNotFoundException("Entidad receptora no encontrada con ID: " + dto.idEntSs()));
 
-        String numContrato = (dto.contrato() != null && !dto.contrato().isBlank())
-                ? dto.contrato().trim()
-                : "CONV-" + System.currentTimeMillis() % 100000;
+        String numContrato = Optional.ofNullable(dto.contrato())
+                .map(String::trim)
+                .filter(s -> !s.isBlank())
+                .orElseGet(() -> "CONV-" + System.currentTimeMillis() % 100000);
 
         String urlDocumento = dto.urlDocumento();
         if (archivo != null && !archivo.isEmpty()) {
-            urlDocumento = guardarArchivo(archivo, numContrato);
+            String fileName = "convenio_" + numContrato.replaceAll("[^a-zA-Z0-9]", "_") + "_" + System.currentTimeMillis();
+            String storedFileName = fileStorageService.storeFile(archivo, documentosFolder, fileName);
+            urlDocumento = "/api/documentos/" + storedFileName;
         }
 
         boolean existeSolapamiento = repository.findActivosByEntidadSs(dto.idEntSs()).stream()
@@ -136,7 +129,7 @@ public class ConvenioService {
                 .entidadSs(entidadSs)
                 .build();
 
-        ConvenioResumenDTO result = mapToResumenDTO(repository.save(convenio));
+        ConvenioResumenDTO result = convenioMapper.toResumenDTO(repository.save(convenio));
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
                 "Convenio creado: contrato=" + numContrato
                 + ", entEdu=" + dto.idEntEdu() + ", entSs=" + dto.idEntSs());
@@ -158,7 +151,7 @@ public class ConvenioService {
         existing.setResponsable(dto.responsable());
         existing.setCorreoResponsable(dto.correoResponsable());
         existing.setTelefonoResponsable(dto.telefonoResponsable());
-        ConvenioResumenDTO result = mapToResumenDTO(repository.save(existing));
+        ConvenioResumenDTO result = convenioMapper.toResumenDTO(repository.save(existing));
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
                 "Convenio actualizado: contrato=" + existing.getContrato()
                 + " | fechaFin: '" + id.getId() + "'");
@@ -189,160 +182,12 @@ public class ConvenioService {
         repository.save(convenio);
 
         UUID idEntSs = convenio.getId().getIdEntSs();
-        int plazasSuspendidas = ofertaEntidadRepository.findByEntidad_Id(idEntSs).stream()
-                .filter(o -> !"SUSPENDIDA".equals(o.getEstado()) && !"FINALIZADA".equals(o.getEstado()))
-                .peek(o -> o.setEstado("SUSPENDIDA"))
-                .mapToInt(o -> { ofertaEntidadRepository.save(o); return 1; })
-                .sum();
+        int plazasSuspendidas = ofertaEntidadService.suspenderPlazasPorEntidad(idEntSs);
 
         log.info("[Convenios] Convenio {} vencido. {} plaza(s) suspendida(s) de entidad {}",
                 convenio.getContrato(), plazasSuspendidas, idEntSs);
         auditoriaService.registrar(null, "CAMBIO_ESTADO",
                 "Convenio vencido automáticamente: contrato=" + convenio.getContrato()
                 + " | " + plazasSuspendidas + " plazas suspendidas");
-    }
-
-    private String guardarArchivo(MultipartFile file, String contrato) {
-        try {
-            String originalName = file.getOriginalFilename();
-            String extension = "";
-            if (originalName != null && originalName.contains(".")) {
-                extension = originalName.substring(originalName.lastIndexOf("."));
-            }
-
-            String nombreFinal = "convenio_" + contrato.replaceAll("[^a-zA-Z0-9]", "_") + "_" + System.currentTimeMillis() + extension;
-
-            Path root = Paths.get(documentosFolder);
-            if (!Files.exists(root)) {
-                Files.createDirectories(root);
-            }
-
-            Files.copy(file.getInputStream(), root.resolve(nombreFinal), StandardCopyOption.REPLACE_EXISTING);
-            return "/api/documentos/" + nombreFinal;
-        } catch (IOException e) {
-            throw new BadRequestException("Error al guardar el documento del convenio: " + e.getMessage());
-        }
-    }
-
-    private EstadoConvenio calcularEstado(Convenio c) {
-        LocalDate hoy = LocalDate.now();
-        if (c.getFechaFin().isBefore(hoy)) {
-            return EstadoConvenio.VENCIDO;
-        }
-        if (c.getFechaFin().isBefore(hoy.plusDays(30))) {
-            return EstadoConvenio.POR_RENOVAR;
-        }
-        return EstadoConvenio.ACTIVO;
-    }
-
-    private int contarCuposDisponibles(UUID idEntSs) {
-        if (idEntSs == null) {
-            return 0;
-        }
-        try {
-            return ofertaEntidadRepository.findByEntidad_Id(idEntSs).stream()
-                    .filter(o -> o.getCupos() != null && o.getCupos() > 0)
-                    .filter(o -> {
-                        String est = o.getEstado();
-                        return est == null || est.isBlank() || !ESTADOS_OFERTA_EXCLUIDOS.contains(est.toUpperCase());
-                    })
-                    .mapToInt(OfertaEntidad::getCupos)
-                    .sum();
-        } catch (Exception e) {
-            log.error("Error al contar cupos para entidad {}: {}", idEntSs, e.getMessage());
-            return 0;
-        }
-    }
-
-    private ConvenioResumenDTO mapToResumenDTO(Convenio c) {
-        try {
-            if (c == null || c.getId() == null) {
-                log.warn("Se encontró un convenio nulo o sin ID durante el listado");
-                return null;
-            }
-
-            String nombreSs = "N/A";
-            String municipio = "N/A";
-            String tipo = "N/A";
-            String image = null;
-
-            try {
-                if (c.getEntidadSs() != null) {
-                    nombreSs = c.getEntidadSs().getNombre();
-                    tipo = c.getEntidadSs().getTipo();
-                    image = imageService.getImageUrl(c.getEntidadSs().getImage());
-                    if (c.getEntidadSs().getMunicipio() != null) {
-                        municipio = c.getEntidadSs().getMunicipio().getNombre();
-                    }
-                } else {
-                    log.warn("Convenio {} no tiene entidad receptora (id_ent_ss)", c.getContrato());
-                }
-            } catch (Exception e) {
-                log.warn("Error cargando detalles de entidad receptora para convenio {}: {}", c.getContrato(), e.getMessage());
-            }
-
-            String nombreEdu = "N/A";
-            try {
-                if (c.getEntidadEducativa() != null) {
-                    nombreEdu = c.getEntidadEducativa().getNombre();
-                }
-            } catch (Exception e) {
-                log.warn("Error cargando detalles de entidad educativa para convenio {}: {}", c.getContrato(), e.getMessage());
-            }
-
-            return new ConvenioResumenDTO(
-                    c.getId().getId(),
-                    c.getId().getIdEntEdu(),
-                    c.getId().getIdEntSs(),
-                    c.getContrato() != null ? c.getContrato() : "S/N",
-                    c.getFechaInicio(),
-                    c.getFechaFin(),
-                    Boolean.TRUE.equals(c.getActivo()),
-                    calcularEstado(c),
-                    nombreSs,
-                    nombreEdu,
-                    municipio,
-                    tipo,
-                    image,
-                    contarCuposDisponibles(c.getId().getIdEntSs())
-            );
-        } catch (Exception e) {
-            log.error("ERROR CRÍTICO mapeando convenio {}: {}", c != null ? c.getContrato() : "null", e.getMessage(), e);
-            return new ConvenioResumenDTO(
-                    c != null && c.getId() != null ? c.getId().getId() : UUID.randomUUID(),
-                    null, null, "ERROR DE DATOS", null, null, false,
-                    EstadoConvenio.VENCIDO, "Error", "Error", "N/A", "N/A", null, 0
-            );
-        }
-    }
-
-    private ConvenioDetalleDTO mapToDetalleDTO(Convenio c) {
-        Entidad ss = c.getEntidadSs();
-        String municipio = (ss != null && ss.getMunicipio() != null) ? ss.getMunicipio().getNombre() : "N/A";
-
-        return new ConvenioDetalleDTO(
-                c.getId().getId(),
-                c.getId().getIdEntEdu(),
-                c.getId().getIdEntSs(),
-                c.getContrato(),
-                c.getFechaInicio(),
-                c.getFechaFin(),
-                Boolean.TRUE.equals(c.getActivo()),
-                calcularEstado(c),
-                c.getUrlDocumento(),
-                ss != null ? ss.getNombre() : "N/A",
-                ss != null ? ss.getNit() : "N/A",
-                ss != null ? ss.getDireccion() : "N/A",
-                ss != null ? ss.getTelefono() : "N/A",
-                ss != null ? ss.getTipo() : "N/A",
-                municipio,
-                ss != null ? ss.getRepresentanteLegal() : "N/A",
-                ss != null ? imageService.getImageUrl(ss.getImage()) : null,
-                c.getEntidadEducativa() != null ? c.getEntidadEducativa().getNombre() : "N/A",
-                c.getResponsable(),
-                c.getCorreoResponsable(),
-                c.getTelefonoResponsable(),
-                contarCuposDisponibles(c.getId().getIdEntSs())
-        );
     }
 }
