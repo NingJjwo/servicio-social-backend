@@ -23,7 +23,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.UUID;
@@ -98,7 +97,7 @@ public class AuditoriaController {
             @RequestParam(required = false) String tipoCambio,
             @RequestParam(required = false) UUID idUsuario,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fechaDesde,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fechaHasta) throws IOException {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fechaHasta) {
         AuditoriaFilterDTO filtros = new AuditoriaFilterDTO(tipoCambio, idUsuario, fechaDesde, fechaHasta);
         byte[] excel = auditoriaService.exportarExcel(filtros);
         String filename = "auditoria_" + LocalDateTime.now()
