@@ -13,9 +13,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import com.mgj.servicio_social.exception.BadRequestException;
-import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 import java.util.UUID;
@@ -25,7 +22,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @PreAuthorize("hasAnyRole('Admin', 'Coordinador')")
 @Tag(name = "Usuarios del Sistema", description = "Gestión de los perfiles para estudiantes, administradores y personal de las entidades")
-@Slf4j
 public class UsuarioController {
 
     private final UsuarioService service;
@@ -33,18 +29,8 @@ public class UsuarioController {
     @Operation(summary = "Obtener perfil propio", description = "Devuelve los datos del usuario autenticado actualmente.")
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ModeloGenerico> getMe(JwtAuthenticationToken token) {
-        log.info("[UsuarioController] Intentando resolver '/me' para identificar al estudiante/usuario.");
-        
-        java.util.UUID id = com.mgj.servicio_social.util.SecurityUtils.getCurrentUserId();
-        
-        if (id == null) {
-            log.error("No se pudo identificar al usuario desde el token. Claims recibidos: {}", token.getTokenAttributes().keySet());
-            throw new BadRequestException("No se pudo identificar al usuario. El claim con el ID no existe o es inválido en el token.");
-        }
-        
-        log.info("Usuario identificado correctamente con UUID: {}", id);
-        return ResponseEntity.ok(service.findById(id));
+    public UsuarioResponseDTO getMe() {
+        return service.findCurrentUser();
     }
 
     @Operation(summary = "Examinar un usuario en particular", description = "Recoge los datos del perfil privado de un usuario partiendo estrictamente de su UUID referencial.")
