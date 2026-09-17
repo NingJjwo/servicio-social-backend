@@ -77,13 +77,15 @@ public class AsistenciaService {
         ActividadEstudiante ae = actividadEstudianteRepository.findById(idActividadEstudiante)
                 .orElseThrow(() -> new ResourceNotFoundException("Registro de actividad no encontrado"));
 
-        if (Boolean.TRUE.equals(ae.getAsistencia())) {
-            ae.setHorasValidadas(ae.getActividad().getValorHoras());
-            actividadEstudianteRepository.save(ae);
-            auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
-                    "Actividad validada id=" + idActividadEstudiante
-                            + ", horas=" + ae.getActividad().getValorHoras());
+        if (!Boolean.TRUE.equals(ae.getAsistencia())) {
+            return;
         }
+
+        ae.setHorasValidadas(ae.getActividad().getValorHoras());
+        actividadEstudianteRepository.save(ae);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
+                "Actividad validada id=" + idActividadEstudiante
+                        + ", horas=" + ae.getActividad().getValorHoras());
     }
 
     private UUID resolveEntidadSsId() {
