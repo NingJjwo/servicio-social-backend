@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Enviar recordatorio a estudiantes con horas incompletas cuando falten 10 días para el cierre del periodo.
@@ -84,27 +85,25 @@ public class PeriodoNotificacionScheduler {
     }
 
     private LocalDate obtenerFechaCierre() {
-        return configuracionRepository.findByClave(CLAVE_FECHA_CIERRE)
-                .map(c -> {
-                    try {
-                        return LocalDate.parse(c.getValor(), DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-                    } catch (Exception e) {
-                        log.warn(" Formato de fecha inválido en {}: '{}'. Usar YYYY-MM-DD", CLAVE_FECHA_CIERRE, c.getValor());
-                        return null;
-                    }
-                })
-                .orElse(null);
+        return parseConfig(CLAVE_FECHA_CIERRE,
+                v -> LocalDate.parse(v, DateTimeFormatter.ofPattern("yyyy-MM-dd")),
+                null);
     }
 
     private double obtenerMetaHoras() {
-        return configuracionRepository.findByClave(CLAVE_META_HORAS)
+        return parseConfig(CLAVE_META_HORAS, Double::parseDouble, META_HORAS_DEFAULT);
+    }
+
+    private <T> T parseConfig(String clave, Function<String, T> parser, T defaultValue) {
+        return configuracionRepository.findByClave(clave)
                 .map(c -> {
                     try {
-                        return Double.parseDouble(c.getValor());
+                        return parser.apply(c.getValor());
                     } catch (Exception e) {
-                        return META_HORAS_DEFAULT;
+                        log.warn("Valor inválido en {}: '{}'", clave, c.getValor());
+                        return defaultValue;
                     }
                 })
-                .orElse(META_HORAS_DEFAULT);
+                .orElse(defaultValue);
     }
 }
