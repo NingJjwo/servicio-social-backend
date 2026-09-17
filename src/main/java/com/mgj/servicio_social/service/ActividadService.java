@@ -7,6 +7,7 @@ import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.repository.ActividadRepository;
 import com.mgj.servicio_social.repository.OfertaEntidadRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
