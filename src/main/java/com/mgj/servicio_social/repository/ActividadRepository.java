@@ -1,6 +1,7 @@
 package com.mgj.servicio_social.repository;
 
 import com.mgj.servicio_social.model.Actividad;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
