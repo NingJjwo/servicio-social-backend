@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -31,12 +32,8 @@ public class DashboardEntidadService {
             return new DashboardEntidadDTO(0, 0, 0, 0, List.of());
         }
 
-        List<UUID> ofertaIds = ofertas.stream().map(OfertaEntidad::getId).toList();
-
-        List<PostulacionEstudiante> todasPostulaciones = new ArrayList<>();
-        for (UUID oId : ofertaIds) {
-            todasPostulaciones.addAll(postulacionRepository.findByOfertaEntidadId(oId));
-        }
+        Set<UUID> ofertaIds = ofertas.stream().map(OfertaEntidad::getId).collect(Collectors.toSet());
+        List<PostulacionEstudiante> todasPostulaciones = postulacionRepository.findByOfertaEntidadIdIn(ofertaIds);
 
         long postulacionesPendientes = todasPostulaciones.stream()
                 .filter(p -> Boolean.FALSE.equals(p.getEstado()) && Boolean.FALSE.equals(p.getRechazado()) && p.getFechaAceptado() == null)
@@ -48,19 +45,30 @@ public class DashboardEntidadService {
 
         Map<UUID, List<PostulacionEstudiante>> porColegio = new HashMap<>();
         Map<UUID, String> nombresColegio = new HashMap<>();
+        Set<UUID> estudianteIds = new HashSet<>();
 
         for (PostulacionEstudiante p : postulacionesAceptadas) {
             Usuario est = p.getEstudiante();
-            if (est != null && est.getEntidadEducativa() != null) {
+            if (est == null) continue;
+            estudianteIds.add(est.getId());
+            if (est.getEntidadEducativa() != null) {
                 UUID colegioId = est.getEntidadEducativa().getId();
                 porColegio.computeIfAbsent(colegioId, k -> new ArrayList<>()).add(p);
                 nombresColegio.put(colegioId, est.getEntidadEducativa().getNombre());
-            } else if (est != null) {
+            } else {
                 UUID defaultId = UUID.fromString("00000000-0000-0000-0000-000000000000");
                 porColegio.computeIfAbsent(defaultId, k -> new ArrayList<>()).add(p);
                 nombresColegio.putIfAbsent(defaultId, "Institución no especificada");
             }
         }
+
+        Map<UUID, List<ActividadEstudiante>> actividadesPorEstudiante = estudianteIds.isEmpty()
+                ? Map.of()
+                : actividadEstudianteRepository.findByEstudiante_IdIn(estudianteIds).stream()
+                        .filter(a -> a.getActividad() != null && a.getActividad().getOfertaEntidad() != null
+                                && a.getActividad().getOfertaEntidad().getEntidad() != null
+                                && entidadId.equals(a.getActividad().getOfertaEntidad().getEntidad().getId()))
+                        .collect(Collectors.groupingBy(a -> a.getEstudiante().getId()));
 
         long totalActividadesPorAprobar = 0;
         long totalEstudiantesEnCurso = 0;
@@ -81,12 +89,7 @@ public class DashboardEntidadService {
                 Usuario est = p.getEstudiante();
                 if (est == null) continue;
 
-                List<ActividadEstudiante> acts = actividadEstudianteRepository.findByEstudiante_Id(est.getId());
-                List<ActividadEstudiante> actsEntidad = acts.stream()
-                        .filter(a -> a.getActividad() != null && a.getActividad().getOfertaEntidad() != null
-                                && a.getActividad().getOfertaEntidad().getEntidad() != null
-                                && entidadId.equals(a.getActividad().getOfertaEntidad().getEntidad().getId()))
-                        .toList();
+                List<ActividadEstudiante> actsEntidad = actividadesPorEstudiante.getOrDefault(est.getId(), List.of());
 
                 long pend = actsEntidad.stream()
                         .filter(a -> Boolean.FALSE.equals(a.getAsistencia()) && a.getArchivoEvidencia() != null)
