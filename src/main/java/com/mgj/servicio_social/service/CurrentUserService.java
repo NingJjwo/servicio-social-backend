@@ -37,6 +37,10 @@ public class CurrentUserService {
         return tokenPrincipalExtractor.extractUserIdOrUnauthorized(jwt);
     }
 
+    public String getUsername(Jwt jwt) {
+        return jwt.getClaimAsString("preferred_username");
+    }
+
     public UUID getEntidadEducativaId(JwtAuthenticationToken token) {
         return getEntidadEducativaId(getUserId(token));
     }
