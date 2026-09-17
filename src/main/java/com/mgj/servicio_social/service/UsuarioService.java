@@ -5,8 +5,6 @@ import com.mgj.servicio_social.dto.usuarioDTO.UsuarioUpdateRequest;
 import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Entidad;
-import com.mgj.servicio_social.model.GenericListData;
-import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.Grado;
 import com.mgj.servicio_social.model.TipoIdentificacion;
 import com.mgj.servicio_social.model.Usuario;
@@ -82,25 +80,19 @@ public class UsuarioService {
     }
 
     @Transactional(readOnly = true)
-    public GenericListData<UsuarioResponseDTO> findByActivo(Boolean activo) {
-        return GenericListData.<UsuarioResponseDTO>builder()
-                .data(repository.findByActivo(activo).stream().map(UsuarioResponseDTO::from).toList())
-                .build();
+    public List<UsuarioResponseDTO> findByActivo(Boolean activo) {
+        return repository.findByActivo(activo).stream().map(UsuarioResponseDTO::from).toList();
     }
 
     @Transactional(readOnly = true)
-    public GenericListData<UsuarioResponseDTO> findByEntidadEducativaId(UUID entidadId) {
-        return GenericListData.<UsuarioResponseDTO>builder()
-                .data(repository.findByEntidadEducativa_IdAndGradoIsNotNull(entidadId).stream()
-                        .map(UsuarioResponseDTO::from).toList())
-                .build();
+    public List<UsuarioResponseDTO> findByEntidadEducativaId(UUID entidadId) {
+        return repository.findByEntidadEducativa_IdAndGradoIsNotNull(entidadId).stream()
+                .map(UsuarioResponseDTO::from).toList();
     }
 
     @Transactional(readOnly = true)
-    public GenericListData<UsuarioResponseDTO> findByEntidadSsId(UUID entidadId) {
-        return GenericListData.<UsuarioResponseDTO>builder()
-                .data(repository.findByEntidadSs_Id(entidadId).stream().map(UsuarioResponseDTO::from).toList())
-                .build();
+    public List<UsuarioResponseDTO> findByEntidadSsId(UUID entidadId) {
+        return repository.findByEntidadSs_Id(entidadId).stream().map(UsuarioResponseDTO::from).toList();
     }
 
     @Transactional
@@ -136,13 +128,12 @@ public class UsuarioService {
     }
 
     @Transactional
-    public GenericResponse delete(UUID id) {
+    public void delete(UUID id) {
         Usuario existing = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + id));
         repository.delete(existing);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
                 "Usuario eliminado id=" + id + " correo=" + existing.getCorreo());
-        return GenericResponse.builder().mensaje("Usuario eliminado exitosamente").build();
     }
 
     private boolean hasCorreoConflict(String requestedCorreo, String currentCorreo) {
