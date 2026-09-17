@@ -2,8 +2,7 @@ package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.dto.dashboard.DashboardEntidadDTO;
 import com.mgj.servicio_social.exception.BadRequestException;
-import com.mgj.servicio_social.model.Usuario;
-import com.mgj.servicio_social.repository.UsuarioRepository;
+import com.mgj.servicio_social.service.CurrentUserService;
 import com.mgj.servicio_social.service.DashboardEntidadService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,7 +22,7 @@ import java.util.UUID;
 public class DashboardEntidadController {
 
     private final DashboardEntidadService dashboardEntidadService;
-    private final UsuarioRepository usuarioRepository;
+    private final CurrentUserService currentUserService;
 
     @GetMapping("/resumen")
     @Operation(summary = "Resumen de actividades y colegios para el dashboard de la entidad")
@@ -33,7 +32,7 @@ public class DashboardEntidadController {
 
         UUID idFinal = entidadId;
         if (idFinal == null && token != null) {
-            idFinal = extraerEntidadId(token);
+            idFinal = currentUserService.getEntidadReceptoraId(token);
         }
 
         if (idFinal == null) {
@@ -42,44 +41,5 @@ public class DashboardEntidadController {
 
         DashboardEntidadDTO resumen = dashboardEntidadService.getResumen(idFinal);
         return ResponseEntity.ok(resumen);
-    }
-
-    private UUID extraerEntidadId(JwtAuthenticationToken token) {
-        Object entIdClaim = token.getTokenAttributes().get("id_ent_ss");
-        if (entIdClaim == null) {
-            entIdClaim = token.getTokenAttributes().get("ss-id-ent-edu");
-        }
-        if (entIdClaim != null) {
-            try {
-                return UUID.fromString(entIdClaim.toString());
-            } catch (Exception ignored) {}
-        }
-
-        Object idUsuarioStr = token.getTokenAttributes().get("ss-id");
-        if (idUsuarioStr != null) {
-            try {
-                UUID usuarioId = UUID.fromString(idUsuarioStr.toString());
-                Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
-                if (usuario != null && usuario.getEntidadSs() != null) {
-                    return usuario.getEntidadSs().getId();
-                }
-            } catch (Exception ignored) {}
-        }
-
-        Object emailObj = token.getTokenAttributes().get("email");
-        if (emailObj == null) {
-            emailObj = token.getTokenAttributes().get("preferred_username");
-        }
-        if (emailObj != null) {
-            String emailStr = emailObj.toString();
-            Usuario usuario = usuarioRepository.findByCorreo(emailStr)
-                    .or(() -> usuarioRepository.findByCorreoIgnoreCase(emailStr))
-                    .orElse(null);
-            if (usuario != null && usuario.getEntidadSs() != null) {
-                return usuario.getEntidadSs().getId();
-            }
-        }
-
-        return null;
     }
 }

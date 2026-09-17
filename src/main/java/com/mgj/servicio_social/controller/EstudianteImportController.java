@@ -4,8 +4,7 @@ import com.mgj.servicio_social.dto.estudianteimport.EstudianteImportResultadoDTO
 import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.model.GenericData;
 import com.mgj.servicio_social.model.ModeloGenerico;
-import com.mgj.servicio_social.model.Usuario;
-import com.mgj.servicio_social.repository.UsuarioRepository;
+import com.mgj.servicio_social.service.CurrentUserService;
 import com.mgj.servicio_social.service.EstudianteImportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -32,14 +31,17 @@ public class EstudianteImportController {
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     private final EstudianteImportService estudianteImportService;
-    private final UsuarioRepository usuarioRepository;
+    private final CurrentUserService currentUserService;
 
     @PostMapping(value = "/importar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> importar(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam("archivo") MultipartFile archivo) {
-        UUID entidadEduId = getEntidadEduId(jwt);
+        if (jwt == null) {
+            throw new BadRequestException("Token no proporcionado");
+        }
+        UUID entidadEduId = currentUserService.getEntidadEducativaId(jwt);
         EstudianteImportResultadoDTO resultado = estudianteImportService.importar(archivo, entidadEduId);
         return ResponseEntity.ok(GenericData.<EstudianteImportResultadoDTO>builder().data(resultado).build());
     }
@@ -51,26 +53,5 @@ public class EstudianteImportController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=plantilla_estudiantes.xlsx")
                 .contentType(MediaType.parseMediaType(EXCEL_MEDIA_TYPE))
                 .body(contenido);
-    }
-
-    private UUID getEntidadEduId(Jwt jwt) {
-        if (jwt == null) {
-            throw new BadRequestException("Token no proporcionado");
-        }
-        String idUsuarioStr = jwt.getClaimAsString("ss-id");
-        if (idUsuarioStr == null || idUsuarioStr.isBlank()) {
-            throw new BadRequestException("Token inválido: falta el claim ss-id");
-        }
-        try {
-            UUID usuarioId = UUID.fromString(idUsuarioStr);
-            Usuario usuario = usuarioRepository.findById(usuarioId)
-                    .orElseThrow(() -> new BadRequestException("Usuario no encontrado en base de datos"));
-            if (usuario.getEntidadEducativa() == null) {
-                throw new BadRequestException("El usuario no tiene una institución educativa asignada");
-            }
-            return usuario.getEntidadEducativa().getId();
-        } catch (IllegalArgumentException e) {
-            throw new BadRequestException("Token inválido: formato de ss-id incorrecto");
-        }
     }
 }

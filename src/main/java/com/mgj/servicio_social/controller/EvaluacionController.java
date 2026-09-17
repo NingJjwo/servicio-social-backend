@@ -6,7 +6,6 @@ import com.mgj.servicio_social.dto.evaluacion.EvaluacionResumenDTO;
 import com.mgj.servicio_social.dto.evaluacion.ReporteAnonimoDTO;
 import com.mgj.servicio_social.model.GenericData;
 import com.mgj.servicio_social.model.GenericListData;
-import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.EvaluacionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,7 +20,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -75,10 +73,10 @@ public class EvaluacionController {
     public ResponseEntity<ModeloGenerico> getEvaluaciones(
             @Parameter(description = "UUID de la postulación") @PathVariable UUID postulacionId) {
 
-        List<EvaluacionResumenDTO> evaluaciones = evaluacionService.getEvaluacionesPorPostulacion(postulacionId);
-
         return ResponseEntity.ok(
-                GenericListData.<EvaluacionResumenDTO>builder().data(evaluaciones).build());
+                GenericListData.<EvaluacionResumenDTO>builder()
+                        .data(evaluacionService.getEvaluacionesPorPostulacion(postulacionId))
+                        .build());
     }
 
     @GetMapping("/reporte-anonimo")
@@ -93,8 +91,4 @@ public class EvaluacionController {
                 GenericData.<ReporteAnonimoDTO>builder().data(reporte).build());
     }
 
-    @SuppressWarnings("unused")
-    private ResponseEntity<ModeloGenerico> ok(String mensaje) {
-        return ResponseEntity.ok(GenericResponse.builder().mensaje(mensaje).build());
-    }
 }

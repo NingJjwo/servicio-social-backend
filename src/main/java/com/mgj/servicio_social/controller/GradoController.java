@@ -1,13 +1,11 @@
 package com.mgj.servicio_social.controller;
 
-import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.model.GenericListData;
 import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.Grado;
 import com.mgj.servicio_social.model.ModeloGenerico;
+import com.mgj.servicio_social.service.CurrentUserService;
 import com.mgj.servicio_social.service.GradoService;
-import com.mgj.servicio_social.repository.UsuarioRepository;
-import com.mgj.servicio_social.model.Usuario;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +16,6 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -30,20 +27,21 @@ import java.util.UUID;
 public class GradoController {
 
     private final GradoService gradoService;
-    private final UsuarioRepository usuarioRepository;
+    private final CurrentUserService currentUserService;
 
     @Operation(summary = "Listar grados de la institución", description = "Obtiene los grados configurados para la institución del coordinador actual.")
     @GetMapping
     public ResponseEntity<ModeloGenerico> findAll(JwtAuthenticationToken token) {
         log.info("[GradoController] findAll called");
-        List<Grado> grados = gradoService.findByEntidadEdu(getEntidadEduId(token));
-        return ResponseEntity.ok(GenericListData.<Grado>builder().data(grados).build());
+        return ResponseEntity.ok(GenericListData.<Grado>builder()
+                .data(gradoService.findByEntidadEdu(currentUserService.getEntidadEducativaId(token)))
+                .build());
     }
 
     @Operation(summary = "Registrar nuevo grado", description = "Crea un grado (ej: 10-A, 11-B) para la institución.")
     @PostMapping
     public ResponseEntity<ModeloGenerico> create(JwtAuthenticationToken token, @RequestBody Grado grado) {
-        return new ResponseEntity<>(gradoService.save(grado, getEntidadEduId(token)), HttpStatus.CREATED);
+        return new ResponseEntity<>(gradoService.save(grado, currentUserService.getEntidadEducativaId(token)), HttpStatus.CREATED);
     }
 
     @Operation(summary = "Actualizar grado", description = "Modifica el nombre de un grado existente.")
@@ -57,26 +55,5 @@ public class GradoController {
     public ResponseEntity<ModeloGenerico> delete(@PathVariable UUID id) {
         gradoService.delete(id);
         return ResponseEntity.ok(GenericResponse.builder().mensaje("Grado eliminado exitosamente").build());
-    }
-
-    private UUID getEntidadEduId(JwtAuthenticationToken token) {
-        Object idUsuarioStr = token.getTokenAttributes().get("ss-id");
-        if (idUsuarioStr == null) {
-            throw new BadRequestException("Token inválido: falta el claim ss-id");
-        }
-        
-        try {
-            UUID usuarioId = UUID.fromString(idUsuarioStr.toString());
-            Usuario usuario = usuarioRepository.findById(usuarioId)
-                    .orElseThrow(() -> new BadRequestException("Usuario no encontrado en base de datos"));
-            
-            if (usuario.getEntidadEducativa() == null) {
-                throw new BadRequestException("El usuario no tiene una institución educativa asignada");
-            }
-            
-            return usuario.getEntidadEducativa().getId();
-        } catch (IllegalArgumentException e) {
-            throw new BadRequestException("Token inválido: formato de ss-id incorrecto");
-        }
     }
 }

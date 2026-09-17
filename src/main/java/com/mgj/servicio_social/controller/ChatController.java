@@ -28,7 +28,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -47,8 +46,7 @@ public class ChatController {
     @PreAuthorize("hasAnyRole('Estudiante', 'Entidad', 'Coordinador')")
     @Operation(summary = "Obtener salas del usuario", description = "Devuelve las salas de chat asociadas al usuario actual (Estudiante o Entidad).")
     public GenericListData<SalaResponseDTO> getSalas() {
-        List<SalaResponseDTO> list = chatService.getSalasParaUsuario();
-        return GenericListData.<SalaResponseDTO>builder().data(list).build();
+        return GenericListData.<SalaResponseDTO>builder().data(chatService.getSalasParaUsuario()).build();
     }
 
     @PostMapping("/salas")
@@ -65,8 +63,7 @@ public class ChatController {
     @Operation(summary = "Obtener historial de mensajes", description = "Devuelve todos los mensajes de una sala y los marca como leídos para el usuario actual.")
     public GenericListData<MensajeResponseDTO> getMensajes(
             @Parameter(description = "ID de la sala de chat") @PathVariable UUID salaId) {
-        List<MensajeResponseDTO> list = chatService.getMensajesPorSala(salaId);
-        return GenericListData.<MensajeResponseDTO>builder().data(list).build();
+        return GenericListData.<MensajeResponseDTO>builder().data(chatService.getMensajesPorSala(salaId)).build();
     }
 
     @ResponseStatus(HttpStatus.CREATED)

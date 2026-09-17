@@ -5,6 +5,7 @@ import com.mgj.servicio_social.dto.certificado.TrazabilidadDTO;
 import com.mgj.servicio_social.model.GenericListData;
 import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.service.CertificadoService;
+import com.mgj.servicio_social.service.CurrentUserService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -12,7 +13,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,9 +23,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -37,6 +35,7 @@ import java.util.UUID;
 public class CertificadoController {
 
     private final CertificadoService certificadoService;
+    private final CurrentUserService currentUserService;
 
     @GetMapping("/estado")
     @Operation(
@@ -45,7 +44,7 @@ public class CertificadoController {
     )
     public CertificadoEstadoDTO getEstado(
             @AuthenticationPrincipal Jwt jwt) {
-        UUID estudianteId = extraerEstudianteId(jwt);
+        UUID estudianteId = currentUserService.getUserIdOrUnauthorized(jwt);
         log.info("[Certificado] /estado consultado por estudianteId={}", estudianteId);
         return certificadoService.getEstado(estudianteId);
     }
@@ -57,7 +56,7 @@ public class CertificadoController {
     )
     public ResponseEntity<byte[]> descargar(
             @AuthenticationPrincipal Jwt jwt) {
-        UUID estudianteId = extraerEstudianteId(jwt);
+        UUID estudianteId = currentUserService.getUserIdOrUnauthorized(jwt);
         String generadoPor = jwt.getClaimAsString("preferred_username");
         log.info("[Certificado] Solicitud de descarga de certificado estudianteId={} usuario={}",
                 estudianteId, generadoPor);
@@ -78,9 +77,9 @@ public class CertificadoController {
     )
     public GenericListData<TrazabilidadDTO> getTrazabilidad(
             @AuthenticationPrincipal Jwt jwt) {
-        UUID estudianteId = extraerEstudianteId(jwt);
-        List<TrazabilidadDTO> trazabilidad = certificadoService.getTrazabilidad(estudianteId);
-        return GenericListData.<TrazabilidadDTO>builder().data(trazabilidad).build();
+        return GenericListData.<TrazabilidadDTO>builder()
+                .data(certificadoService.getTrazabilidad(currentUserService.getUserIdOrUnauthorized(jwt)))
+                .build();
     }
 
     @PatchMapping("/{estudianteId}/validar")
@@ -99,19 +98,4 @@ public class CertificadoController {
         return GenericResponse.builder().mensaje("Certificado validado exitosamente").build();
     }
 
-    private UUID extraerEstudianteId(Jwt jwt) {
-        String ssId = jwt.getClaimAsString("ss-id");
-        if (ssId == null || ssId.isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "El token no contiene el identificador del estudiante (ss-id).");
-        }
-        try {
-            return UUID.fromString(ssId);
-        } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Identificador de estudiante inválido en el token: " + ssId);
-        }
-    }
 }

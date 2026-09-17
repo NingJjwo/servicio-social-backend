@@ -6,6 +6,7 @@ import com.mgj.servicio_social.model.GenericData;
 import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.model.PoliticaPrivacidad;
+import com.mgj.servicio_social.service.CurrentUserService;
 import com.mgj.servicio_social.service.PrivacyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,7 +19,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 import java.util.UUID;
@@ -31,6 +31,7 @@ import java.util.UUID;
 public class PrivacyController {
 
     private final PrivacyService privacyService;
+    private final CurrentUserService currentUserService;
 
     @GetMapping("/politica/actual")
     @Operation(summary = "Obtener política de privacidad vigente")
@@ -43,7 +44,7 @@ public class PrivacyController {
     @Operation(summary = "Verificar si el usuario requiere re-aceptar términos por actualización")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> necesitaReaceptacion(@AuthenticationPrincipal Jwt jwt) {
-        UUID usuarioId = extraerUsuarioId(jwt);
+        UUID usuarioId = currentUserService.getUserIdOrUnauthorized(jwt);
         boolean necesita = privacyService.necesitaReaceptacion(usuarioId);
         return ResponseEntity.ok(GenericData.<Boolean>builder().data(necesita).build());
     }
@@ -55,8 +56,8 @@ public class PrivacyController {
             @AuthenticationPrincipal Jwt jwt,
             @RequestBody ConsentimientoRequestDTO request,
             HttpServletRequest httpRequest) {
-        
-        UUID usuarioId = extraerUsuarioId(jwt);
+
+        UUID usuarioId = currentUserService.getUserIdOrUnauthorized(jwt);
         String ip = httpRequest.getRemoteAddr();
         
         privacyService.registrarConsentimiento(
@@ -74,7 +75,7 @@ public class PrivacyController {
     @Operation(summary = "Descargar reporte de datos personales almacenados")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> descargarReporte(@AuthenticationPrincipal Jwt jwt) {
-        UUID usuarioId = extraerUsuarioId(jwt);
+        UUID usuarioId = currentUserService.getUserIdOrUnauthorized(jwt);
         Map<String, Object> reporte = privacyService.generarReporteDatos(usuarioId);
         return ResponseEntity.ok(GenericData.<Map<String, Object>>builder().data(reporte).build());
     }
@@ -85,27 +86,10 @@ public class PrivacyController {
     public ResponseEntity<ModeloGenerico> solicitarAccion(
             @AuthenticationPrincipal Jwt jwt,
             @RequestBody SolicitudAccionDTO request) {
-        
-        UUID usuarioId = extraerUsuarioId(jwt);
+
+        UUID usuarioId = currentUserService.getUserIdOrUnauthorized(jwt);
         privacyService.solicitarAccion(usuarioId, request.accion(), request.detalle());
         return ResponseEntity.ok(GenericResponse.builder().mensaje("Solicitud enviada al oficial de privacidad").build());
     }
 
-    private UUID extraerUsuarioId(Jwt jwt) {
-        if (jwt == null) {
-            log.error("[PrivacyController] JWT is null");
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token no proporcionado.");
-        }
-        String ssId = jwt.getClaimAsString("ss-id");
-        if (ssId == null) {
-            log.warn("[PrivacyController] Claim 'ss-id' no encontrado en el token para el usuario {}", jwt.getSubject());
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Identificador de usuario no encontrado en el token.");
-        }
-        try {
-            return UUID.fromString(ssId);
-        } catch (IllegalArgumentException e) {
-            log.error("[PrivacyController] 'ss-id' no es un UUID válido: {}", ssId);
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "ID de usuario inválido.");
-        }
-    }
 }
