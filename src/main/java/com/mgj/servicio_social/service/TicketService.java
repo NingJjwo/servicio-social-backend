@@ -11,11 +11,13 @@ import com.mgj.servicio_social.model.GenericData;
 import com.mgj.servicio_social.model.GenericListData;
 import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.model.Ticket;
+import com.mgj.servicio_social.model.TicketInteraction;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.model.enums.TicketInteractionType;
 import com.mgj.servicio_social.model.enums.TicketPriority;
 import com.mgj.servicio_social.model.enums.TicketSatisfaction;
 import com.mgj.servicio_social.model.enums.TicketState;
+import com.mgj.servicio_social.repository.TicketInteractionRepository;
 import com.mgj.servicio_social.repository.TicketRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
 import com.mgj.servicio_social.util.TokenPrincipalExtractor;
@@ -28,13 +30,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class TicketService {
 
     private final TicketRepository ticketRepository;
+    private final TicketInteractionRepository interactionRepository;
     private final UsuarioRepository usuarioRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final TrackingNumberGenerator trackingNumberGenerator;
@@ -101,17 +107,25 @@ public class TicketService {
 
     @Transactional(readOnly = true)
     public ModeloGenerico listByReporter(JwtAuthenticationToken token) {
-        List<TicketResponse> tickets = ticketRepository
-                .findByReporter_IdOrderByCreatedAtDesc(tokenExtractor.extractUserId(token))
-                .stream().map(ticketMapper::toResponse).toList();
-        return GenericListData.<TicketResponse>builder().data(tickets).build();
+        List<Ticket> tickets = ticketRepository
+                .findByReporter_IdOrderByCreatedAtDesc(tokenExtractor.extractUserId(token));
+        return GenericListData.<TicketResponse>builder().data(mapTickets(tickets)).build();
     }
 
     @Transactional(readOnly = true)
     public ModeloGenerico listAll() {
-        List<TicketResponse> tickets = ticketRepository.findAll().stream()
-                .map(ticketMapper::toResponse).toList();
-        return GenericListData.<TicketResponse>builder().data(tickets).build();
+        List<Ticket> tickets = ticketRepository.findAll();
+        return GenericListData.<TicketResponse>builder().data(mapTickets(tickets)).build();
+    }
+
+    private List<TicketResponse> mapTickets(List<Ticket> tickets) {
+        Set<UUID> ticketIds = tickets.stream().map(Ticket::getId).collect(Collectors.toSet());
+        Map<UUID, List<TicketInteraction>> interactionsByTicket = interactionRepository
+                .findByTicket_IdInOrderByCreatedAtAsc(ticketIds).stream()
+                .collect(Collectors.groupingBy(i -> i.getTicket().getId()));
+        return tickets.stream()
+                .map(t -> ticketMapper.toResponse(t, interactionsByTicket.getOrDefault(t.getId(), List.of())))
+                .toList();
     }
 
     @Transactional(readOnly = true)

@@ -18,14 +18,24 @@ public class TicketMapper {
 
         private final TicketInteractionRepository interactionRepository;
 
-        public TicketResponse toResponse(Ticket ticket) {
-                List<TicketInteractionResponse> interactions = interactionRepository
-                                .findByTicket_IdOrderByCreatedAtAsc(ticket.getId())
-                                .stream()
-                                .map(this::toInteractionResponse)
-                                .toList();
+    public TicketResponse toResponse(Ticket ticket) {
+        List<TicketInteractionResponse> interactions = interactionRepository
+                .findByTicket_IdOrderByCreatedAtAsc(ticket.getId())
+                .stream()
+                .map(this::toInteractionResponse)
+                .toList();
+        return buildResponse(ticket, interactions);
+    }
 
-                return TicketResponse.builder()
+    public TicketResponse toResponse(Ticket ticket, List<TicketInteraction> interactions) {
+        List<TicketInteractionResponse> interactionResponses = interactions.stream()
+                .map(this::toInteractionResponse)
+                .toList();
+        return buildResponse(ticket, interactionResponses);
+    }
+
+    private TicketResponse buildResponse(Ticket ticket, List<TicketInteractionResponse> interactions) {
+        return TicketResponse.builder()
                                 .id(ticket.getId())
                                 .trackingNumber(ticket.getTrackingNumber())
                                 .problemType(ticket.getProblemType())
