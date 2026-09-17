@@ -45,7 +45,10 @@ out/
 
 ### Database Dumps ###
 # Binary dumps are regenerated from source - never commit sensitive data
-db/init/*.sql
+db/
+
+### Local tooling ###
+graphify-out/
 
 .agents/
 skills-lock.json
