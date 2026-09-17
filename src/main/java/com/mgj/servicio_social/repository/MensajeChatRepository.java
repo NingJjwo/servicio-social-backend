@@ -1,6 +1,7 @@
 package com.mgj.servicio_social.repository;
 
 import com.mgj.servicio_social.model.MensajeChat;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
