@@ -27,6 +27,15 @@ public class UsuarioService {
         return mapToResponseDTO(usuario);
     }
 
+    @Transactional(readOnly = true)
+    public UsuarioResponseDTO findCurrentUser() {
+        UUID id = SecurityUtils.getCurrentUserId();
+        if (id == null) {
+            throw new BadRequestException("No se pudo identificar al usuario. El claim con el ID no existe o es inválido en el token.");
+        }
+        return findById(id);
+    }
+
     private UsuarioResponseDTO mapToResponseDTO(Usuario usuario) {
         return new UsuarioResponseDTO(
                 usuario.getIdentificacion(),
