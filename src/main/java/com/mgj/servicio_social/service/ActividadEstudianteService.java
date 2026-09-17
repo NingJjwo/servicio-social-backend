@@ -134,9 +134,13 @@ public class ActividadEstudianteService {
 
     @Transactional
     public void delete(UUID id) {
-        repository.deleteById(id);
+        ActividadEstudiante existing = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Registro de actividad no encontrado con ID: " + id));
+        repository.delete(existing);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
-                "ActividadEstudiante eliminada id=" + id);
+                "ActividadEstudiante eliminada id=" + id
+                + " actividad=" + existing.getActividad().getId()
+                + " estudiante=" + existing.getEstudiante().getId());
     }
 
     private String guardarArchivo(MultipartFile file, Actividad actividad, Usuario estudiante) {
