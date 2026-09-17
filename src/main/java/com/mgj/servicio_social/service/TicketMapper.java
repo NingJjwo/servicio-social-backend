@@ -11,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
 
 @Component
 @RequiredArgsConstructor
@@ -45,10 +47,8 @@ public class TicketMapper {
                                 .state(ticket.getState().name())
                                 .reporterId(ticket.getReporter().getId())
                                 .reporterName(UserNameFormatter.format(ticket.getReporter()))
-                                .assigneeId(ticket.getAssignee() != null ? ticket.getAssignee().getId() : null)
-                                .assigneeName(ticket.getAssignee() != null
-                                                ? UserNameFormatter.format(ticket.getAssignee())
-                                                : null)
+                                .assigneeId(mapUsuario(ticket.getAssignee(), Usuario::getId, null))
+                                .assigneeName(mapUsuario(ticket.getAssignee(), UserNameFormatter::format, null))
                                 .estimatedResponseTime(ticket.getEstimatedResponseTime())
                                 .createdAt(ticket.getCreatedAt())
                                 .updatedAt(ticket.getUpdatedAt())
@@ -61,15 +61,18 @@ public class TicketMapper {
         }
 
         private TicketInteractionResponse toInteractionResponse(TicketInteraction interaction) {
-                Usuario author = interaction.getAuthor();
                 return TicketInteractionResponse.builder()
                                 .id(interaction.getId())
-                                .authorId(author != null ? author.getId() : null)
-                                .authorName(author != null ? UserNameFormatter.format(author) : "Sistema")
+                                .authorId(mapUsuario(interaction.getAuthor(), Usuario::getId, null))
+                                .authorName(mapUsuario(interaction.getAuthor(), UserNameFormatter::format, "Sistema"))
                                 .message(interaction.getMessage())
                                 .type(interaction.getType().name())
                                 .isSystem(Boolean.TRUE.equals(interaction.getIsSystem()))
                                 .createdAt(interaction.getCreatedAt())
                                 .build();
+        }
+
+        private <T> T mapUsuario(Usuario usuario, Function<Usuario, T> mapper, T defaultValue) {
+                return Optional.ofNullable(usuario).map(mapper).orElse(defaultValue);
         }
 }
