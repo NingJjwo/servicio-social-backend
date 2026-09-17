@@ -86,37 +86,20 @@ public class ConvenioService {
 
     @Transactional
     public ConvenioResumenDTO registrar(ConvenioRequestDTO dto, MultipartFile archivo) {
-        if (dto.fechaFin().isBefore(dto.fechaInicio())) {
-            throw new BadRequestException("La fecha de fin no puede ser anterior a la fecha de inicio");
-        }
+        validarFechas(dto);
 
         Entidad entidadEdu = entidadRepository.findById(dto.idEntEdu())
                 .orElseThrow(() -> new ResourceNotFoundException("Entidad educativa no encontrada con ID: " + dto.idEntEdu()));
         Entidad entidadSs = entidadRepository.findById(dto.idEntSs())
                 .orElseThrow(() -> new ResourceNotFoundException("Entidad receptora no encontrada con ID: " + dto.idEntSs()));
 
-        String numContrato = Optional.ofNullable(dto.contrato())
-                .map(String::trim)
-                .filter(s -> !s.isBlank())
-                .orElseGet(() -> "CONV-" + System.currentTimeMillis() % 100000);
+        String numContrato = resolverNumeroContrato(dto.contrato());
+        String urlDocumento = guardarDocumento(archivo, numContrato, dto.urlDocumento());
 
-        String urlDocumento = dto.urlDocumento();
-        if (archivo != null && !archivo.isEmpty()) {
-            String fileName = "convenio_" + numContrato.replaceAll("[^a-zA-Z0-9]", "_") + "_" + System.currentTimeMillis();
-            String storedFileName = fileStorageService.storeFile(archivo, documentosFolder, fileName);
-            urlDocumento = "/api/documentos/" + storedFileName;
-        }
+        validarSolapamiento(dto);
 
-        boolean existeSolapamiento = repository.findActivosByEntidadSs(dto.idEntSs()).stream()
-                .anyMatch(c -> c.getId().getIdEntEdu().equals(dto.idEntEdu())
-                        && !c.getFechaFin().isBefore(dto.fechaInicio()));
-        if (existeSolapamiento) {
-            throw new ConflictException("Ya existe un convenio activo entre estas entidades con fechas solapadas");
-        }
-
-        ConvenioId id = new ConvenioId(UUID.randomUUID(), dto.idEntEdu(), dto.idEntSs());
         Convenio convenio = Convenio.builder()
-                .id(id)
+                .id(new ConvenioId(UUID.randomUUID(), dto.idEntEdu(), dto.idEntSs()))
                 .contrato(numContrato)
                 .fechaInicio(dto.fechaInicio())
                 .fechaFin(dto.fechaFin())
@@ -189,5 +172,40 @@ public class ConvenioService {
         auditoriaService.registrar(null, "CAMBIO_ESTADO",
                 "Convenio vencido automáticamente: contrato=" + convenio.getContrato()
                 + " | " + plazasSuspendidas + " plazas suspendidas");
+    }
+
+    private void validarFechas(ConvenioRequestDTO dto) {
+        if (dto.fechaFin().isBefore(dto.fechaInicio())) {
+            throw new BadRequestException("La fecha de fin no puede ser anterior a la fecha de inicio");
+        }
+    }
+
+    private String resolverNumeroContrato(String contrato) {
+        return Optional.ofNullable(contrato)
+                .map(String::trim)
+                .filter(s -> !s.isBlank())
+                .orElseGet(() -> "CONV-" + System.currentTimeMillis() % 100000);
+    }
+
+    private String guardarDocumento(MultipartFile archivo, String numContrato, String urlDocumento) {
+        if (archivo == null || archivo.isEmpty()) {
+            return urlDocumento;
+        }
+        String fileName = "convenio_" + numContrato.replaceAll("[^a-zA-Z0-9]", "_") + "_" + System.currentTimeMillis();
+        String storedFileName = fileStorageService.storeFile(archivo, documentosFolder, fileName);
+        return "/api/documentos/" + storedFileName;
+    }
+
+    private void validarSolapamiento(ConvenioRequestDTO dto) {
+        boolean existeSolapamiento = repository.findActivosByEntidadSs(dto.idEntSs()).stream()
+                .anyMatch(c -> solapaCon(c, dto));
+        if (existeSolapamiento) {
+            throw new ConflictException("Ya existe un convenio activo entre estas entidades con fechas solapadas");
+        }
+    }
+
+    private boolean solapaCon(Convenio convenio, ConvenioRequestDTO dto) {
+        return convenio.getId().getIdEntEdu().equals(dto.idEntEdu())
+                && !convenio.getFechaFin().isBefore(dto.fechaInicio());
     }
 }
