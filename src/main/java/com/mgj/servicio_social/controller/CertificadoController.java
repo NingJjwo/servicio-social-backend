@@ -57,7 +57,7 @@ public class CertificadoController {
     public ResponseEntity<byte[]> descargar(
             @AuthenticationPrincipal Jwt jwt) {
         UUID estudianteId = currentUserService.getUserIdOrUnauthorized(jwt);
-        String generadoPor = jwt.getClaimAsString("preferred_username");
+        String generadoPor = currentUserService.getUsername(jwt);
         log.info("[Certificado] Solicitud de descarga de certificado estudianteId={} usuario={}",
                 estudianteId, generadoPor);
         byte[] pdfBytes = certificadoService.generarCertificadoPdf(estudianteId, generadoPor);
@@ -91,7 +91,7 @@ public class CertificadoController {
     public GenericResponse validar(
             @Parameter(description = "UUID del estudiante a validar") @PathVariable UUID estudianteId,
             @AuthenticationPrincipal Jwt jwt) {
-        String coordinadorId = jwt.getClaimAsString("preferred_username");
+        String coordinadorId = currentUserService.getUsername(jwt);
         log.info("[Certificado] Validación institucional de certificado estudianteId={} por coordinador={}",
                 estudianteId, coordinadorId);
         certificadoService.validarCertificado(estudianteId, coordinadorId);
