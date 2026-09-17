@@ -4,7 +4,9 @@ import com.mgj.servicio_social.dto.ofertaDTO.OfertaRequestDTO;
 import com.mgj.servicio_social.dto.ofertaDTO.OfertaResponseDTO;
 import com.mgj.servicio_social.event.NuevaPlazaPublicadaEvent;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
+import com.mgj.servicio_social.model.Departamento;
 import com.mgj.servicio_social.model.Entidad;
+import com.mgj.servicio_social.model.Municipio;
 import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.repository.EntidadRepository;
 import com.mgj.servicio_social.repository.OfertaEntidadRepository;
@@ -18,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -148,23 +151,19 @@ public class OfertaEntidadService {
     }
 
     private OfertaResponseDTO mapToResponseDTO(OfertaEntidad entity) {
-        String nombreEntidad = "Sin entidad";
-        String municipio = "N/A";
-        String departamento = "N/A";
-        String imageUrl = null;
-        UUID idEntidad = null;
-
-        if (entity.getEntidad() != null) {
-            nombreEntidad = entity.getEntidad().getNombre();
-            idEntidad = entity.getEntidad().getId();
-            imageUrl = imageService.getImageUrl(entity.getEntidad().getImage());
-            if (entity.getEntidad().getMunicipio() != null) {
-                municipio = entity.getEntidad().getMunicipio().getNombre();
-                if (entity.getEntidad().getMunicipio().getDepartamento() != null) {
-                    departamento = entity.getEntidad().getMunicipio().getDepartamento().getNombre();
-                }
-            }
-        }
+        Entidad entidad = entity.getEntidad();
+        String nombreEntidad = entidad != null ? entidad.getNombre() : "Sin entidad";
+        UUID idEntidad = entidad != null ? entidad.getId() : null;
+        String imageUrl = entidad != null ? imageService.getImageUrl(entidad.getImage()) : null;
+        String municipio = Optional.ofNullable(entidad)
+                .map(Entidad::getMunicipio)
+                .map(Municipio::getNombre)
+                .orElse("N/A");
+        String departamento = Optional.ofNullable(entidad)
+                .map(Entidad::getMunicipio)
+                .map(Municipio::getDepartamento)
+                .map(Departamento::getNombre)
+                .orElse("N/A");
 
         return new OfertaResponseDTO(
                 entity.getId(),
