@@ -44,7 +44,7 @@ public class EmailService {
             log.info("Correo de recuperación enviado a: {}", destinatario);
         } catch (Exception e) {
             log.error("Error al enviar correo a {}: {}", destinatario, e.getMessage());
-            throw new RuntimeException("No se pudo enviar el correo de recuperación.");
+            throw new RuntimeException("No se pudo enviar el correo de recuperación.", e);
         }
     }
 
