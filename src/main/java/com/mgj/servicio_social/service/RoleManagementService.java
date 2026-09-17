@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -162,10 +163,14 @@ public class RoleManagementService {
     }
 
     private void validateRoleConflicts(List<String> roles) {
-        boolean hasEstudiante = roles.stream().anyMatch(r -> r.equalsIgnoreCase("Estudiante"));
-        boolean hasAdmin = roles.stream().anyMatch(r -> r.equalsIgnoreCase("Admin"));
-        boolean hasCoordinador = roles.stream().anyMatch(r -> r.equalsIgnoreCase("Coordinador"));
-        boolean hasEntidad = roles.stream().anyMatch(r -> r.equalsIgnoreCase("Entidad"));
+        Set<String> roleSet = roles.stream()
+                .map(r -> r != null ? r.trim().toLowerCase(Locale.ROOT) : "")
+                .collect(Collectors.toSet());
+
+        boolean hasEstudiante = roleSet.contains("estudiante");
+        boolean hasAdmin = roleSet.contains("admin");
+        boolean hasCoordinador = roleSet.contains("coordinador");
+        boolean hasEntidad = roleSet.contains("entidad");
 
         if (hasEstudiante && (hasAdmin || hasCoordinador || hasEntidad)) {
             throw new BadRequestException(
