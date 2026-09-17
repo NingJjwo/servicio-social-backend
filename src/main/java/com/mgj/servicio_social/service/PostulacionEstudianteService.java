@@ -110,25 +110,11 @@ public class PostulacionEstudianteService {
         existing.setFechaAceptado(new Timestamp(System.currentTimeMillis()));
 
         OfertaEntidad oferta = existing.getOfertaEntidad();
-        if (oferta != null && oferta.getCupos() > 0) {
-            oferta.setCupos(oferta.getCupos() - 1);
-            if (oferta.getCupos() == 0) {
-                oferta.setEstado("SIN_CUPOS");
-            }
-            ofertaEntidadRepository.save(oferta);
-        }
+        decrementarCupo(oferta);
 
         PostulacionEstudiante saved = repository.save(existing);
 
-        if (saved.getEstudiante() != null) {
-            repository.findByEstudianteId(saved.getEstudiante().getId()).stream()
-                    .filter(p -> !p.getId().equals(id))
-                    .forEach(p -> {
-                        p.setRechazado(true);
-                        p.setEstado(false);
-                        repository.save(p);
-                    });
-        }
+        rechazarOtrasPostulaciones(id, saved.getEstudiante());
 
         PostulacionResponseDTO result = mapToResponseDTO(saved);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
@@ -142,6 +128,30 @@ public class PostulacionEstudianteService {
     private boolean esPostulacionActivaAOferta(PostulacionEstudiante postulacion, UUID ofertaId) {
         return postulacion.getOfertaEntidad().getId().equals(ofertaId)
                 && !Boolean.TRUE.equals(postulacion.getRechazado());
+    }
+
+    private void decrementarCupo(OfertaEntidad oferta) {
+        if (oferta == null || oferta.getCupos() <= 0) {
+            return;
+        }
+        oferta.setCupos(oferta.getCupos() - 1);
+        if (oferta.getCupos() == 0) {
+            oferta.setEstado("SIN_CUPOS");
+        }
+        ofertaEntidadRepository.save(oferta);
+    }
+
+    private void rechazarOtrasPostulaciones(UUID idAceptada, Usuario estudiante) {
+        if (estudiante == null) {
+            return;
+        }
+        repository.findByEstudianteId(estudiante.getId()).stream()
+                .filter(p -> !p.getId().equals(idAceptada))
+                .forEach(p -> {
+                    p.setRechazado(true);
+                    p.setEstado(false);
+                    repository.save(p);
+                });
     }
 
     private PostulacionResponseDTO mapToResponseDTO(PostulacionEstudiante entity) {
