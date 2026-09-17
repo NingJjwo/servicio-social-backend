@@ -30,14 +30,8 @@ public class AdelantoHorasService {
 
     @Transactional
     public AdelantoHorasResponseDTO registrarAdelanto(AdelantoHorasRequestDTO dto) {
-        UUID idCoordinador = SecurityUtils.getCurrentUserId();
-        if (idCoordinador == null) {
-            throw new BadRequestException("No se pudo identificar al coordinador desde el token");
-        }
-
-        Usuario estudiante = usuarioRepository.findById(dto.idEstudiante())
-                .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado"));
-
+        Usuario estudiante = resolveEstudiante(dto.idEstudiante());
+        UUID idCoordinador = resolveCurrentCoordinadorId();
         Usuario coordinador = usuarioRepository.getReferenceById(idCoordinador);
 
         AdelantoHoras adelanto = AdelantoHoras.builder()
@@ -60,18 +54,12 @@ public class AdelantoHorasService {
 
     @Transactional(readOnly = true)
     public List<AdelantoHorasResponseDTO> listarAdelantosPorEstudiante(UUID estudianteId) {
-        return adelantoHorasRepository.findByEstudiante_Id(estudianteId).stream()
-                .sorted(Comparator.comparing(AdelantoHoras::getFechaRegistro).reversed())
-                .map(AdelantoHorasResponseDTO::from)
-                .toList();
+        return toSortedResponse(adelantoHorasRepository.findByEstudiante_Id(estudianteId));
     }
 
     @Transactional(readOnly = true)
     public List<AdelantoHorasResponseDTO> listarTodas() {
-        return adelantoHorasRepository.findAll().stream()
-                .sorted(Comparator.comparing(AdelantoHoras::getFechaRegistro).reversed())
-                .map(AdelantoHorasResponseDTO::from)
-                .toList();
+        return toSortedResponse(adelantoHorasRepository.findAll());
     }
 
     @Transactional
@@ -86,5 +74,25 @@ public class AdelantoHorasService {
         adelantoHorasRepository.delete(adelanto);
 
         auditoriaService.registrar(coordinadorId, "ELIMINACION", detalle);
+    }
+
+    private List<AdelantoHorasResponseDTO> toSortedResponse(List<AdelantoHoras> adelantos) {
+        return adelantos.stream()
+                .sorted(Comparator.comparing(AdelantoHoras::getFechaRegistro).reversed())
+                .map(AdelantoHorasResponseDTO::from)
+                .toList();
+    }
+
+    private Usuario resolveEstudiante(UUID id) {
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado"));
+    }
+
+    private UUID resolveCurrentCoordinadorId() {
+        UUID idCoordinador = SecurityUtils.getCurrentUserId();
+        if (idCoordinador == null) {
+            throw new BadRequestException("No se pudo identificar al coordinador desde el token");
+        }
+        return idCoordinador;
     }
 }
