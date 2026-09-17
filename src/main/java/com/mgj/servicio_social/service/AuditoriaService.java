@@ -7,19 +7,39 @@ import com.mgj.servicio_social.model.Auditoria;
 import com.mgj.servicio_social.repository.AuditoriaRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
 
-import com.lowagie.text.*;
+import com.lowagie.text.Chunk;
+import com.lowagie.text.Document;
+import com.lowagie.text.Element;
 import com.lowagie.text.Font;
-import com.lowagie.text.pdf.*;
+import com.lowagie.text.FontFactory;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.Rectangle;
+import com.lowagie.text.pdf.ColumnText;
+import com.lowagie.text.pdf.PdfContentByte;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfPageEventHelper;
+import com.lowagie.text.pdf.PdfWriter;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
+import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFFont;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,11 +47,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -40,20 +63,10 @@ public class AuditoriaService {
 
     private final AuditoriaRepository auditoriaRepository;
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // REGISTRO INTERNO — llamado desde todos los servicios
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Registra una acción de auditoría de forma no-bloqueante.
-     * Si el id de usuario no está disponible (ej. registro inicial), se usa un UUID
-     * nil.
-     */
     @Transactional
     public void registrar(UUID idUsuario, String tipoCambio, String cambio) {
         try {
             UUID uid = (idUsuario != null) ? idUsuario : UUID.fromString("00000000-0000-0000-0000-000000000000");
-            // Truncar 'cambio' si supera 255 chars para no romper la BD
             String cambioTruncado = (cambio != null && cambio.length() > 255)
                     ? cambio.substring(0, 252) + "..."
                     : cambio;
@@ -68,57 +81,40 @@ public class AuditoriaService {
             auditoriaRepository.save(auditoria);
             log.debug("[AUDITORIA] {} | usuario={} | {}", tipoCambio, uid, cambioTruncado);
         } catch (Exception e) {
-            // La auditoría nunca debe romper el flujo principal
             log.error("[AUDITORIA] Error al registrar auditoría: {}", e.getMessage(), e);
         }
     }
 
-    /**
-     * Variante conveniente que obtiene automáticamente el usuario del contexto de
-     * seguridad.
-     */
     @Transactional
     public void registrar(String tipoCambio, String cambio) {
         registrar(SecurityUtils.getCurrentUserId(), tipoCambio, cambio);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CONSULTAS — sólo accesibles para Admin
-    // ─────────────────────────────────────────────────────────────────────────
-
     @Transactional(readOnly = true)
     public Page<AuditoriaResponseDTO> findAll(Pageable pageable) {
-        return auditoriaRepository.findAll(pageable).map(this::toDTO);
+        return auditoriaRepository.findAll(pageable).map(AuditoriaResponseDTO::from);
     }
 
     @Transactional(readOnly = true)
     public Page<AuditoriaResponseDTO> findByFiltros(AuditoriaFilterDTO filtros, Pageable pageable) {
-        return auditoriaRepository.findAll(buildSpec(filtros), pageable).map(this::toDTO);
+        return auditoriaRepository.findAll(buildSpec(filtros), pageable).map(AuditoriaResponseDTO::from);
     }
 
     @Transactional(readOnly = true)
     public List<AuditoriaResponseDTO> findByUsuario(UUID idUsuario) {
         return auditoriaRepository.findByIdUsuarioOrderByFechaDesc(idUsuario)
-                .stream().map(this::toDTO).collect(Collectors.toList());
+                .stream()
+                .map(AuditoriaResponseDTO::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public AuditoriaResponseDTO findById(UUID id) {
         return auditoriaRepository.findById(id)
-                .map(this::toDTO)
+                .map(AuditoriaResponseDTO::from)
                 .orElseThrow(() -> new ResourceNotFoundException("Registro de auditoría no encontrado con ID: " + id));
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // REVERTIR — registra la reversión como nueva entrada de auditoría
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * "Revertir" en el contexto de esta auditoría registra el intento de reversión
-     * como una nueva entrada. La lógica real de revertir valores requiere que los
-     * servicios de dominio sean invocados directamente; aquí sólo se documenta el
-     * evento.
-     */
     @Transactional
     public AuditoriaResponseDTO revertir(UUID auditoriaId) {
         Auditoria original = auditoriaRepository.findById(auditoriaId)
@@ -138,19 +134,14 @@ public class AuditoriaService {
 
         auditoriaRepository.save(reversion);
         log.info("[AUDITORIA] Reversión registrada por admin={} sobre registro={}", adminId, auditoriaId);
-        return toDTO(reversion);
+        return AuditoriaResponseDTO.from(reversion);
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // EXPORTAR — PDF y Excel
-    // ─────────────────────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
     public byte[] exportarPdf(AuditoriaFilterDTO filtros) {
         List<Auditoria> datos = auditoriaRepository.findAll(
                 buildSpec(filtros),
-                org.springframework.data.domain.Sort.by(
-                        org.springframework.data.domain.Sort.Direction.DESC, "fecha"));
+                Sort.by(Sort.Direction.DESC, "fecha"));
         return buildPdf(datos);
     }
 
@@ -158,14 +149,9 @@ public class AuditoriaService {
     public byte[] exportarExcel(AuditoriaFilterDTO filtros) throws IOException {
         List<Auditoria> datos = auditoriaRepository.findAll(
                 buildSpec(filtros),
-                org.springframework.data.domain.Sort.by(
-                        org.springframework.data.domain.Sort.Direction.DESC, "fecha"));
+                Sort.by(Sort.Direction.DESC, "fecha"));
         return buildExcel(datos);
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // CONSTRUCCIÓN PDF — usando OpenPDF (com.lowagie), igual que CertificadoService
-    // ─────────────────────────────────────────────────────────────────────────
 
     private byte[] buildPdf(List<Auditoria> datos) {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -197,7 +183,6 @@ public class AuditoriaService {
             Color colorTexto = new Color(30, 41, 59);
             Color colorGris = new Color(100, 116, 139);
 
-            // Título
             Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, colorPrimario);
             Paragraph titulo = new Paragraph("Reporte de Auditoría del Sistema", titleFont);
             titulo.setAlignment(Element.ALIGN_CENTER);
@@ -208,7 +193,7 @@ public class AuditoriaService {
             Paragraph subtitulo = new Paragraph(
                     "Generado el "
                             + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd 'de' MMMM 'de' yyyy HH:mm",
-                                    new java.util.Locale("es", "CO")))
+                                    new Locale("es", "CO")))
                             +
                             " | Total de registros: " + datos.size(),
                     subtitleFont);
@@ -216,7 +201,6 @@ public class AuditoriaService {
             subtitulo.setSpacingAfter(16f);
             document.add(subtitulo);
 
-            // Separador
             PdfPTable sep = new PdfPTable(1);
             sep.setWidthPercentage(100f);
             sep.setSpacingAfter(12f);
@@ -227,7 +211,6 @@ public class AuditoriaService {
             sep.addCell(sepCell);
             document.add(sep);
 
-            // Tabla de datos
             PdfPTable tabla = new PdfPTable(new float[] { 3.5f, 2f, 2f, 5f, 2.5f });
             tabla.setWidthPercentage(100f);
 
@@ -271,7 +254,6 @@ public class AuditoriaService {
 
             document.add(tabla);
 
-            // Hash de integridad al final del documento
             String hashContenido = calcularHashIntegridad(datos);
             document.add(Chunk.NEWLINE);
             Font hashFont = FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 7, colorGris);
@@ -289,17 +271,12 @@ public class AuditoriaService {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // CONSTRUCCIÓN EXCEL — igual patrón que DashboardService
-    // ─────────────────────────────────────────────────────────────────────────
-
     private byte[] buildExcel(List<Auditoria> datos) throws IOException {
         DateTimeFormatter dtf = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("Auditoría");
 
-            // Estilo de encabezado
             CellStyle headerStyle = workbook.createCellStyle();
             headerStyle.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
             headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
@@ -314,7 +291,6 @@ public class AuditoriaService {
             headerFont.setFontHeightInPoints((short) 10);
             headerStyle.setFont(headerFont);
 
-            // Estilo de celda normal
             CellStyle cellStyle = workbook.createCellStyle();
             cellStyle.setBorderBottom(BorderStyle.THIN);
             cellStyle.setBorderTop(BorderStyle.THIN);
@@ -322,7 +298,6 @@ public class AuditoriaService {
             cellStyle.setBorderRight(BorderStyle.THIN);
             cellStyle.setWrapText(true);
 
-            // Fila de título
             Row titleRow = sheet.createRow(0);
             Cell titleCell = titleRow.createCell(0);
             titleCell.setCellValue("REPORTE DE AUDITORÍA DEL SISTEMA — ServiSocial");
@@ -332,15 +307,13 @@ public class AuditoriaService {
             titleFont.setFontHeightInPoints((short) 13);
             titleStyle.setFont(titleFont);
             titleCell.setCellStyle(titleStyle);
-            sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(0, 0, 0, 4));
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 4));
 
-            // Fila de metadatos
             Row metaRow = sheet.createRow(1);
             metaRow.createCell(0).setCellValue(
                     "Generado el: " + LocalDateTime.now().format(dtf) + " | Total registros: " + datos.size());
-            sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 0, 4));
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 4));
 
-            // Fila de encabezados
             Row headerRow = sheet.createRow(3);
             String[] columns = { "ID Registro", "ID Usuario", "Tipo de Cambio", "Descripción del Cambio",
                     "Fecha / Hora" };
@@ -350,7 +323,6 @@ public class AuditoriaService {
                 cell.setCellStyle(headerStyle);
             }
 
-            // Filas de datos
             int rowIdx = 4;
             for (Auditoria a : datos) {
                 Row row = sheet.createRow(rowIdx++);
@@ -376,7 +348,6 @@ public class AuditoriaService {
                 c4.setCellStyle(cellStyle);
             }
 
-            // Auto-ajustar columnas
             for (int i = 0; i < columns.length; i++) {
                 sheet.autoSizeColumn(i);
             }
@@ -386,16 +357,12 @@ public class AuditoriaService {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // SPECIFICATION — filtrado dinámico sin @Query en el repositorio
-    // ─────────────────────────────────────────────────────────────────────────
-
     private Specification<Auditoria> buildSpec(AuditoriaFilterDTO filtros) {
         return (root, query, cb) -> {
             if (query != null) query.orderBy(cb.desc(root.get("fecha")));
             if (filtros == null) return cb.conjunction();
 
-            java.util.List<Predicate> predicates = new java.util.ArrayList<>();
+            List<Predicate> predicates = new ArrayList<>();
 
             if (filtros.tipoCambio() != null && !filtros.tipoCambio().isBlank()) {
                 predicates.add(cb.equal(
@@ -416,10 +383,6 @@ public class AuditoriaService {
         };
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // UTILIDADES
-    // ─────────────────────────────────────────────────────────────────────────
-
     private String calcularHashIntegridad(List<Auditoria> datos) {
         try {
             StringBuilder sb = new StringBuilder();
@@ -427,8 +390,8 @@ public class AuditoriaService {
                 sb.append(a.getId()).append(a.getIdUsuario())
                         .append(a.getTipoCambio()).append(a.getCambio()).append(a.getFecha());
             }
-            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-            byte[] hash = md.digest(sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] hash = md.digest(sb.toString().getBytes(StandardCharsets.UTF_8));
             StringBuilder hex = new StringBuilder();
             for (byte b : hash) {
                 hex.append(String.format("%02x", b));
@@ -437,14 +400,5 @@ public class AuditoriaService {
         } catch (Exception e) {
             return "hash-no-disponible";
         }
-    }
-
-    private AuditoriaResponseDTO toDTO(Auditoria a) {
-        return new AuditoriaResponseDTO(
-                a.getId(),
-                a.getIdUsuario(),
-                a.getTipoCambio(),
-                a.getCambio(),
-                a.getFecha());
     }
 }
