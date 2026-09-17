@@ -9,6 +9,10 @@ public class BadRequestException extends ErrorResponseException {
         super(HttpStatus.BAD_REQUEST, problem(HttpStatus.BAD_REQUEST, "Solicitud inválida", message), null);
     }
 
+    public BadRequestException(String message, Throwable cause) {
+        super(HttpStatus.BAD_REQUEST, problem(HttpStatus.BAD_REQUEST, "Solicitud inválida", message), cause);
+    }
+
     private static ProblemDetail problem(HttpStatus status, String title, String detail) {
         ProblemDetail result = ProblemDetail.forStatusAndDetail(status, detail);
         result.setTitle(title);
