@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 public record RegisterRequestDTO(
@@ -30,7 +31,7 @@ public record RegisterRequestDTO(
         UUID idEntidadEducativa,
         UUID idEntidadSs,
 
-        java.time.LocalDate fechaNacimiento,
+        LocalDate fechaNacimiento,
         Boolean aceptaTerminos,
         String acudienteNombre
 
