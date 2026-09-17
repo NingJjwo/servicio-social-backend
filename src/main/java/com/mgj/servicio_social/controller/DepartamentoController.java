@@ -11,8 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/api/departamentos")
 @RequiredArgsConstructor
@@ -25,7 +23,6 @@ public class DepartamentoController {
     @Operation(summary = "Listar todos los departamentos", description = "Regresa la lista completa de departamentos a nivel nacional registrados en sistema.")
     @GetMapping
     public ResponseEntity<ModeloGenerico> findAll() {
-        List<Departamento> departamentos = service.findAll();
-        return ResponseEntity.ok(GenericListData.<Departamento>builder().data(departamentos).build());
+        return ResponseEntity.ok(GenericListData.<Departamento>builder().data(service.findAll()).build());
     }
 }
