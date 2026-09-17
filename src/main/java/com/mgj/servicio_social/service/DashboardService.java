@@ -228,9 +228,16 @@ public class DashboardService {
                 .toList();
     }
 
-    private boolean matchesBusqueda(VistaSeguimientoEstudiante v, String busqueda, String busquedaLower) {
-        return (v.getNombreCompleto() != null && v.getNombreCompleto().toLowerCase().contains(busquedaLower)) ||
-                (v.getIdentificacion() != null && v.getIdentificacion().contains(busqueda));
+    private boolean matchesBusqueda(VistaSeguimientoEstudiante v, String busquedaLower, String busquedaOriginal) {
+        return coincideNombre(v, busquedaLower) || coincideIdentificacion(v, busquedaOriginal);
+    }
+
+    private boolean coincideNombre(VistaSeguimientoEstudiante v, String busquedaLower) {
+        return v.getNombreCompleto() != null && v.getNombreCompleto().toLowerCase().contains(busquedaLower);
+    }
+
+    private boolean coincideIdentificacion(VistaSeguimientoEstudiante v, String busqueda) {
+        return v.getIdentificacion() != null && v.getIdentificacion().contains(busqueda);
     }
 
     private UUID getEntidadEduId(UUID coordinadorId) {
