@@ -98,7 +98,8 @@ public class AsistenciaService {
     }
 
     private void publishAbsenceEvents(UUID actividadId, List<UUID> studentIds, Boolean asistencia) {
-        if (!Boolean.FALSE.equals(asistencia)) {
+        boolean esAusencia = Boolean.FALSE.equals(asistencia);
+        if (!esAusencia) {
             return;
         }
         studentIds.forEach(estudianteId ->

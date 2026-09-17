@@ -29,9 +29,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -102,18 +102,15 @@ public class ChatService {
         Usuario currentUser = usuarioRepository.findById(currentUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario actual no encontrado"));
 
-        List<SalaDeChat> salas = new ArrayList<>();
-        salas.addAll(salaRepository.findByEstudiante_Id(currentUserId));
-
-        if (currentUser.getEntidadEducativa() != null) {
-            salas.addAll(salaRepository.findByEntidad_Id(currentUser.getEntidadEducativa().getId()));
-        }
-
-        if (currentUser.getEntidadSs() != null) {
-            salas.addAll(salaRepository.findByEntidad_Id(currentUser.getEntidadSs().getId()));
-        }
-
-        return salas.stream()
+        return Stream.<List<SalaDeChat>>of(
+                        salaRepository.findByEstudiante_Id(currentUserId),
+                        currentUser.getEntidadEducativa() != null
+                                ? salaRepository.findByEntidad_Id(currentUser.getEntidadEducativa().getId())
+                                : List.of(),
+                        currentUser.getEntidadSs() != null
+                                ? salaRepository.findByEntidad_Id(currentUser.getEntidadSs().getId())
+                                : List.of())
+                .flatMap(List::stream)
                 .distinct()
                 .map(this::mapSalaToDTO)
                 .toList();

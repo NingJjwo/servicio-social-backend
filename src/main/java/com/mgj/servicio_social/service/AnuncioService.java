@@ -176,12 +176,13 @@ public class AnuncioService {
         if (auth == null || auth.getAuthorities() == null) {
             return Audiencia.TODOS;
         }
-        boolean isEntidad = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equalsIgnoreCase("ROLE_Entidad"));
-        boolean isEstudiante = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equalsIgnoreCase("ROLE_Estudiante"));
-        if (isEntidad) {
+        Set<String> authorities = auth.getAuthorities().stream()
+                .map(a -> a.getAuthority().toLowerCase())
+                .collect(Collectors.toSet());
+        if (authorities.contains("role_entidad")) {
             return Audiencia.ENTIDADES;
         }
-        if (isEstudiante) {
+        if (authorities.contains("role_estudiante")) {
             return Audiencia.ESTUDIANTES;
         }
         return Audiencia.TODOS;
