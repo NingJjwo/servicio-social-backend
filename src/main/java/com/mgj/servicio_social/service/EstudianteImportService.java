@@ -296,11 +296,11 @@ public class EstudianteImportService {
         ) {
             String nombres = texto(row, 0);
             String apellidos = texto(row, 1);
-            UUID idTipoIdentificacion = resolverTipoIdentificacion(row, 2, tiposIdentificacion);
+            UUID idTipoIdentificacion = resolverPorMapa(row, 2, tiposIdentificacion, "Tipo de Documento", "Tipo de documento no reconocido");
             String identificacion = texto(row, 3);
             String genero = texto(row, 4);
             String correo = texto(row, 5);
-            UUID idGrado = resolverGrado(row, 6, grados);
+            UUID idGrado = resolverPorMapa(row, 6, grados, "Grado", "Grado no reconocido en la institución");
             String telefono = texto(row, 7);
             String direccion = texto(row, 8);
             LocalDate fechaNacimiento = fecha(row, 9);
@@ -329,42 +329,23 @@ public class EstudianteImportService {
             return cell == null ? null : FORMATTER.formatCellValue(cell).trim();
         }
 
-        private static UUID resolverTipoIdentificacion(Row row, int idx, Map<String, UUID> tipos) {
+        private static UUID resolverPorMapa(Row row, int idx, Map<String, UUID> mapa, String campo, String mensajeError) {
             String valor = texto(row, idx);
             if (valor.isEmpty()) {
-                throw new IllegalArgumentException("El campo Tipo de Documento es obligatorio");
+                throw new IllegalArgumentException("El campo " + campo + " es obligatorio");
             }
-            UUID matched = tipos.get(valor.toUpperCase());
+            UUID matched = mapa.get(valor.toUpperCase());
             if (matched != null) {
                 return matched;
             }
             try {
                 UUID parsed = UUID.fromString(valor);
-                if (tipos.containsValue(parsed)) {
+                if (mapa.containsValue(parsed)) {
                     return parsed;
                 }
             } catch (IllegalArgumentException ignored) {
             }
-            throw new IllegalArgumentException("Tipo de documento no reconocido: '" + valor + "'");
-        }
-
-        private static UUID resolverGrado(Row row, int idx, Map<String, UUID> grados) {
-            String valor = texto(row, idx);
-            if (valor.isEmpty()) {
-                throw new IllegalArgumentException("El campo Grado es obligatorio");
-            }
-            UUID matched = grados.get(valor.toUpperCase());
-            if (matched != null) {
-                return matched;
-            }
-            try {
-                UUID parsed = UUID.fromString(valor);
-                if (grados.containsValue(parsed)) {
-                    return parsed;
-                }
-            } catch (IllegalArgumentException ignored) {
-            }
-            throw new IllegalArgumentException("Grado no reconocido en la institución: '" + valor + "'");
+            throw new IllegalArgumentException(mensajeError + ": '" + valor + "'");
         }
 
         private static LocalDate fecha(Row row, int idx) {
