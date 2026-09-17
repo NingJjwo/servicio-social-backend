@@ -137,8 +137,11 @@ public class UsuarioService {
 
     @Transactional
     public GenericResponse delete(UUID id) {
-        repository.deleteById(id);
-        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION", "Usuario eliminado id=" + id);
+        Usuario existing = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + id));
+        repository.delete(existing);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
+                "Usuario eliminado id=" + id + " correo=" + existing.getCorreo());
         return GenericResponse.builder().mensaje("Usuario eliminado exitosamente").build();
     }
 
