@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -173,27 +174,23 @@ public class UsuarioService {
     }
 
     private TipoIdentificacion resolveTipoIdentificacion(UUID id) {
-        if (id == null) {
-            return null;
-        }
-        return tipoIdentificacionRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Tipo de identificación no encontrado: " + id));
+        return resolve(id, tipoIdentificacionRepository::findById, "Tipo de identificación no encontrado: ");
     }
 
     private Entidad resolveEntidad(UUID id) {
-        if (id == null) {
-            return null;
-        }
-        return entidadRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Entidad no encontrada: " + id));
+        return resolve(id, entidadRepository::findById, "Entidad no encontrada: ");
     }
 
     private Grado resolveGrado(UUID id) {
+        return resolve(id, gradoRepository::findById, "Grado no encontrado: ");
+    }
+
+    private <T> T resolve(UUID id, Function<UUID, Optional<T>> finder, String errorPrefix) {
         if (id == null) {
             return null;
         }
-        return gradoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Grado no encontrado: " + id));
+        return finder.apply(id)
+                .orElseThrow(() -> new ResourceNotFoundException(errorPrefix + id));
     }
 
     private record FieldRule<T>(String label,
