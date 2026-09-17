@@ -43,12 +43,13 @@ public class AnuncioService {
         List<Anuncio> anuncios = anuncioRepository.findActiveAnnouncements(ahora, audiencia);
         log.info("[Anuncios] Encontrados {} anuncios activos en DB", anuncios.size());
 
+        boolean autenticado = usuarioId != null;
         Set<UUID> anuncioIds = anuncios.stream().map(Anuncio::getId).collect(Collectors.toSet());
-        Set<UUID> leidos = usuarioId != null ? lecturaRepository.findIdAnuncioLeidosByUsuario(anuncioIds, usuarioId) : Set.of();
+        Set<UUID> leidos = autenticado ? lecturaRepository.findIdAnuncioLeidosByUsuario(anuncioIds, usuarioId) : Set.of();
         Map<UUID, Long> totalLecturas = contarLecturas(anuncioIds);
 
         return anuncios.stream().map(a -> {
-            boolean leido = usuarioId != null && leidos.contains(a.getId());
+            boolean leido = autenticado && leidos.contains(a.getId());
             long total = totalLecturas.getOrDefault(a.getId(), 0L);
             return AnuncioResponse.from(a, leido, total);
         }).toList();
@@ -69,24 +70,12 @@ public class AnuncioService {
     @Transactional
     public AnuncioResponse crearAnuncio(AnuncioRequest request) {
         UUID creadorId = SecurityUtils.getCurrentUserId();
-
-        Anuncio anuncio = Anuncio.builder()
-                .titulo(request.titulo())
-                .contenido(request.contenido())
-                .fechaPublicacion(request.fechaPublicacion() != null ? request.fechaPublicacion() : LocalDateTime.now())
-                .fechaExpiracion(request.fechaExpiracion())
-                .urgente(request.urgente())
-                .audiencia(request.audiencia() != null ? request.audiencia() : Audiencia.TODOS)
-                .idCreador(creadorId)
-                .build();
+        Anuncio anuncio = construirAnuncio(request, creadorId);
 
         Anuncio guardado = anuncioRepository.save(anuncio);
         log.info("Nuevo anuncio creado: {} por coordinador {}", guardado.getId(), creadorId);
 
-        if (Boolean.TRUE.equals(guardado.getUrgente())) {
-            enviarNotificacionUrgente(guardado);
-        }
-
+        notificarSiUrgente(guardado);
         return AnuncioResponse.from(guardado, false, 0);
     }
 
@@ -186,6 +175,24 @@ public class AnuncioService {
             return Audiencia.ESTUDIANTES;
         }
         return Audiencia.TODOS;
+    }
+
+    private Anuncio construirAnuncio(AnuncioRequest request, UUID creadorId) {
+        return Anuncio.builder()
+                .titulo(request.titulo())
+                .contenido(request.contenido())
+                .fechaPublicacion(request.fechaPublicacion() != null ? request.fechaPublicacion() : LocalDateTime.now())
+                .fechaExpiracion(request.fechaExpiracion())
+                .urgente(request.urgente())
+                .audiencia(request.audiencia() != null ? request.audiencia() : Audiencia.TODOS)
+                .idCreador(creadorId)
+                .build();
+    }
+
+    private void notificarSiUrgente(Anuncio anuncio) {
+        if (Boolean.TRUE.equals(anuncio.getUrgente())) {
+            enviarNotificacionUrgente(anuncio);
+        }
     }
 
     private void enviarNotificacionUrgente(Anuncio anuncio) {
