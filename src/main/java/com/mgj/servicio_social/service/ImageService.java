@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 public class ImageService {
 
     public String getImageUrl(String imageName) {
-        if (imageName == null || imageName.isEmpty()) {
+        if (imageName == null || imageName.isBlank()) {
             return null;
         }
         return "/api/images/" + imageName;
