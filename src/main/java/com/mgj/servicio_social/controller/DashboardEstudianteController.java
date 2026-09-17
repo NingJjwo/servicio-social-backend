@@ -29,12 +29,6 @@ public class DashboardEstudianteController {
     public ResponseEntity<ModeloGenerico> getResumen(JwtAuthenticationToken token) {
         log.info("Accediendo al resumen del estudiante");
         UUID estudianteId = currentUserService.getUserId(token);
-
-        try {
-            return ResponseEntity.ok(dashboardService.getDetalleEstudiante(estudianteId));
-        } catch (Exception e) {
-            log.error("Error al obtener resumen de estudiante: {}", e.getMessage(), e);
-            throw e;
-        }
+        return ResponseEntity.ok(dashboardService.getDetalleEstudiante(estudianteId));
     }
 }
