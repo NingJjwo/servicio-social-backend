@@ -4,6 +4,7 @@ import com.mgj.servicio_social.dto.convenioDTO.ConvenioDetalleDTO;
 import com.mgj.servicio_social.dto.convenioDTO.ConvenioResumenDTO;
 import com.mgj.servicio_social.model.Convenio;
 import com.mgj.servicio_social.model.Entidad;
+import com.mgj.servicio_social.model.Municipio;
 import com.mgj.servicio_social.model.enums.EstadoConvenio;
 
 import lombok.RequiredArgsConstructor;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.function.Function;
 
 @Component
 @RequiredArgsConstructor
@@ -36,21 +38,6 @@ public class ConvenioMapper {
         }
 
         Entidad ss = c.getEntidadSs();
-        String nombreSs = Optional.ofNullable(ss).map(Entidad::getNombre).orElse("N/A");
-        String tipo = Optional.ofNullable(ss).map(Entidad::getTipo).orElse("N/A");
-        String municipio = Optional.ofNullable(ss)
-                .map(Entidad::getMunicipio)
-                .map(m -> m.getNombre())
-                .orElse("N/A");
-        String image = Optional.ofNullable(ss)
-                .map(Entidad::getImage)
-                .map(imageService::getImageUrl)
-                .orElse(null);
-
-        String nombreEdu = Optional.ofNullable(c.getEntidadEducativa())
-                .map(Entidad::getNombre)
-                .orElse("N/A");
-
         return new ConvenioResumenDTO(
                 c.getId().getId(),
                 c.getId().getIdEntEdu(),
@@ -60,22 +47,17 @@ public class ConvenioMapper {
                 c.getFechaFin(),
                 Boolean.TRUE.equals(c.getActivo()),
                 calcularEstado(c),
-                nombreSs,
-                nombreEdu,
-                municipio,
-                tipo,
-                image,
+                nombreEntidad(ss),
+                nombreEntidad(c.getEntidadEducativa()),
+                municipioEntidad(ss),
+                tipoEntidad(ss),
+                imagenEntidad(ss),
                 ofertaEntidadService.contarCuposDisponibles(c.getId().getIdEntSs())
         );
     }
 
     public ConvenioDetalleDTO toDetalleDTO(Convenio c) {
         Entidad ss = c.getEntidadSs();
-        String municipio = Optional.ofNullable(ss)
-                .map(Entidad::getMunicipio)
-                .map(m -> m.getNombre())
-                .orElse("N/A");
-
         return new ConvenioDetalleDTO(
                 c.getId().getId(),
                 c.getId().getIdEntEdu(),
@@ -86,19 +68,45 @@ public class ConvenioMapper {
                 Boolean.TRUE.equals(c.getActivo()),
                 calcularEstado(c),
                 c.getUrlDocumento(),
-                Optional.ofNullable(ss).map(Entidad::getNombre).orElse("N/A"),
-                Optional.ofNullable(ss).map(Entidad::getNit).orElse("N/A"),
-                Optional.ofNullable(ss).map(Entidad::getDireccion).orElse("N/A"),
-                Optional.ofNullable(ss).map(Entidad::getTelefono).orElse("N/A"),
-                Optional.ofNullable(ss).map(Entidad::getTipo).orElse("N/A"),
-                municipio,
-                Optional.ofNullable(ss).map(Entidad::getRepresentanteLegal).orElse("N/A"),
-                Optional.ofNullable(ss).map(Entidad::getImage).map(imageService::getImageUrl).orElse(null),
-                Optional.ofNullable(c.getEntidadEducativa()).map(Entidad::getNombre).orElse("N/A"),
+                nombreEntidad(ss),
+                campoEntidad(ss, Entidad::getNit),
+                campoEntidad(ss, Entidad::getDireccion),
+                campoEntidad(ss, Entidad::getTelefono),
+                tipoEntidad(ss),
+                municipioEntidad(ss),
+                campoEntidad(ss, Entidad::getRepresentanteLegal),
+                imagenEntidad(ss),
+                nombreEntidad(c.getEntidadEducativa()),
                 c.getResponsable(),
                 c.getCorreoResponsable(),
                 c.getTelefonoResponsable(),
                 ofertaEntidadService.contarCuposDisponibles(c.getId().getIdEntSs())
         );
+    }
+
+    private String nombreEntidad(Entidad entidad) {
+        return Optional.ofNullable(entidad).map(Entidad::getNombre).orElse("N/A");
+    }
+
+    private String tipoEntidad(Entidad entidad) {
+        return Optional.ofNullable(entidad).map(Entidad::getTipo).orElse("N/A");
+    }
+
+    private String municipioEntidad(Entidad entidad) {
+        return Optional.ofNullable(entidad)
+                .map(Entidad::getMunicipio)
+                .map(Municipio::getNombre)
+                .orElse("N/A");
+    }
+
+    private String imagenEntidad(Entidad entidad) {
+        return Optional.ofNullable(entidad)
+                .map(Entidad::getImage)
+                .map(imageService::getImageUrl)
+                .orElse(null);
+    }
+
+    private String campoEntidad(Entidad entidad, Function<Entidad, String> extractor) {
+        return Optional.ofNullable(entidad).map(extractor).orElse("N/A");
     }
 }
