@@ -37,11 +37,11 @@ public class DashboardEntidadService {
         List<PostulacionEstudiante> todasPostulaciones = postulacionRepository.findByOfertaEntidadIdIn(ofertaIds);
 
         long postulacionesPendientes = todasPostulaciones.stream()
-                .filter(p -> Boolean.FALSE.equals(p.getEstado()) && Boolean.FALSE.equals(p.getRechazado()) && p.getFechaAceptado() == null)
+                .filter(this::isPendiente)
                 .count();
 
         List<PostulacionEstudiante> postulacionesAceptadas = todasPostulaciones.stream()
-                .filter(p -> Boolean.TRUE.equals(p.getEstado()) || (p.getFechaAceptado() != null && !Boolean.TRUE.equals(p.getRechazado())))
+                .filter(this::isAceptada)
                 .toList();
 
         Map<UUID, List<PostulacionEstudiante>> porColegio = new HashMap<>();
@@ -66,9 +66,7 @@ public class DashboardEntidadService {
         Map<UUID, List<ActividadEstudiante>> actividadesPorEstudiante = estudianteIds.isEmpty()
                 ? Map.of()
                 : actividadEstudianteRepository.findByEstudiante_IdIn(estudianteIds).stream()
-                        .filter(a -> a.getActividad() != null && a.getActividad().getOfertaEntidad() != null
-                                && a.getActividad().getOfertaEntidad().getEntidad() != null
-                                && entidadId.equals(a.getActividad().getOfertaEntidad().getEntidad().getId()))
+                        .filter(a -> perteneceAEntidad(a, entidadId))
                         .collect(Collectors.groupingBy(a -> a.getEstudiante().getId()));
 
         long totalActividadesPorAprobar = 0;
@@ -141,5 +139,19 @@ public class DashboardEntidadService {
 
     private boolean isFinalizado(double horasValidadas, Boolean estado, Timestamp fechaAceptado) {
         return horasValidadas >= 80.0 || (Boolean.FALSE.equals(estado) && fechaAceptado != null);
+    }
+
+    private boolean isPendiente(PostulacionEstudiante p) {
+        return Boolean.FALSE.equals(p.getEstado()) && Boolean.FALSE.equals(p.getRechazado()) && p.getFechaAceptado() == null;
+    }
+
+    private boolean isAceptada(PostulacionEstudiante p) {
+        return Boolean.TRUE.equals(p.getEstado()) || (p.getFechaAceptado() != null && !Boolean.TRUE.equals(p.getRechazado()));
+    }
+
+    private boolean perteneceAEntidad(ActividadEstudiante a, UUID entidadId) {
+        return a.getActividad() != null && a.getActividad().getOfertaEntidad() != null
+                && a.getActividad().getOfertaEntidad().getEntidad() != null
+                && entidadId.equals(a.getActividad().getOfertaEntidad().getEntidad().getId());
     }
 }
