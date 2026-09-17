@@ -7,6 +7,7 @@ import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Actividad;
 import com.mgj.servicio_social.model.ActividadEstudiante;
+import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.repository.ActividadEstudianteRepository;
 import com.mgj.servicio_social.repository.ActividadRepository;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.Map;
 import java.util.HashMap;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -107,16 +109,13 @@ public class AsistenciaService {
     }
 
     private UUID resolveEntidadSsId() {
-        UUID usuarioId = SecurityUtils.getCurrentUserId();
-        if (usuarioId == null) {
-            throw new BadRequestException("Token inválido: falta claim ss-id");
-        }
+        UUID usuarioId = Optional.ofNullable(SecurityUtils.getCurrentUserId())
+                .orElseThrow(() -> new BadRequestException("Token inválido: falta claim ss-id"));
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new BadRequestException("Usuario no encontrado"));
-        if (usuario.getEntidadSs() == null) {
-            throw new BadRequestException("El usuario no pertenece a una entidad receptora");
-        }
-        return usuario.getEntidadSs().getId();
+        return Optional.ofNullable(usuario.getEntidadSs())
+                .map(Entidad::getId)
+                .orElseThrow(() -> new BadRequestException("El usuario no pertenece a una entidad receptora"));
     }
 
     private ActividadEstudiante newActividadEstudiante(Actividad actividad, UUID estudianteId) {
