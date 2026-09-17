@@ -26,6 +26,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -60,12 +61,17 @@ public class DashboardService {
         final String fBusqueda = (busqueda != null && busqueda.trim().isEmpty()) ? null : busqueda;
         LocalDateTime ago = LocalDateTime.now().minusMonths(1);
 
-        return obtenerEstudiantesSeguimiento(idEntEdu, coordinadorId).stream()
+        List<VistaSeguimientoEstudiante> estudiantes = obtenerEstudiantesSeguimiento(idEntEdu, coordinadorId).stream()
                 .filter(v -> fGrado == null || fGrado.equalsIgnoreCase(v.getGrado()))
                 .filter(v -> fBusqueda == null ||
                              (v.getNombreCompleto() != null && v.getNombreCompleto().toLowerCase().contains(fBusqueda.toLowerCase())) ||
                              (v.getIdentificacion() != null && v.getIdentificacion().contains(fBusqueda)))
-                .map(v -> mapToSeguimientoDTO(v, ago))
+                .toList();
+
+        Set<UUID> validados = estudiantesValidados(estudiantes);
+
+        return estudiantes.stream()
+                .map(v -> mapToSeguimientoDTO(v, ago, validados))
                 .toList();
     }
 
@@ -154,11 +160,10 @@ public class DashboardService {
                 .build();
     }
 
-    private SeguimientoEstudianteDTO mapToSeguimientoDTO(VistaSeguimientoEstudiante v, LocalDateTime ago) {
+    private SeguimientoEstudianteDTO mapToSeguimientoDTO(VistaSeguimientoEstudiante v, LocalDateTime ago, Set<UUID> validados) {
         double progreso = v.getHorasTotales() > 0 ? (v.getHorasValidadas() * 100.0) / v.getHorasTotales() : 0;
         boolean alertaCritica = v.getUltimaActividad() == null || v.getUltimaActividad().isBefore(ago);
-        boolean validado = certificadoTrazabilidadRepository
-                .existsByEstudianteIdAndEvento(v.getEstudianteId(), "VALIDADO_INSTITUCION");
+        boolean validado = validados.contains(v.getEstudianteId());
 
         return SeguimientoEstudianteDTO.builder()
                 .estudianteId(v.getEstudianteId())
@@ -173,6 +178,16 @@ public class DashboardService {
                 .validado(validado)
                 .ultimaActividad(v.getUltimaActividad())
                 .build();
+    }
+
+    private Set<UUID> estudiantesValidados(List<VistaSeguimientoEstudiante> estudiantes) {
+        Set<UUID> estudianteIds = estudiantes.stream()
+                .map(VistaSeguimientoEstudiante::getEstudianteId)
+                .collect(Collectors.toSet());
+        if (estudianteIds.isEmpty()) {
+            return Set.of();
+        }
+        return certificadoTrazabilidadRepository.findEstudianteIdsByEvento(estudianteIds, "VALIDADO_INSTITUCION");
     }
 
     private List<EstadisticasDashboardDTO.EvolucionMensual> mapEvolucionMensual(List<Object[]> rows) {
