@@ -117,8 +117,8 @@ public class ActividadEstudianteService {
                 "ActividadEstudiante calificada id=" + id
                 + " | calificacion=" + calificacion);
 
-        if ((calificacion != null && calificacion.compareTo(MIN_APPROVAL_GRADE) < 0) || (observacion != null && !observacion.isBlank())) {
-            eventPublisher.publishEvent(new BitacoraRechazadaEvent(this, saved, observacion != null ? observacion : "Calificación no satisfactoria"));
+        if (isRejected(calificacion, observacion)) {
+            eventPublisher.publishEvent(new BitacoraRechazadaEvent(this, saved, rejectionReason(observacion)));
         }
 
         return result;
@@ -159,6 +159,16 @@ public class ActividadEstudianteService {
         } catch (RuntimeException e) {
             throw new BadRequestException("Error al guardar el archivo de evidencia");
         }
+    }
+
+    private boolean isRejected(BigDecimal calificacion, String observacion) {
+        boolean failingGrade = calificacion != null && calificacion.compareTo(MIN_APPROVAL_GRADE) < 0;
+        boolean hasObservation = observacion != null && !observacion.isBlank();
+        return failingGrade || hasObservation;
+    }
+
+    private String rejectionReason(String observacion) {
+        return observacion != null && !observacion.isBlank() ? observacion : "Calificación no satisfactoria";
     }
 
     private String toCamelCase(String text) {
