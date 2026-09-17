@@ -15,7 +15,9 @@ import com.mgj.servicio_social.repository.GradoRepository;
 import com.mgj.servicio_social.repository.TipoIdentificacionRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,18 +26,18 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
 public class UsuarioService {
 
-    private final UsuarioRepository repository;
-    private final TipoIdentificacionRepository tipoIdentificacionRepository;
+    private final AuditoriaService auditoriaService;
+
     private final EntidadRepository entidadRepository;
     private final GradoRepository gradoRepository;
-    private final AuditoriaService auditoriaService;
+    private final UsuarioRepository repository;
+    private final TipoIdentificacionRepository tipoIdentificacionRepository;
 
     @Transactional(readOnly = true)
     public UsuarioResponseDTO findById(UUID id) {
@@ -120,6 +122,13 @@ public class UsuarioService {
         return result;
     }
 
+    @Transactional
+    public GenericResponse delete(UUID id) {
+        repository.deleteById(id);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION", "Usuario eliminado id=" + id);
+        return GenericResponse.builder().mensaje("Usuario eliminado exitosamente").build();
+    }
+
     private boolean hasCorreoConflict(String requestedCorreo, String currentCorreo) {
         if (requestedCorreo == null) {
             return false;
@@ -155,13 +164,6 @@ public class UsuarioService {
 
     private <T> String describe(FieldRule<T> rule, T value) {
         return value == null ? null : rule.display().apply(value);
-    }
-
-    private record FieldRule<T>(String label,
-            Function<Usuario, T> current,
-            Function<UsuarioUpdateRequest, T> desired,
-            Function<T, String> display,
-            BiConsumer<Usuario, T> setter) {
     }
 
     private List<FieldRule<?>> rules() {
@@ -203,11 +205,10 @@ public class UsuarioService {
                 .orElseThrow(() -> new ResourceNotFoundException("Grado no encontrado: " + id));
     }
 
-    @Transactional
-    public GenericResponse delete(UUID id) {
-        repository.deleteById(id);
-        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
-                "Usuario eliminado id=" + id);
-        return GenericResponse.builder().mensaje("Usuario eliminado exitosamente").build();
+    private record FieldRule<T>(String label,
+            Function<Usuario, T> current,
+            Function<UsuarioUpdateRequest, T> desired,
+            Function<T, String> display,
+            BiConsumer<Usuario, T> setter) {
     }
 }
