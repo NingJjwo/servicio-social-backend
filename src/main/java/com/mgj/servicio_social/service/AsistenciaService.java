@@ -55,17 +55,14 @@ public class AsistenciaService {
 
         validateSchedule(actividad);
 
-        for (UUID estudianteId : request.idEstudiantes()) {
-            ActividadEstudiante ae = actividadEstudianteRepository.findByActividad_IdAndEstudiante_Id(request.idActividad(), estudianteId)
-                    .orElseGet(() -> newActividadEstudiante(actividad, estudianteId));
+        List<ActividadEstudiante> registros = request.idEstudiantes().stream()
+                .map(estudianteId -> registrarAsistenciaEstudiante(actividad, estudianteId, request.asistencia()))
+                .toList();
 
-            ae.setAsistencia(request.asistencia());
-            actividadEstudianteRepository.save(ae);
+        actividadEstudianteRepository.saveAll(registros);
 
-            if (Boolean.FALSE.equals(request.asistencia())) {
-                eventPublisher.publishEvent(new AsistenciaInjustificadaEvent(this, estudianteId, request.idActividad()));
-            }
-        }
+        publishAbsenceEvents(request.idActividad(), request.idEstudiantes(), request.asistencia());
+
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
                 "Asistencia masiva registrada: actividad=" + request.idActividad()
                         + ", estudiantes=" + request.idEstudiantes().size()
@@ -77,15 +74,29 @@ public class AsistenciaService {
         ActividadEstudiante ae = actividadEstudianteRepository.findById(idActividadEstudiante)
                 .orElseThrow(() -> new ResourceNotFoundException("Registro de actividad no encontrado"));
 
-        if (!Boolean.TRUE.equals(ae.getAsistencia())) {
+        if (!ae.validarHoras()) {
             return;
         }
 
-        ae.setHorasValidadas(ae.getActividad().getValorHoras());
         actividadEstudianteRepository.save(ae);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
                 "Actividad validada id=" + idActividadEstudiante
                         + ", horas=" + ae.getActividad().getValorHoras());
+    }
+
+    private ActividadEstudiante registrarAsistenciaEstudiante(Actividad actividad, UUID estudianteId, Boolean asistencia) {
+        ActividadEstudiante ae = actividadEstudianteRepository.findByActividad_IdAndEstudiante_Id(actividad.getId(), estudianteId)
+                .orElseGet(() -> newActividadEstudiante(actividad, estudianteId));
+        ae.registrarAsistencia(asistencia);
+        return ae;
+    }
+
+    private void publishAbsenceEvents(UUID actividadId, List<UUID> studentIds, Boolean asistencia) {
+        if (!Boolean.FALSE.equals(asistencia)) {
+            return;
+        }
+        studentIds.forEach(estudianteId ->
+                eventPublisher.publishEvent(new AsistenciaInjustificadaEvent(this, estudianteId, actividadId)));
     }
 
     private UUID resolveEntidadSsId() {
