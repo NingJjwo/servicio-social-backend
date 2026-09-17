@@ -5,26 +5,24 @@ import com.mgj.servicio_social.dto.anuncio.AnuncioResponse;
 import com.mgj.servicio_social.model.GenericData;
 import com.mgj.servicio_social.model.GenericListData;
 import com.mgj.servicio_social.model.GenericResponse;
-import com.mgj.servicio_social.model.ModeloGenerico;
-import com.mgj.servicio_social.model.enums.Audiencia;
 import com.mgj.servicio_social.service.AnuncioService;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.UUID;
 
-@Slf4j
 @RestController
 @RequestMapping("/api/anuncios")
 @RequiredArgsConstructor
@@ -33,99 +31,63 @@ public class AnuncioController {
 
     private final AnuncioService anuncioService;
 
+    @Operation(summary = "Obtener anuncios activos según el rol del usuario")
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Obtener anuncios activos según el rol del usuario")
-    public ResponseEntity<ModeloGenerico> getAnuncios(@AuthenticationPrincipal Jwt jwt) {
-        UUID usuarioId = extraerUsuarioId(jwt);
-        Audiencia audiencia = Audiencia.TODOS;
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-
-        if (auth != null && auth.getAuthorities() != null) {
-            boolean isEntidad    = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equalsIgnoreCase("ROLE_Entidad"));
-            boolean isEstudiante = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equalsIgnoreCase("ROLE_Estudiante"));
-
-            if (isEntidad) {
-                audiencia = Audiencia.ENTIDADES;
-            } else if (isEstudiante) {
-                audiencia = Audiencia.ESTUDIANTES;
-            }
-        }
-
-        log.info("[Anuncios] Obteniendo anuncios para usuario={} con audiencia={}", usuarioId, audiencia);
-        List<AnuncioResponse> anuncios = anuncioService.getAnunciosActivos(usuarioId, audiencia);
-        return ResponseEntity.ok(GenericListData.<AnuncioResponse>builder().data(anuncios).build());
+    public GenericListData<AnuncioResponse> getAnuncios() {
+        return GenericListData.<AnuncioResponse>builder().data(anuncioService.getAnunciosActivos()).build();
     }
 
-    private UUID extraerUsuarioId(Jwt jwt) {
-        if (jwt == null) return null;
-        String ssId = jwt.getClaimAsString("ss-id");
-        return ssId != null ? UUID.fromString(ssId) : null;
-    }
-
+    @Operation(summary = "Listado completo de anuncios para administración")
     @GetMapping("/admin")
     @PreAuthorize("hasRole('Coordinador')")
-    @Operation(summary = "Listado completo de anuncios para administración")
-    public ResponseEntity<ModeloGenerico> getAllAnunciosAdmin() {
-        List<AnuncioResponse> anuncios = anuncioService.getAllAnunciosAdmin();
-        return ResponseEntity.ok(GenericListData.<AnuncioResponse>builder().data(anuncios).build());
+    public GenericListData<AnuncioResponse> getAllAnunciosAdmin() {
+        return GenericListData.<AnuncioResponse>builder().data(anuncioService.getAllAnunciosAdmin()).build();
     }
 
+    @Operation(summary = "Crear un nuevo anuncio")
     @PostMapping
     @PreAuthorize("hasRole('Coordinador')")
-    @Operation(summary = "Crear un nuevo anuncio")
-    public ResponseEntity<ModeloGenerico> crearAnuncio(
-            @Valid @RequestBody AnuncioRequest request,
-            @AuthenticationPrincipal Jwt jwt) {
-        
-        UUID creadorId = extraerUsuarioId(jwt);
-        AnuncioResponse nuevo = anuncioService.crearAnuncio(request, creadorId);
-        return ResponseEntity.ok(GenericData.<AnuncioResponse>builder().data(nuevo).build());
+    public GenericData<AnuncioResponse> crearAnuncio(@Valid @RequestBody AnuncioRequest request) {
+        return GenericData.<AnuncioResponse>builder().data(anuncioService.crearAnuncio(request)).build();
     }
 
+    @Operation(summary = "Marcar un anuncio como leído")
     @PostMapping("/{id}/leer")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Marcar un anuncio como leído")
-    public ResponseEntity<ModeloGenerico> marcarComoLeido(
-            @PathVariable UUID id,
-            @AuthenticationPrincipal Jwt jwt) {
-        
-        UUID usuarioId = extraerUsuarioId(jwt);
-        anuncioService.marcarComoLeido(id, usuarioId);
-        return ResponseEntity.ok(GenericResponse.builder().mensaje("Anuncio marcado como leído").build());
+    public GenericResponse marcarComoLeido(@PathVariable UUID id) {
+        anuncioService.marcarComoLeido(id);
+        return GenericResponse.builder().mensaje("Anuncio marcado como leído").build();
     }
 
+    @Operation(summary = "Archivar un anuncio manualmente")
     @PutMapping("/{id}/archivar")
     @PreAuthorize("hasRole('Coordinador')")
-    @Operation(summary = "Archivar un anuncio manualmente")
-    public ResponseEntity<ModeloGenerico> archivar(@PathVariable UUID id) {
+    public GenericResponse archivar(@PathVariable UUID id) {
         anuncioService.archivarAnuncio(id);
-        return ResponseEntity.ok(GenericResponse.builder().mensaje("Anuncio archivado correctamente").build());
+        return GenericResponse.builder().mensaje("Anuncio archivado correctamente").build();
     }
 
+    @Operation(summary = "Desarchivar un anuncio manualmente")
     @PutMapping("/{id}/desarchivar")
     @PreAuthorize("hasRole('Coordinador')")
-    @Operation(summary = "Desarchivar un anuncio manualmente")
-    public ResponseEntity<ModeloGenerico> desarchivar(@PathVariable UUID id) {
+    public GenericResponse desarchivar(@PathVariable UUID id) {
         anuncioService.desarchivarAnuncio(id);
-        return ResponseEntity.ok(GenericResponse.builder().mensaje("Anuncio desarchivado correctamente").build());
+        return GenericResponse.builder().mensaje("Anuncio desarchivado correctamente").build();
     }
 
+    @Operation(summary = "Actualizar un anuncio existente")
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('Coordinador')")
-    @Operation(summary = "Actualizar un anuncio existente")
-    public ResponseEntity<ModeloGenerico> actualizar(
-            @PathVariable UUID id,
-            @Valid @RequestBody AnuncioRequest request) {
-        AnuncioResponse actualizado = anuncioService.actualizarAnuncio(id, request);
-        return ResponseEntity.ok(GenericData.<AnuncioResponse>builder().data(actualizado).build());
+    public GenericData<AnuncioResponse> actualizar(@PathVariable UUID id, @Valid @RequestBody AnuncioRequest request) {
+        return GenericData.<AnuncioResponse>builder().data(anuncioService.actualizarAnuncio(id, request)).build();
     }
 
+    @Operation(summary = "Eliminar un anuncio permanentemente")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('Coordinador')")
-    @Operation(summary = "Eliminar un anuncio permanentemente")
-    public ResponseEntity<ModeloGenerico> eliminar(@PathVariable UUID id) {
+    public GenericResponse eliminar(@PathVariable UUID id) {
         anuncioService.eliminarAnuncio(id);
-        return ResponseEntity.ok(GenericResponse.builder().mensaje("Anuncio eliminado correctamente").build());
+        return GenericResponse.builder().mensaje("Anuncio eliminado correctamente").build();
     }
 }

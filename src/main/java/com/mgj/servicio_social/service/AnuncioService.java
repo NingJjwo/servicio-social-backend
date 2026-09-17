@@ -8,16 +8,19 @@ import com.mgj.servicio_social.model.AnuncioLectura;
 import com.mgj.servicio_social.model.enums.Audiencia;
 import com.mgj.servicio_social.repository.AnuncioLecturaRepository;
 import com.mgj.servicio_social.repository.AnuncioRepository;
+import com.mgj.servicio_social.util.SecurityUtils;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -28,48 +31,36 @@ public class AnuncioService {
     private final AnuncioLecturaRepository lecturaRepository;
 
     @Transactional(readOnly = true)
-    public List<AnuncioResponse> getAnunciosActivos(UUID usuarioId, Audiencia audiencia) {
+    public List<AnuncioResponse> getAnunciosActivos() {
+        UUID usuarioId = SecurityUtils.getCurrentUserId();
+        Audiencia audiencia = resolveAudiencia();
         LocalDateTime ahora = LocalDateTime.now();
         log.info("[Anuncios] Buscando anuncios activos para audiencia {} y fecha {}", audiencia, ahora);
 
-        try {
-            List<Anuncio> anuncios = anuncioRepository.findActiveAnnouncements(ahora, audiencia);
-            log.info("[Anuncios] Encontrados {} anuncios activos en DB", anuncios.size());
+        List<Anuncio> anuncios = anuncioRepository.findActiveAnnouncements(ahora, audiencia);
+        log.info("[Anuncios] Encontrados {} anuncios activos en DB", anuncios.size());
 
-            return anuncios.stream().map(a -> {
-                boolean leido = false;
-                if (usuarioId != null) {
-                    leido = lecturaRepository.existsByIdAnuncioAndIdUsuario(a.getId(), usuarioId);
-                }
-                long totalLecturas = lecturaRepository.countLecturasByAnuncio(a.getId());
-                return toResponse(a, leido, totalLecturas);
-            }).collect(Collectors.toList());
-        } catch (Exception e) {
-            log.error("[Anuncios] Error al obtener anuncios activos: {}", e.getMessage(), e);
-            throw e;
-        }
+        return anuncios.stream().map(a -> {
+            boolean leido = usuarioId != null && lecturaRepository.existsByIdAnuncioAndIdUsuario(a.getId(), usuarioId);
+            long totalLecturas = lecturaRepository.countLecturasByAnuncio(a.getId());
+            return AnuncioResponse.from(a, leido, totalLecturas);
+        }).toList();
     }
 
     @Transactional(readOnly = true)
     public List<AnuncioResponse> getAllAnunciosAdmin() {
         log.info("[Anuncios] Buscando todos los anuncios para administración");
-        try {
-            List<Anuncio> anuncios = anuncioRepository.findAllByOrderByFechaCreacionDesc();
-            log.info("[Anuncios] Encontrados {} anuncios en DB para admin", anuncios.size());
-            return anuncios.stream()
-                    .map(a -> {
-                        long totalLecturas = lecturaRepository.countLecturasByAnuncio(a.getId());
-                        return toResponse(a, false, totalLecturas);
-                    })
-                    .collect(Collectors.toList());
-        } catch (Exception e) {
-            log.error("[Anuncios] Error al obtener anuncios admin: {}", e.getMessage(), e);
-            throw e;
-        }
+        List<Anuncio> anuncios = anuncioRepository.findAllByOrderByFechaCreacionDesc();
+        log.info("[Anuncios] Encontrados {} anuncios en DB para admin", anuncios.size());
+        return anuncios.stream()
+                .map(a -> AnuncioResponse.from(a, false, lecturaRepository.countLecturasByAnuncio(a.getId())))
+                .toList();
     }
 
     @Transactional
-    public AnuncioResponse crearAnuncio(AnuncioRequest request, UUID creadorId) {
+    public AnuncioResponse crearAnuncio(AnuncioRequest request) {
+        UUID creadorId = SecurityUtils.getCurrentUserId();
+
         Anuncio anuncio = Anuncio.builder()
                 .titulo(request.titulo())
                 .contenido(request.contenido())
@@ -83,20 +74,20 @@ public class AnuncioService {
         Anuncio guardado = anuncioRepository.save(anuncio);
         log.info("Nuevo anuncio creado: {} por coordinador {}", guardado.getId(), creadorId);
 
-        // Aquí se podría disparar una notificación push/correo si es urgente
         if (Boolean.TRUE.equals(guardado.getUrgente())) {
             enviarNotificacionUrgente(guardado);
         }
 
-        return toResponse(guardado, false, 0);
+        return AnuncioResponse.from(guardado, false, 0);
     }
 
     @Transactional
-    public void marcarComoLeido(UUID anuncioId, UUID usuarioId) {
+    public void marcarComoLeido(UUID anuncioId) {
         if (!anuncioRepository.existsById(anuncioId)) {
             throw new ResourceNotFoundException("Anuncio no encontrado: " + anuncioId);
         }
 
+        UUID usuarioId = SecurityUtils.getCurrentUserId();
         if (!lecturaRepository.existsByIdAnuncioAndIdUsuario(anuncioId, usuarioId)) {
             AnuncioLectura lectura = AnuncioLectura.builder()
                     .idAnuncio(anuncioId)
@@ -139,7 +130,7 @@ public class AnuncioService {
 
         Anuncio guardado = anuncioRepository.save(anuncio);
         log.info("Anuncio actualizado: {}", id);
-        return toResponse(guardado, false, lecturaRepository.countLecturasByAnuncio(id));
+        return AnuncioResponse.from(guardado, false, lecturaRepository.countLecturasByAnuncio(id));
     }
 
     @Transactional
@@ -147,13 +138,12 @@ public class AnuncioService {
         if (!anuncioRepository.existsById(id)) {
             throw new ResourceNotFoundException("Anuncio no encontrado: " + id);
         }
-        // Opcional: Eliminar lecturas asociadas si no hay cascada
         lecturaRepository.deleteByIdAnuncio(id);
         anuncioRepository.deleteById(id);
         log.info("Anuncio eliminado permanentemente: {}", id);
     }
 
-    @Scheduled(cron = "0 0 * * * *") // Cada hora
+    @Scheduled(cron = "0 0 * * * *")
     @Transactional
     public void archivarAnunciosExpirados() {
         int archivados = anuncioRepository.archiveExpiredAnnouncements(LocalDateTime.now());
@@ -162,22 +152,23 @@ public class AnuncioService {
         }
     }
 
-    private void enviarNotificacionUrgente(Anuncio anuncio) {
-        // Mock de envío de notificación
-        log.info("DISPARANDO NOTIFICACIÓN URGENTE: [{}] {}", anuncio.getAudiencia(), anuncio.getTitulo());
+    private Audiencia resolveAudiencia() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getAuthorities() == null) {
+            return Audiencia.TODOS;
+        }
+        boolean isEntidad = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equalsIgnoreCase("ROLE_Entidad"));
+        boolean isEstudiante = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equalsIgnoreCase("ROLE_Estudiante"));
+        if (isEntidad) {
+            return Audiencia.ENTIDADES;
+        }
+        if (isEstudiante) {
+            return Audiencia.ESTUDIANTES;
+        }
+        return Audiencia.TODOS;
     }
 
-    private AnuncioResponse toResponse(Anuncio a, boolean leido, long totalLecturas) {
-        return new AnuncioResponse(
-                a.getId(),
-                a.getTitulo(),
-                a.getContenido(),
-                a.getFechaPublicacion(),
-                a.getFechaExpiracion(),
-                Boolean.TRUE.equals(a.getUrgente()),
-                a.getAudiencia() != null ? a.getAudiencia() : Audiencia.TODOS,
-                Boolean.TRUE.equals(a.getArchivado()),
-                leido,
-                totalLecturas);
+    private void enviarNotificacionUrgente(Anuncio anuncio) {
+        log.info("DISPARANDO NOTIFICACIÓN URGENTE: [{}] {}", anuncio.getAudiencia(), anuncio.getTitulo());
     }
 }
