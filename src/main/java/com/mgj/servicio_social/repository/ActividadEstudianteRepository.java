@@ -5,14 +5,12 @@ import com.mgj.servicio_social.model.ActividadEstudiante;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-@Repository
 public interface ActividadEstudianteRepository extends JpaRepository<ActividadEstudiante, UUID> {
 
     List<ActividadEstudiante> findByActividad_Id(UUID idActividad);

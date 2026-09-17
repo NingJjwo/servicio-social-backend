@@ -4,11 +4,9 @@ import com.mgj.servicio_social.model.AnuncioLectura;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.stereotype.Repository;
 
 import java.util.UUID;
 
-@Repository
 public interface AnuncioLecturaRepository extends JpaRepository<AnuncioLectura, UUID> {
 
     boolean existsByIdAnuncioAndIdUsuario(UUID idAnuncio, UUID idUsuario);
