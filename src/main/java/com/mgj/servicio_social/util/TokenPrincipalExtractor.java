@@ -1,9 +1,12 @@
 package com.mgj.servicio_social.util;
 
-import com.mgj.servicio_social.exception.BadRequestException;
+import com.mgj.servicio_social.exception.InvalidUserIdentifierException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 
@@ -13,14 +16,37 @@ public class TokenPrincipalExtractor {
     private static final String ADMIN_AUTHORITY = "ROLE_Admin";
 
     public UUID extractUserId(JwtAuthenticationToken token) {
-        Object raw = token.getTokenAttributes().get("ss-id");
-        if (raw == null) {
-            throw new BadRequestException("Token inválido: falta el claim ss-id");
+        return extract(token.getTokenAttributes().get("ss-id"));
+    }
+
+    public UUID extractUserId(Jwt jwt) {
+        return extract(jwt.getClaimAsString("ss-id"));
+    }
+
+    private UUID extract(Object raw) {
+        if (raw == null || (raw instanceof String value && value.isBlank())) {
+            throw new InvalidUserIdentifierException("Token inválido: falta el claim ss-id");
         }
         try {
             return UUID.fromString(raw.toString());
         } catch (IllegalArgumentException e) {
-            throw new BadRequestException("Token inválido: formato de ss-id incorrecto");
+            throw new InvalidUserIdentifierException("Token inválido: formato de ss-id incorrecto");
+        }
+    }
+
+    public UUID extractUserIdOrUnauthorized(JwtAuthenticationToken token) {
+        try {
+            return extractUserId(token);
+        } catch (InvalidUserIdentifierException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "El token no contiene un identificador de usuario válido (ss-id).");
+        }
+    }
+
+    public UUID extractUserIdOrUnauthorized(Jwt jwt) {
+        try {
+            return extractUserId(jwt);
+        } catch (InvalidUserIdentifierException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "El token no contiene un identificador de usuario válido (ss-id).");
         }
     }
 
