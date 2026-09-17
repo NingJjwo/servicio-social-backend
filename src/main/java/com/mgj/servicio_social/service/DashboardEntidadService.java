@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -105,8 +106,7 @@ public class DashboardEntidadService {
 
                 sumaHorasColegio += horasVal;
 
-                boolean finalizado = horasVal >= 80.0 || (Boolean.FALSE.equals(p.getEstado()) && p.getFechaAceptado() != null);
-                if (finalizado) {
+                if (isFinalizado(horasVal, p.getEstado(), p.getFechaAceptado())) {
                     finalizadosColegio++;
                     totalEstudiantesFinalizados++;
                 } else {
@@ -137,5 +137,9 @@ public class DashboardEntidadService {
                 postulacionesPendientes,
                 resumenColegios
         );
+    }
+
+    private boolean isFinalizado(double horasValidadas, Boolean estado, Timestamp fechaAceptado) {
+        return horasValidadas >= 80.0 || (Boolean.FALSE.equals(estado) && fechaAceptado != null);
     }
 }
