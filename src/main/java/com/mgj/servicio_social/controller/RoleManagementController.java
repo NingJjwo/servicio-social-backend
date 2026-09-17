@@ -14,7 +14,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -29,8 +28,7 @@ public class RoleManagementController {
     @Operation(summary = "Listar usuarios con roles", description = "Obtiene todos los usuarios registrados junto con sus roles actuales en Keycloak.")
     @GetMapping
     public ResponseEntity<ModeloGenerico> getAllUsersWithRoles() {
-        List<UsuarioRoleResponseDTO> usuarios = service.getAllUsersWithRoles();
-        return ResponseEntity.ok(GenericListData.<UsuarioRoleResponseDTO>builder().data(usuarios).build());
+        return ResponseEntity.ok(GenericListData.<UsuarioRoleResponseDTO>builder().data(service.getAllUsersWithRoles()).build());
     }
 
     @Operation(summary = "Actualizar roles de usuario", description = "Asigna nuevos roles a un usuario y notifica por correo electrónico.")
