@@ -1,7 +1,18 @@
 package com.mgj.servicio_social.model;
 
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.EmbeddedId;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.time.LocalDate;
 
@@ -30,11 +41,9 @@ public class Convenio implements ModeloGenerico {
     @Builder.Default
     private Boolean activo = true;
 
-    /** URL local al documento PDF firmado del convenio */
     @Column(name = "url_documento")
     private String urlDocumento;
 
-    /** Responsable del convenio en la entidad receptora */
     @Column(name = "responsable")
     private String responsable;
 
