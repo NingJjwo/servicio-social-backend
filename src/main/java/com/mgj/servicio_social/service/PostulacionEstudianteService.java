@@ -61,8 +61,7 @@ public class PostulacionEstudianteService {
 
         List<PostulacionEstudiante> existentes = repository.findByEstudianteId(dto.idEstudiante());
         boolean yaPostulado = existentes.stream()
-                .anyMatch(p -> p.getOfertaEntidad().getId().equals(dto.idOfertaEntSs())
-                        && !Boolean.TRUE.equals(p.getRechazado()));
+                .anyMatch(p -> esPostulacionActivaAOferta(p, dto.idOfertaEntSs()));
 
         if (yaPostulado) {
             throw new BadRequestException("El estudiante ya se encuentra postulado a esta oferta");
@@ -73,17 +72,13 @@ public class PostulacionEstudianteService {
         entity.setFechaAceptado(null);
         entity.setRechazado(false);
 
-        if (dto.idEstudiante() != null) {
-            Usuario estudiante = usuarioRepository.findById(dto.idEstudiante())
-                    .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado con ID: " + dto.idEstudiante()));
-            entity.setEstudiante(estudiante);
-        }
+        Usuario estudiante = usuarioRepository.findById(dto.idEstudiante())
+                .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado con ID: " + dto.idEstudiante()));
+        entity.setEstudiante(estudiante);
 
-        if (dto.idOfertaEntSs() != null) {
-            OfertaEntidad oferta = ofertaEntidadRepository.findById(dto.idOfertaEntSs())
-                    .orElseThrow(() -> new ResourceNotFoundException("Oferta no encontrada con ID: " + dto.idOfertaEntSs()));
-            entity.setOfertaEntidad(oferta);
-        }
+        OfertaEntidad oferta = ofertaEntidadRepository.findById(dto.idOfertaEntSs())
+                .orElseThrow(() -> new ResourceNotFoundException("Oferta no encontrada con ID: " + dto.idOfertaEntSs()));
+        entity.setOfertaEntidad(oferta);
 
         PostulacionResponseDTO result = mapToResponseDTO(repository.save(entity));
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
@@ -142,6 +137,11 @@ public class PostulacionEstudianteService {
 
         eventPublisher.publishEvent(new PostulacionEstadoChangedEvent(this, saved, true));
         return result;
+    }
+
+    private boolean esPostulacionActivaAOferta(PostulacionEstudiante postulacion, UUID ofertaId) {
+        return postulacion.getOfertaEntidad().getId().equals(ofertaId)
+                && !Boolean.TRUE.equals(postulacion.getRechazado());
     }
 
     private PostulacionResponseDTO mapToResponseDTO(PostulacionEstudiante entity) {
