@@ -57,21 +57,27 @@ public class UsuarioController {
     @GetMapping("/entidad-educativa/{entidadId}")
     public GenericListData<UsuarioResponseDTO> findByEntidadEducativa(
             @Parameter(description = "ID raíz de la facultad/universidad") @PathVariable UUID entidadId) {
-        return service.findByEntidadEducativaId(entidadId);
+        return GenericListData.<UsuarioResponseDTO>builder()
+                .data(service.findByEntidadEducativaId(entidadId))
+                .build();
     }
 
     @Operation(summary = "Usuarios inactivos o activos", description = "Separa funcionalmente la cantidad de perfiles dados de baja temporal frente a los habilitados.")
     @GetMapping("/estado/{activo}")
     public GenericListData<UsuarioResponseDTO> findByActivo(
             @Parameter(description = "Booleano que señala si están habilitados (true) o suspendidos (false)") @PathVariable Boolean activo) {
-        return service.findByActivo(activo);
+        return GenericListData.<UsuarioResponseDTO>builder()
+                .data(service.findByActivo(activo))
+                .build();
     }
 
     @Operation(summary = "Participantes por entidad receptora", description = "Extrae todos los usuarios asignados operativamente a una entidad de servicio social.")
     @GetMapping("/entidad-ss/{entidadId}")
     public GenericListData<UsuarioResponseDTO> findByEntidadSs(
             @Parameter(description = "UUID base de la entidad receptora") @PathVariable UUID entidadId) {
-        return service.findByEntidadSsId(entidadId);
+        return GenericListData.<UsuarioResponseDTO>builder()
+                .data(service.findByEntidadSsId(entidadId))
+                .build();
     }
 
     @Operation(summary = "Sincronizar correcciones de perfil", description = "Actúa cambiando de golpe números de teléfono, correos de contacto o las respectivas contraseñas vinculadas.")
@@ -85,6 +91,7 @@ public class UsuarioController {
     @Operation(summary = "Expulsar/Eliminar cuenta", description = "Ejecuta un borrado profundo para deshacer la existencia del perfil en el flujo arquitectónico normal.")
     @DeleteMapping("/{id}")
     public GenericResponse delete(@Parameter(description = "UUID central a depurar") @PathVariable UUID id) {
-        return service.delete(id);
+        service.delete(id);
+        return GenericResponse.builder().mensaje("Usuario eliminado exitosamente").build();
     }
 }
