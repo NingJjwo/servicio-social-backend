@@ -38,10 +38,8 @@ public class AuditoriaService {
     @Transactional
     public void registrar(UUID idUsuario, String tipoCambio, String cambio) {
         try {
-            UUID uid = (idUsuario != null) ? idUsuario : UUID.fromString("00000000-0000-0000-0000-000000000000");
-            String cambioTruncado = (cambio != null && cambio.length() > 255)
-                    ? cambio.substring(0, 252) + "..."
-                    : cambio;
+            UUID uid = idUsuario != null ? idUsuario : UUID.fromString("00000000-0000-0000-0000-000000000000");
+            String cambioTruncado = truncar(cambio, 255);
 
             Auditoria auditoria = Auditoria.builder()
                     .idUsuario(uid)
@@ -100,7 +98,7 @@ public class AuditoriaService {
         Auditoria reversion = Auditoria.builder()
                 .idUsuario(adminId != null ? adminId : UUID.fromString("00000000-0000-0000-0000-000000000000"))
                 .tipoCambio("REVERSION")
-                .cambio(detalle.length() > 255 ? detalle.substring(0, 252) + "..." : detalle)
+                .cambio(truncar(detalle, 255))
                 .fecha(LocalDateTime.now())
                 .build();
 
@@ -124,6 +122,13 @@ public class AuditoriaService {
                 buildSpec(filtros),
                 Sort.by(Sort.Direction.DESC, "fecha"));
         return exporter.export(datos);
+    }
+
+    private String truncar(String valor, int limite) {
+        if (valor == null || valor.length() <= limite) {
+            return valor;
+        }
+        return valor.substring(0, limite - 3) + "...";
     }
 
     private Specification<Auditoria> buildSpec(AuditoriaFilterDTO filtros) {
