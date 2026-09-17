@@ -91,11 +91,15 @@ public class ConvenioScheduler {
                     .getUserMembers(0, Integer.MAX_VALUE)
                     .stream()
                     .map(UserRepresentation::getEmail)
-                    .filter(email -> email != null && !email.isBlank())
+                    .filter(this::tieneEmailValido)
                     .toList();
         } catch (Exception e) {
             log.error("[Convenios] Error al consultar coordinadores en Keycloak: {}", e.getMessage());
-            return List.of();
+            throw new RuntimeException("No se pudieron consultar los coordinadores en Keycloak", e);
         }
+    }
+
+    private boolean tieneEmailValido(String email) {
+        return email != null && !email.isBlank();
     }
 }
