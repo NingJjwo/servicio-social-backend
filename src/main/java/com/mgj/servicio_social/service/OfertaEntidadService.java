@@ -66,10 +66,7 @@ public class OfertaEntidadService {
         try {
             return repository.findByEntidad_Id(idEntSs).stream()
                     .filter(o -> o.getCupos() != null && o.getCupos() > 0)
-                    .filter(o -> {
-                        String est = o.getEstado();
-                        return est == null || est.isBlank() || !ESTADOS_OFERTA_EXCLUIDOS.contains(est.toUpperCase());
-                    })
+                    .filter(o -> isOfertaActiva(o.getEstado()))
                     .mapToInt(OfertaEntidad::getCupos)
                     .sum();
         } catch (Exception e) {
@@ -184,5 +181,9 @@ public class OfertaEntidadService {
                 entity.getHorario(),
                 entity.getRequisitos(),
                 entity.getEstado());
+    }
+
+    private boolean isOfertaActiva(String estado) {
+        return estado == null || estado.isBlank() || !ESTADOS_OFERTA_EXCLUIDOS.contains(estado.toUpperCase());
     }
 }
