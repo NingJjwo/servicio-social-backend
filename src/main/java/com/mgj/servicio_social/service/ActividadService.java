@@ -18,9 +18,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ActividadService {
 
+    private final AuditoriaService auditoriaService;
+
     private final ActividadRepository repository;
     private final OfertaEntidadRepository ofertaEntidadRepository;
-    private final AuditoriaService auditoriaService;
 
     @Transactional(readOnly = true)
     public List<Actividad> findAll() {
@@ -85,9 +86,11 @@ public class ActividadService {
 
     @Transactional
     public void delete(UUID id) {
-        repository.deleteById(id);
+        Actividad existing = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Actividad no encontrada con ID: " + id));
+        repository.delete(existing);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
-                "Actividad eliminada id=" + id);
+                "Actividad eliminada id=" + id + " titulo=" + existing.getTitulo());
     }
 }
 
