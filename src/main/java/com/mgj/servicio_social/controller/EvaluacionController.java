@@ -7,6 +7,7 @@ import com.mgj.servicio_social.dto.evaluacion.ReporteAnonimoDTO;
 import com.mgj.servicio_social.model.GenericData;
 import com.mgj.servicio_social.model.GenericListData;
 import com.mgj.servicio_social.model.ModeloGenerico;
+import com.mgj.servicio_social.service.CurrentUserService;
 import com.mgj.servicio_social.service.EvaluacionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -31,6 +32,7 @@ import java.util.UUID;
 public class EvaluacionController {
 
     private final EvaluacionService evaluacionService;
+    private final CurrentUserService currentUserService;
 
     @PostMapping("/estudiante")
     @PreAuthorize("hasRole('Estudiante')")
@@ -42,7 +44,7 @@ public class EvaluacionController {
             @Valid @RequestBody EvaluacionEstudianteDTO dto,
             @AuthenticationPrincipal Jwt jwt) {
 
-        String usuario = jwt.getClaimAsString("preferred_username");
+        String usuario = currentUserService.getUsername(jwt);
         log.info("[Evaluacion] Estudiante={} evalúa entidad en postulacion={}", usuario, postulacionId);
 
         EvaluacionResumenDTO resultado = evaluacionService.registrarEvaluacion(postulacionId, dto);
@@ -60,7 +62,7 @@ public class EvaluacionController {
             @Valid @RequestBody EvaluacionEntidadDTO dto,
             @AuthenticationPrincipal Jwt jwt) {
 
-        String usuario = jwt.getClaimAsString("preferred_username");
+        String usuario = currentUserService.getUsername(jwt);
         log.info("[Evaluacion] Entidad={} evalúa estudiante en postulacion={}", usuario, postulacionId);
 
         EvaluacionResumenDTO resultado = evaluacionService.registrarEvaluacion(postulacionId, dto);
