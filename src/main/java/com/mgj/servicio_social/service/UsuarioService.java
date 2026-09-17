@@ -104,8 +104,7 @@ public class UsuarioService {
         Usuario existing = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + id));
 
-        if (request.correo() != null && !request.correo().equalsIgnoreCase(existing.getCorreo())
-                && repository.existsByCorreo(request.correo())) {
+        if (hasCorreoConflict(request.correo(), existing.getCorreo())) {
             throw new BadRequestException("El correo ya está registrado: " + request.correo());
         }
 
@@ -121,6 +120,16 @@ public class UsuarioService {
         return result;
     }
 
+    private boolean hasCorreoConflict(String requestedCorreo, String currentCorreo) {
+        if (requestedCorreo == null) {
+            return false;
+        }
+        if (requestedCorreo.equalsIgnoreCase(currentCorreo)) {
+            return false;
+        }
+        return repository.existsByCorreo(requestedCorreo);
+    }
+
     private List<String> applyChanges(Usuario existing, UsuarioUpdateRequest request) {
         List<String> changes = new ArrayList<>();
         for (FieldRule<?> rule : rules()) {
@@ -132,10 +141,15 @@ public class UsuarioService {
     private <T> void applyRule(Usuario existing, UsuarioUpdateRequest request, FieldRule<T> rule, List<String> changes) {
         T currentValue = rule.current().apply(existing);
         T desiredValue = rule.desired().apply(request);
-        if (desiredValue == null || Objects.equals(describe(rule, currentValue), describe(rule, desiredValue))) {
+        if (desiredValue == null) {
             return;
         }
-        changes.add(" | " + rule.label() + ": '" + describe(rule, currentValue) + "'->'" + describe(rule, desiredValue) + "'");
+        String currentDescription = describe(rule, currentValue);
+        String desiredDescription = describe(rule, desiredValue);
+        if (Objects.equals(currentDescription, desiredDescription)) {
+            return;
+        }
+        changes.add(" | " + rule.label() + ": '" + currentDescription + "'->'" + desiredDescription + "'");
         rule.setter().accept(existing, desiredValue);
     }
 
@@ -166,17 +180,26 @@ public class UsuarioService {
     }
 
     private TipoIdentificacion resolveTipoIdentificacion(UUID id) {
-        return id == null ? null : tipoIdentificacionRepository.findById(id)
+        if (id == null) {
+            return null;
+        }
+        return tipoIdentificacionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Tipo de identificación no encontrado: " + id));
     }
 
     private Entidad resolveEntidad(UUID id) {
-        return id == null ? null : entidadRepository.findById(id)
+        if (id == null) {
+            return null;
+        }
+        return entidadRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Entidad no encontrada: " + id));
     }
 
     private Grado resolveGrado(UUID id) {
-        return id == null ? null : gradoRepository.findById(id)
+        if (id == null) {
+            return null;
+        }
+        return gradoRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Grado no encontrado: " + id));
     }
 
