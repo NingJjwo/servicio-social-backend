@@ -3,15 +3,17 @@ package com.mgj.servicio_social.service;
 import com.mgj.servicio_social.dto.ActividadDTO.ActividadEstudianteRequestDTO;
 import com.mgj.servicio_social.dto.ActividadDTO.ActividadEstudianteResponseDTO;
 import com.mgj.servicio_social.event.BitacoraRechazadaEvent;
-import com.mgj.servicio_social.exception.ResourceNotFoundException;
+import com.mgj.servicio_social.event.NuevaEvidenciaActividadEvent;
 import com.mgj.servicio_social.exception.BadRequestException;
+import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Actividad;
 import com.mgj.servicio_social.model.ActividadEstudiante;
 import com.mgj.servicio_social.model.Usuario;
-import com.mgj.servicio_social.repository.ActividadRepository;
 import com.mgj.servicio_social.repository.ActividadEstudianteRepository;
+import com.mgj.servicio_social.repository.ActividadRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
@@ -27,17 +29,19 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class ActividadEstudianteService {
 
+    private static final BigDecimal MIN_APPROVAL_GRADE = new BigDecimal("3.0");
+
+    private final AuditoriaService auditoriaService;
+    private final ApplicationEventPublisher eventPublisher;
+
     private final ActividadEstudianteRepository repository;
     private final ActividadRepository actividadRepository;
     private final UsuarioRepository usuarioRepository;
-    private final AuditoriaService auditoriaService;
-    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${app.actividades-folder}")
     private String actividadesFolder;
@@ -45,29 +49,29 @@ public class ActividadEstudianteService {
     @Transactional(readOnly = true)
     public List<ActividadEstudianteResponseDTO> findAll() {
         return repository.findAll().stream()
-                .map(this::convertToResponseDTO)
-                .collect(Collectors.toList());
+                .map(ActividadEstudianteResponseDTO::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public ActividadEstudianteResponseDTO findById(UUID id) {
         return repository.findById(id)
-                .map(this::convertToResponseDTO)
+                .map(ActividadEstudianteResponseDTO::from)
                 .orElseThrow(() -> new ResourceNotFoundException("Registro de actividad no encontrado con ID: " + id));
     }
 
     @Transactional(readOnly = true)
     public List<ActividadEstudianteResponseDTO> findByActividadId(UUID actividadId) {
         return repository.findByActividad_Id(actividadId).stream()
-                .map(this::convertToResponseDTO)
-                .collect(Collectors.toList());
+                .map(ActividadEstudianteResponseDTO::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public List<ActividadEstudianteResponseDTO> findByEstudianteId(UUID estudianteId) {
         return repository.findByEstudiante_Id(estudianteId).stream()
-                .map(this::convertToResponseDTO)
-                .collect(Collectors.toList());
+                .map(ActividadEstudianteResponseDTO::from)
+                .toList();
     }
 
     @Transactional
@@ -95,13 +99,44 @@ public class ActividadEstudianteService {
                 .build();
 
         ActividadEstudiante saved = repository.save(entity);
-        ActividadEstudianteResponseDTO result = convertToResponseDTO(saved);
+        ActividadEstudianteResponseDTO result = ActividadEstudianteResponseDTO.from(saved);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
                 "ActividadEstudiante creada: actividad=" + dto.idActividad()
                 + ", estudiante=" + dto.idEstudiante());
 
-        eventPublisher.publishEvent(new com.mgj.servicio_social.event.NuevaEvidenciaActividadEvent(this, saved));
+        eventPublisher.publishEvent(new NuevaEvidenciaActividadEvent(this, saved));
         return result;
+    }
+
+    @Transactional
+    public ActividadEstudianteResponseDTO calificar(UUID id, BigDecimal calificacion, String observacion,
+            String retroalimentacionEnt) {
+        ActividadEstudiante entity = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Registro de actividad no encontrado con ID: " + id));
+
+        entity.setCalificacion(calificacion);
+        entity.setObservacion(observacion);
+        entity.setRetroalimentacionEnt(retroalimentacionEnt);
+        entity.setAsistencia(true);
+
+        ActividadEstudiante saved = repository.save(entity);
+        ActividadEstudianteResponseDTO result = ActividadEstudianteResponseDTO.from(saved);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
+                "ActividadEstudiante calificada id=" + id
+                + " | calificacion=" + calificacion);
+
+        if ((calificacion != null && calificacion.compareTo(MIN_APPROVAL_GRADE) < 0) || (observacion != null && !observacion.isBlank())) {
+            eventPublisher.publishEvent(new BitacoraRechazadaEvent(this, saved, observacion != null ? observacion : "Calificación no satisfactoria"));
+        }
+
+        return result;
+    }
+
+    @Transactional
+    public void delete(UUID id) {
+        repository.deleteById(id);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
+                "ActividadEstudiante eliminada id=" + id);
     }
 
     private String guardarArchivo(MultipartFile file, Actividad actividad, Usuario estudiante) {
@@ -126,7 +161,7 @@ public class ActividadEstudianteService {
         if (text == null || text.isEmpty()) {
             return "";
         }
-        
+
         String normalized = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")
                 .replaceAll("[^a-zA-Z0-9\\s]", "");
@@ -151,50 +186,5 @@ public class ActividadEstudianteService {
             return "";
         }
         return filename.substring(filename.lastIndexOf(".") + 1);
-    }
-
-    @Transactional
-    public ActividadEstudianteResponseDTO calificar(UUID id, BigDecimal calificacion, String observacion,
-            String retroalimentacionEnt) {
-        ActividadEstudiante entity = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Registro de actividad no encontrado con ID: " + id));
-
-        entity.setCalificacion(calificacion);
-        entity.setObservacion(observacion);
-        entity.setRetroalimentacionEnt(retroalimentacionEnt);
-        entity.setAsistencia(true);
-
-        ActividadEstudiante saved = repository.save(entity);
-        ActividadEstudianteResponseDTO result = convertToResponseDTO(saved);
-        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
-                "ActividadEstudiante calificada id=" + id
-                + " | calificacion=" + calificacion);
-
-        if ((calificacion != null && calificacion.compareTo(new BigDecimal("3.0")) < 0) || (observacion != null && !observacion.isBlank())) {
-            eventPublisher.publishEvent(new BitacoraRechazadaEvent(this, saved, observacion != null ? observacion : "Calificación no satisfactoria"));
-        }
-
-        return result;
-    }
-
-    @Transactional
-    public void delete(UUID id) {
-        repository.deleteById(id);
-        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
-                "ActividadEstudiante eliminada id=" + id);
-    }
-
-    private ActividadEstudianteResponseDTO convertToResponseDTO(ActividadEstudiante entity) {
-        return new ActividadEstudianteResponseDTO(
-                entity.getId(),
-                entity.getActividad().getId(),
-                entity.getEstudiante().getId(),
-                entity.getAsistencia(),
-                entity.getObservacion(),
-                entity.getArchivoEvidencia(),
-                entity.getRetroalimentacionEst(),
-                entity.getRetroalimentacionEnt(),
-                entity.getCalificacion(),
-                entity.getActividad().getValorHoras());
     }
 }
