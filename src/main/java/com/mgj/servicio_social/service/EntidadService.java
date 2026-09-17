@@ -91,63 +91,50 @@ public class EntidadService {
 
     @Transactional
     public Entidad aprobar(UUID id) {
-        Entidad entity = findById(id);
-        EstadoEntidad anterior = entity.getEstado();
-        entity.setEstado(EstadoEntidad.ACTIVA);
-        entity.setActivo(true);
-        Entidad saved = repository.save(entity);
-
-        String auditor = SecurityUtils.getCurrentUserEmail();
-        saveTrazabilidad(saved, anterior, EstadoEntidad.ACTIVA, "Aprobación de registro");
-        eventPublisher.publishEvent(new EntidadStatusChangedEvent(this, saved, anterior, null, auditor));
-        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
-                "Entidad aprobada id=" + id + " | estado: '" + anterior + "'->'ACTIVA'");
-        return saved;
+        return cambiarEstado(id, EstadoEntidad.ACTIVA, true,
+                "Aprobación de registro", null, true,
+                "Entidad aprobada");
     }
 
     @Transactional
     public Entidad rechazar(UUID id, String motivo) {
-        Entidad entity = findById(id);
-        EstadoEntidad anterior = entity.getEstado();
-        entity.setEstado(EstadoEntidad.RECHAZADA);
-        entity.setActivo(false);
-        Entidad saved = repository.save(entity);
-
-        String auditor = SecurityUtils.getCurrentUserEmail();
-        saveTrazabilidad(saved, anterior, EstadoEntidad.RECHAZADA, motivo);
-        eventPublisher.publishEvent(new EntidadStatusChangedEvent(this, saved, anterior, motivo, auditor));
-        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
-                "Entidad rechazada id=" + id + " | motivo=" + motivo + " | estado: '" + anterior + "'->'RECHAZADA'");
-        return saved;
+        return cambiarEstado(id, EstadoEntidad.RECHAZADA, false,
+                motivo, motivo, true,
+                "Entidad rechazada");
     }
 
     @Transactional
     public Entidad suspender(UUID id, String motivo) {
-        Entidad entity = findById(id);
-        EstadoEntidad anterior = entity.getEstado();
-        entity.setEstado(EstadoEntidad.SUSPENDIDA);
-        entity.setActivo(false);
-        Entidad saved = repository.save(entity);
-
-        String auditor = SecurityUtils.getCurrentUserEmail();
-        saveTrazabilidad(saved, anterior, EstadoEntidad.SUSPENDIDA, motivo);
-        eventPublisher.publishEvent(new EntidadStatusChangedEvent(this, saved, anterior, motivo, auditor));
-        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
-                "Entidad suspendida id=" + id + " | motivo=" + motivo + " | estado: '" + anterior + "'->'SUSPENDIDA'");
-        return saved;
+        return cambiarEstado(id, EstadoEntidad.SUSPENDIDA, false,
+                motivo, motivo, true,
+                "Entidad suspendida");
     }
 
     @Transactional
     public Entidad reactivar(UUID id) {
+        return cambiarEstado(id, EstadoEntidad.ACTIVA, true,
+                "Reactivación de entidad", null, false,
+                "Entidad reactivada");
+    }
+
+    private Entidad cambiarEstado(UUID id, EstadoEntidad nuevoEstado, boolean activo,
+            String observacionTrazabilidad, String motivoEvento, boolean publicarEvento,
+            String accionAuditoria) {
         Entidad entity = findById(id);
         EstadoEntidad anterior = entity.getEstado();
-        entity.setEstado(EstadoEntidad.ACTIVA);
-        entity.setActivo(true);
+        entity.setEstado(nuevoEstado);
+        entity.setActivo(activo);
         Entidad saved = repository.save(entity);
 
-        saveTrazabilidad(saved, anterior, EstadoEntidad.ACTIVA, "Reactivación de entidad");
+        String auditor = SecurityUtils.getCurrentUserEmail();
+        saveTrazabilidad(saved, anterior, nuevoEstado, observacionTrazabilidad);
+        if (publicarEvento) {
+            eventPublisher.publishEvent(new EntidadStatusChangedEvent(this, saved, anterior, motivoEvento, auditor));
+        }
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
-                "Entidad reactivada id=" + id + " | estado: '" + anterior + "'->'ACTIVA'");
+                accionAuditoria + " id=" + id
+                        + (motivoEvento != null ? " | motivo=" + motivoEvento : "")
+                        + " | estado: '" + anterior + "'->'" + nuevoEstado + "'");
         return saved;
     }
 
