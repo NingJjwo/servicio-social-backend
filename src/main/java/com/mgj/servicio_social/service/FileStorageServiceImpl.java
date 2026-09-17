@@ -20,21 +20,13 @@ public class FileStorageServiceImpl implements IFileStorageService {
         if (file == null || file.isEmpty()) {
             throw new RuntimeException("Archivo inválido o vacío.");
         }
-        
-        try {
-            Path fileStorageLocation = Paths.get(uploadDir).toAbsolutePath().normalize();
-            Files.createDirectories(fileStorageLocation);
 
-            String originalName = file.getOriginalFilename();
-            String extension = "";
-            if (originalName != null && originalName.contains(".")) {
-                extension = originalName.substring(originalName.lastIndexOf("."));
-            }
-            
+        try {
+            Path fileStorageLocation = resolveStorageLocation(uploadDir);
+            String extension = extraerExtension(file.getOriginalFilename());
             String cleanFileName = StringUtils.cleanPath(fileName + extension);
             Path targetLocation = fileStorageLocation.resolve(cleanFileName);
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
-
             return cleanFileName;
         } catch (IOException ex) {
             throw new RuntimeException("No se pudo guardar el archivo.", ex);
@@ -44,14 +36,12 @@ public class FileStorageServiceImpl implements IFileStorageService {
     @Override
     public Resource loadFileAsResource(String uploadDir, String fileName) {
         try {
-            Path fileStorageLocation = Paths.get(uploadDir).toAbsolutePath().normalize();
-            Path filePath = fileStorageLocation.resolve(fileName).normalize();
+            Path filePath = resolveStorageLocation(uploadDir).resolve(fileName).normalize();
             Resource resource = new UrlResource(filePath.toUri());
             if (resource.exists() && resource.isReadable()) {
                 return resource;
-            } else {
-                throw new RuntimeException("No se encontró o no se puede leer el archivo: " + fileName);
             }
+            throw new RuntimeException("No se encontró o no se puede leer el archivo: " + fileName);
         } catch (Exception ex) {
             throw new RuntimeException("No se pudo cargar el archivo: " + fileName, ex);
         }
@@ -60,11 +50,23 @@ public class FileStorageServiceImpl implements IFileStorageService {
     @Override
     public void deleteFile(String uploadDir, String fileName) {
         try {
-            Path fileStorageLocation = Paths.get(uploadDir).toAbsolutePath().normalize();
-            Path filePath = fileStorageLocation.resolve(fileName).normalize();
+            Path filePath = resolveStorageLocation(uploadDir).resolve(fileName).normalize();
             Files.deleteIfExists(filePath);
         } catch (IOException ex) {
             throw new RuntimeException("No se pudo eliminar el archivo: " + fileName, ex);
         }
+    }
+
+    private Path resolveStorageLocation(String uploadDir) throws IOException {
+        Path location = Paths.get(uploadDir).toAbsolutePath().normalize();
+        Files.createDirectories(location);
+        return location;
+    }
+
+    private String extraerExtension(String originalName) {
+        if (originalName != null && originalName.contains(".")) {
+            return originalName.substring(originalName.lastIndexOf("."));
+        }
+        return "";
     }
 }
