@@ -20,8 +20,14 @@ public interface ConvenioRepository extends JpaRepository<Convenio, ConvenioId> 
     })
     List<Convenio> findAll();
 
+    @EntityGraph(attributePaths = {
+            "entidadEducativa", "entidadSs", "entidadSs.municipio", "entidadEducativa.municipio"
+    })
     List<Convenio> findByEntidadEducativa_Id(UUID entidadEducativaId);
 
+    @EntityGraph(attributePaths = {
+            "entidadEducativa", "entidadSs", "entidadSs.municipio", "entidadEducativa.municipio"
+    })
     List<Convenio> findByEntidadSs_Id(UUID entidadSsId);
 
     List<Convenio> findByActivo(Boolean activo);

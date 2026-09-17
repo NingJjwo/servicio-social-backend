@@ -2,6 +2,7 @@ package com.mgj.servicio_social.repository;
 
 import com.mgj.servicio_social.model.ActividadEstudiante;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -9,13 +10,19 @@ import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public interface ActividadEstudianteRepository extends JpaRepository<ActividadEstudiante, UUID> {
 
+    @EntityGraph(attributePaths = {"estudiante"})
     List<ActividadEstudiante> findByActividad_Id(UUID idActividad);
 
+    @EntityGraph(attributePaths = {"actividad", "actividad.ofertaEntidad.entidad"})
     List<ActividadEstudiante> findByEstudiante_Id(UUID idEstudiante);
+
+    @EntityGraph(attributePaths = {"actividad", "actividad.ofertaEntidad.entidad"})
+    List<ActividadEstudiante> findByEstudiante_IdIn(Set<UUID> ids);
 
     boolean existsByActividad_IdAndEstudiante_Id(UUID idActividad, UUID idEstudiante);
 
