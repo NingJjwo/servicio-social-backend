@@ -1,7 +1,6 @@
 package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.dto.estudianteimport.EstudianteImportResultadoDTO;
-import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.model.GenericData;
 import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.CurrentUserService;
@@ -38,9 +37,6 @@ public class EstudianteImportController {
     public ResponseEntity<ModeloGenerico> importar(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam("archivo") MultipartFile archivo) {
-        if (jwt == null) {
-            throw new BadRequestException("Token no proporcionado");
-        }
         UUID entidadEduId = currentUserService.getEntidadEducativaId(jwt);
         EstudianteImportResultadoDTO resultado = estudianteImportService.importar(archivo, entidadEduId);
         return ResponseEntity.ok(GenericData.<EstudianteImportResultadoDTO>builder().data(resultado).build());
