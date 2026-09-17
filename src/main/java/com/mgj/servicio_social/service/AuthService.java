@@ -139,8 +139,7 @@ public class AuthService {
 
         try (Response response = usersResource.create(userRepresentation)) {
             if (response.getStatus() == 201) {
-                String location = response.getHeaderString("Location");
-                String keycloakIdStr = location.substring(location.lastIndexOf("/") + 1);
+                String keycloakIdStr = extraerKeycloakId(response.getHeaderString("Location"));
                 UserResource userResource = usersResource.get(keycloakIdStr);
 
                 configureUserAttributes(userResource, request, dbId);
@@ -202,7 +201,7 @@ public class AuthService {
 
         if (request.idEntidadSs() != null) {
             rep.singleAttribute("id_ent_ss", request.idEntidadSs().toString());
-            rep.singleAttribute("ss-id-ent-edu", request.idEntidadSs().toString());
+            rep.singleAttribute("ss-id-ent-ss", request.idEntidadSs().toString());
         }
 
         return rep;
@@ -235,7 +234,15 @@ public class AuthService {
             userResource.roles().realmLevel().add(List.of(userRole));
         } catch (Exception e) {
             log.error("Error al asignar rol predeterminado: {}", e.getMessage());
+            throw new RuntimeException("No se pudo asignar el rol predeterminado al usuario", e);
         }
+    }
+
+    private String extraerKeycloakId(String location) {
+        if (location == null || !location.contains("/")) {
+            throw new RuntimeException("Respuesta de Keycloak no contiene un Location válido");
+        }
+        return location.substring(location.lastIndexOf("/") + 1);
     }
 
     private String resolveRoleName(RegisterRequestDTO request) {
