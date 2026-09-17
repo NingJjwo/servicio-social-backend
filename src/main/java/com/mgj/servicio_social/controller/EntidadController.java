@@ -17,7 +17,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 import java.util.Map;
 
@@ -35,8 +34,7 @@ public class EntidadController {
     @GetMapping
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> findAll() {
-        List<Entidad> entidades = service.findAll();
-        return ResponseEntity.ok(GenericListData.<Entidad>builder().data(entidades).build());
+        return ResponseEntity.ok(GenericListData.<Entidad>builder().data(service.findAll()).build());
     }
 
     @Operation(summary = "Ver detalles de entidad")
@@ -50,8 +48,7 @@ public class EntidadController {
     @GetMapping("/municipio/{municipioId}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> findByMunicipio(@PathVariable UUID municipioId) {
-        List<Entidad> entidades = service.findByMunicipioId(municipioId);
-        return ResponseEntity.ok(GenericListData.<Entidad>builder().data(entidades).build());
+        return ResponseEntity.ok(GenericListData.<Entidad>builder().data(service.findByMunicipioId(municipioId)).build());
     }
 
     @Operation(summary = "Filtrar entidades por tipo")
@@ -59,8 +56,7 @@ public class EntidadController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> findByTipo(
             @Parameter(description = "Tipo de entidad") @PathVariable String tipo) {
-        List<Entidad> entidades = service.findByTipo(tipo);
-        return ResponseEntity.ok(GenericListData.<Entidad>builder().data(entidades).build());
+        return ResponseEntity.ok(GenericListData.<Entidad>builder().data(service.findByTipo(tipo)).build());
     }
 
     @Operation(summary = "Filtrar entidades excluyendo un tipo")
@@ -68,8 +64,7 @@ public class EntidadController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> findByTipoNot(
             @Parameter(description = "Tipo a excluir") @PathVariable String tipo) {
-        List<Entidad> entidades = service.findByTipoNot(tipo);
-        return ResponseEntity.ok(GenericListData.<Entidad>builder().data(entidades).build());
+        return ResponseEntity.ok(GenericListData.<Entidad>builder().data(service.findByTipoNot(tipo)).build());
     }
 
     @Operation(summary = "Listar entidades pendientes de validación")
@@ -77,8 +72,7 @@ public class EntidadController {
     @PreAuthorize("hasRole('Coordinador')")
     public ResponseEntity<ModeloGenerico> findPendientes() {
         log.info("[EntidadController] findPendientes called");
-        List<Entidad> entidades = service.findByEstado(EstadoEntidad.PENDIENTE_VALIDACION);
-        return ResponseEntity.ok(GenericListData.<Entidad>builder().data(entidades).build());
+        return ResponseEntity.ok(GenericListData.<Entidad>builder().data(service.findByEstado(EstadoEntidad.PENDIENTE_VALIDACION)).build());
     }
 
     @Operation(summary = "Registrar o enlazar entidad")
