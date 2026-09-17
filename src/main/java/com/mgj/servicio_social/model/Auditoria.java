@@ -1,7 +1,16 @@
 package com.mgj.servicio_social.model;
 
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -20,25 +29,12 @@ public class Auditoria {
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
 
-    /**
-     * ID del usuario de la base de datos (ss_usuario.id).
-     * Para usuarios creados vía registro, coincide con el UUID de Keycloak.
-     * Para usuarios creados manualmente en Keycloak (ej. Admins), se obtiene
-     * del atributo personalizado "id" configurado en el usuario de Keycloak.
-     */
     @Column(name = "id_usuario", nullable = false)
     private UUID idUsuario;
 
-    /**
-     * Tipo de operación: CREACION, EDICION, ELIMINACION, CAMBIO_ESTADO, CAMBIO_ROL
-     */
     @Column(name = "tipo_cambio", nullable = false, length = 255)
     private String tipoCambio;
 
-    /**
-     * Descripción del cambio: entidad afectada, campos modificados,
-     * valores anteriores y nuevos.
-     */
     @Column(name = "cambio", nullable = false, length = 255)
     private String cambio;
 
