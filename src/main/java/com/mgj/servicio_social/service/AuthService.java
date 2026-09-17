@@ -46,8 +46,8 @@ public class AuthService {
     private final EmailService emailService;
     private final PrivacyService privacyService;
     private final AuditoriaService auditoriaService;
-    private final Keycloak keycloakAdminClient;
 
+    private final Keycloak keycloakAdminClient;
     private final UsuarioRepository usuarioRepository;
     private final TipoIdentificacionRepository tipoIdentificacionRepository;
     private final EntidadRepository entidadRepository;
@@ -61,11 +61,6 @@ public class AuthService {
     private int tokenExpiry;
 
     @Transactional
-    public void register(RegisterRequestDTO request) {
-        registrarEstudiante(request);
-    }
-
-    @Transactional
     public void registrarEstudiante(RegisterRequestDTO request) {
         if (usuarioRepository.existsByCorreo(request.correo())) {
             throw new BadRequestException("Ya existe un usuario registrado con el correo: " + request.correo());
@@ -75,16 +70,8 @@ public class AuthService {
                 .findById(request.idTipoIdentificacion())
                 .orElseThrow(() -> new ResourceNotFoundException("Tipo de identificación no encontrado"));
 
-        Entidad entidadEducativa = Optional.ofNullable(request.idEntidadEducativa())
-                .map(id -> entidadRepository.findById(id)
-                        .orElseThrow(() -> new ResourceNotFoundException("Entidad educativa no encontrada")))
-                .orElse(null);
-
-        Entidad entidadSs = Optional.ofNullable(request.idEntidadSs())
-                .map(id -> entidadRepository.findById(id)
-                        .orElseThrow(() -> new ResourceNotFoundException("Entidad de servicio social no encontrada")))
-                .orElse(null);
-
+        Entidad entidadEducativa = resolveEntidad(request.idEntidadEducativa(), "Entidad educativa no encontrada");
+        Entidad entidadSs = resolveEntidad(request.idEntidadSs(), "Entidad de servicio social no encontrada");
         Grado grado = Optional.ofNullable(request.idGrado())
                 .map(id -> gradoRepository.findById(id)
                         .orElseThrow(() -> new ResourceNotFoundException("Grado no encontrado")))
@@ -93,24 +80,7 @@ public class AuthService {
         UUID officialId = UUID.randomUUID();
         createUserInKeycloak(request, officialId);
 
-        Usuario usuario = Usuario.builder()
-                .id(officialId)
-                .identificacion(request.identificacion())
-                .tipoIdentificacion(tipoIdentificacion)
-                .nombres(request.nombres())
-                .apellidos(request.apellidos())
-                .telefono(request.telefono())
-                .direccion(request.direccion())
-                .correo(request.correo())
-                .genero(request.genero())
-                .grado(grado)
-                .entidadEducativa(entidadEducativa)
-                .entidadSs(entidadSs)
-                .fechaNacimiento(request.fechaNacimiento())
-                .activo(true)
-                .build();
-
-        usuarioRepository.save(usuario);
+        usuarioRepository.save(buildUsuario(request, tipoIdentificacion, entidadEducativa, entidadSs, grado, officialId));
         registrarConsentimientoSiAcepta(officialId, request);
         auditoriaService.registrar(officialId, "CREACION",
                 "Usuario registrado: correo=" + request.correo() + ", id=" + officialId);
@@ -133,16 +103,12 @@ public class AuthService {
         log.info("Usuario encontrado en Keycloak: {} (ID: {})", user.getUsername(), user.getId());
 
         String codigo = String.format("%06d", RANDOM.nextInt(1_000_000));
-
         tokenRepository.deleteByCorreo(correoLimpio);
-
-        PasswordResetToken resetToken = PasswordResetToken.builder()
+        tokenRepository.save(PasswordResetToken.builder()
                 .token(codigo)
                 .correo(correoLimpio)
                 .fechaExpiracion(LocalDateTime.now().plusMinutes(tokenExpiry))
-                .build();
-
-        tokenRepository.save(resetToken);
+                .build());
         emailService.enviarCodigoRecuperacion(correoLimpio, codigo);
     }
 
@@ -163,14 +129,7 @@ public class AuthService {
             throw new RuntimeException("No se encontró el usuario en el sistema de autenticación.");
         }
 
-        UserRepresentation user = users.get(0);
-        CredentialRepresentation credential = new CredentialRepresentation();
-        credential.setType(CredentialRepresentation.PASSWORD);
-        credential.setValue(nuevaClave);
-        credential.setTemporary(false);
-
-        usersResource.get(user.getId()).resetPassword(credential);
-
+        setUserPasswordCredential(usersResource.get(users.get(0).getId()), nuevaClave);
         tokenRepository.delete(resetToken);
     }
 
@@ -195,31 +154,58 @@ public class AuthService {
         }
     }
 
-    private UserRepresentation buildUserRepresentation(RegisterRequestDTO request, UUID dbId) {
-        UserRepresentation userRepresentation = new UserRepresentation();
-        userRepresentation.setUsername(request.correo());
-        userRepresentation.setFirstName(request.nombres());
-        userRepresentation.setLastName(request.apellidos());
-        userRepresentation.setEmail(request.correo());
-        userRepresentation.setEnabled(true);
-        userRepresentation.setEmailVerified(true);
+    private Entidad resolveEntidad(UUID id, String errorMessage) {
+        return Optional.ofNullable(id)
+                .map(i -> entidadRepository.findById(i)
+                        .orElseThrow(() -> new ResourceNotFoundException(errorMessage)))
+                .orElse(null);
+    }
 
-        userRepresentation.singleAttribute("identificacion", request.identificacion());
-        userRepresentation.singleAttribute("ID", dbId.toString());
-        userRepresentation.singleAttribute("id", dbId.toString());
-        userRepresentation.singleAttribute("ss-id", dbId.toString());
+    private Usuario buildUsuario(RegisterRequestDTO request, TipoIdentificacion tipoIdentificacion,
+            Entidad entidadEducativa, Entidad entidadSs, Grado grado, UUID officialId) {
+        return Usuario.builder()
+                .id(officialId)
+                .identificacion(request.identificacion())
+                .tipoIdentificacion(tipoIdentificacion)
+                .nombres(request.nombres())
+                .apellidos(request.apellidos())
+                .telefono(request.telefono())
+                .direccion(request.direccion())
+                .correo(request.correo())
+                .genero(request.genero())
+                .grado(grado)
+                .entidadEducativa(entidadEducativa)
+                .entidadSs(entidadSs)
+                .fechaNacimiento(request.fechaNacimiento())
+                .activo(true)
+                .build();
+    }
+
+    private UserRepresentation buildUserRepresentation(RegisterRequestDTO request, UUID dbId) {
+        UserRepresentation rep = new UserRepresentation();
+        rep.setUsername(request.correo());
+        rep.setFirstName(request.nombres());
+        rep.setLastName(request.apellidos());
+        rep.setEmail(request.correo());
+        rep.setEnabled(true);
+        rep.setEmailVerified(true);
+
+        rep.singleAttribute("identificacion", request.identificacion());
+        rep.singleAttribute("ID", dbId.toString());
+        rep.singleAttribute("id", dbId.toString());
+        rep.singleAttribute("ss-id", dbId.toString());
 
         if (request.idEntidadEducativa() != null) {
-            userRepresentation.singleAttribute("id_ent_edu", request.idEntidadEducativa().toString());
-            userRepresentation.singleAttribute("ss-id-ent-edu", request.idEntidadEducativa().toString());
+            rep.singleAttribute("id_ent_edu", request.idEntidadEducativa().toString());
+            rep.singleAttribute("ss-id-ent-edu", request.idEntidadEducativa().toString());
         }
 
         if (request.idEntidadSs() != null) {
-            userRepresentation.singleAttribute("id_ent_ss", request.idEntidadSs().toString());
-            userRepresentation.singleAttribute("ss-id-ent-edu", request.idEntidadSs().toString());
+            rep.singleAttribute("id_ent_ss", request.idEntidadSs().toString());
+            rep.singleAttribute("ss-id-ent-edu", request.idEntidadSs().toString());
         }
 
-        return userRepresentation;
+        return rep;
     }
 
     private void configureUserAttributes(UserResource userResource, RegisterRequestDTO request, UUID dbId) {
