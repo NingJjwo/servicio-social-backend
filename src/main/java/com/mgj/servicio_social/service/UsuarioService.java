@@ -39,6 +39,19 @@ public class UsuarioService {
     private final UsuarioRepository repository;
     private final TipoIdentificacionRepository tipoIdentificacionRepository;
 
+    private final List<FieldRule<?>> RULES = List.of(
+            new FieldRule<String>("identificacion", Usuario::getIdentificacion, UsuarioUpdateRequest::identificacion, Function.identity(), Usuario::setIdentificacion),
+            new FieldRule<TipoIdentificacion>("tipoIdentificacion", Usuario::getTipoIdentificacion, u -> resolveTipoIdentificacion(u.tipoIdentificacion()), TipoIdentificacion::getTipo, Usuario::setTipoIdentificacion),
+            new FieldRule<String>("nombres", Usuario::getNombres, UsuarioUpdateRequest::nombres, Function.identity(), Usuario::setNombres),
+            new FieldRule<String>("apellidos", Usuario::getApellidos, UsuarioUpdateRequest::apellidos, Function.identity(), Usuario::setApellidos),
+            new FieldRule<String>("correo", Usuario::getCorreo, UsuarioUpdateRequest::correo, Function.identity(), Usuario::setCorreo),
+            new FieldRule<String>("telefono", Usuario::getTelefono, UsuarioUpdateRequest::telefono, Function.identity(), Usuario::setTelefono),
+            new FieldRule<String>("direccion", Usuario::getDireccion, UsuarioUpdateRequest::direccion, Function.identity(), Usuario::setDireccion),
+            new FieldRule<Entidad>("entidadEducativa", Usuario::getEntidadEducativa, u -> resolveEntidad(u.entidadEducativa()), Entidad::getNombre, Usuario::setEntidadEducativa),
+            new FieldRule<Entidad>("entidadSs", Usuario::getEntidadSs, u -> resolveEntidad(u.entidadSs()), Entidad::getNombre, Usuario::setEntidadSs),
+            new FieldRule<Grado>("grado", Usuario::getGrado, u -> resolveGrado(u.grado()), Grado::getNombre, Usuario::setGrado),
+            new FieldRule<Boolean>("activo", Usuario::getActivo, UsuarioUpdateRequest::activo, String::valueOf, Usuario::setActivo));
+
     @Transactional(readOnly = true)
     public UsuarioResponseDTO findById(UUID id) {
         return repository.findById(id)
@@ -141,7 +154,7 @@ public class UsuarioService {
 
     private List<String> applyChanges(Usuario existing, UsuarioUpdateRequest request) {
         List<String> changes = new ArrayList<>();
-        for (FieldRule<?> rule : rules()) {
+        for (FieldRule<?> rule : RULES) {
             applyRule(existing, request, rule, changes);
         }
         return changes;
@@ -164,21 +177,6 @@ public class UsuarioService {
 
     private <T> String describe(FieldRule<T> rule, T value) {
         return value == null ? null : rule.display().apply(value);
-    }
-
-    private List<FieldRule<?>> rules() {
-        return List.of(
-                new FieldRule<String>("identificacion", Usuario::getIdentificacion, UsuarioUpdateRequest::identificacion, Function.identity(), Usuario::setIdentificacion),
-                new FieldRule<TipoIdentificacion>("tipoIdentificacion", Usuario::getTipoIdentificacion, u -> resolveTipoIdentificacion(u.tipoIdentificacion()), TipoIdentificacion::getTipo, Usuario::setTipoIdentificacion),
-                new FieldRule<String>("nombres", Usuario::getNombres, UsuarioUpdateRequest::nombres, Function.identity(), Usuario::setNombres),
-                new FieldRule<String>("apellidos", Usuario::getApellidos, UsuarioUpdateRequest::apellidos, Function.identity(), Usuario::setApellidos),
-                new FieldRule<String>("correo", Usuario::getCorreo, UsuarioUpdateRequest::correo, Function.identity(), Usuario::setCorreo),
-                new FieldRule<String>("telefono", Usuario::getTelefono, UsuarioUpdateRequest::telefono, Function.identity(), Usuario::setTelefono),
-                new FieldRule<String>("direccion", Usuario::getDireccion, UsuarioUpdateRequest::direccion, Function.identity(), Usuario::setDireccion),
-                new FieldRule<Entidad>("entidadEducativa", Usuario::getEntidadEducativa, u -> resolveEntidad(u.entidadEducativa()), Entidad::getNombre, Usuario::setEntidadEducativa),
-                new FieldRule<Entidad>("entidadSs", Usuario::getEntidadSs, u -> resolveEntidad(u.entidadSs()), Entidad::getNombre, Usuario::setEntidadSs),
-                new FieldRule<Grado>("grado", Usuario::getGrado, u -> resolveGrado(u.grado()), Grado::getNombre, Usuario::setGrado),
-                new FieldRule<Boolean>("activo", Usuario::getActivo, UsuarioUpdateRequest::activo, String::valueOf, Usuario::setActivo));
     }
 
     private TipoIdentificacion resolveTipoIdentificacion(UUID id) {
