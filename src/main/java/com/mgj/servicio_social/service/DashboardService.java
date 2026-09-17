@@ -49,8 +49,9 @@ public class DashboardService {
     private final CertificadoTrazabilidadRepository certificadoTrazabilidadRepository;
 
     @Transactional(readOnly = true)
-    public ResumenDashboardDTO getResumen(UUID idEntEdu, UUID idCoordinador) {
-        List<Object[]> counts = dashboardRepository.countByEstado(idEntEdu, idCoordinador);
+    public ResumenDashboardDTO getResumen(UUID coordinadorId) {
+        UUID idEntEdu = getEntidadEduId(coordinadorId);
+        List<Object[]> counts = dashboardRepository.countByEstado(idEntEdu, coordinadorId);
         long total = 0;
         long completados = 0;
         long enProceso = 0;
@@ -81,14 +82,15 @@ public class DashboardService {
     }
 
     @Transactional(readOnly = true)
-    public List<SeguimientoEstudianteDTO> getSeguimiento(UUID idEntEdu, UUID idCoordinador, String grado, String busqueda) {
+    public List<SeguimientoEstudianteDTO> getSeguimiento(UUID coordinadorId, String grado, String busqueda) {
+        UUID idEntEdu = getEntidadEduId(coordinadorId);
         final String fGrado = (grado != null && grado.trim().isEmpty()) ? null : grado;
         final String fBusqueda = (busqueda != null && busqueda.trim().isEmpty()) ? null : busqueda;
 
         LocalDateTime ago = LocalDateTime.now().minusMonths(1);
 
         return dashboardRepository.findByEntidadEduId(idEntEdu).stream()
-                .filter(v -> !v.getEstudianteId().equals(idCoordinador))
+                .filter(v -> !v.getEstudianteId().equals(coordinadorId))
                 .filter(v -> fGrado == null || fGrado.equalsIgnoreCase(v.getGrado()))
                 .filter(v -> fBusqueda == null ||
                              (v.getNombreCompleto() != null && v.getNombreCompleto().toLowerCase().contains(fBusqueda.toLowerCase())) ||
@@ -111,7 +113,8 @@ public class DashboardService {
     }
 
     @Transactional(readOnly = true)
-    public EstadisticasDashboardDTO getEstadisticas(UUID idEntEdu) {
+    public EstadisticasDashboardDTO getEstadisticas(UUID coordinadorId) {
+        UUID idEntEdu = getEntidadEduId(coordinadorId);
         List<EstadisticasDashboardDTO.EvolucionMensual> evolucion = dashboardRepository.getEvolucionMensual(idEntEdu).stream()
                 .map(row -> {
                     int mesNum = ((Number) row[0]).intValue();
@@ -171,7 +174,8 @@ public class DashboardService {
     }
 
     @Transactional
-    public void updateMetaHoras(UUID idEntEdu, String valor) {
+    public void updateMetaHoras(UUID coordinadorId, String valor) {
+        UUID idEntEdu = getEntidadEduId(coordinadorId);
         Entidad entidad = entidadRepository.findById(idEntEdu)
                 .orElseThrow(() -> new ResourceNotFoundException("Entidad no encontrada con ID: " + idEntEdu));
         try {
@@ -183,18 +187,29 @@ public class DashboardService {
     }
 
     @Transactional(readOnly = true)
-    public byte[] exportExcel(UUID idEntEdu, UUID idCoordinador) {
+    public byte[] exportExcel(UUID coordinadorId) {
+        UUID idEntEdu = getEntidadEduId(coordinadorId);
         List<VistaSeguimientoEstudiante> data = dashboardRepository.findByEntidadEduId(idEntEdu).stream()
-                .filter(v -> !v.getEstudianteId().equals(idCoordinador))
+                .filter(v -> !v.getEstudianteId().equals(coordinadorId))
                 .toList();
         return dashboardExcelExporter.export(data);
     }
 
     @Transactional(readOnly = true)
-    public byte[] exportPdf(UUID idEntEdu, UUID idCoordinador) {
+    public byte[] exportPdf(UUID coordinadorId) {
+        UUID idEntEdu = getEntidadEduId(coordinadorId);
         List<VistaSeguimientoEstudiante> data = dashboardRepository.findByEntidadEduId(idEntEdu).stream()
-                .filter(v -> !v.getEstudianteId().equals(idCoordinador))
+                .filter(v -> !v.getEstudianteId().equals(coordinadorId))
                 .toList();
         return dashboardPdfExporter.export(data);
+    }
+
+    private UUID getEntidadEduId(UUID coordinadorId) {
+        Usuario usuario = usuarioRepository.findById(coordinadorId)
+                .orElseThrow(() -> new BadRequestException("Usuario no encontrado en base de datos"));
+        if (usuario.getEntidadEducativa() == null) {
+            throw new BadRequestException("El usuario no tiene una institución educativa asignada");
+        }
+        return usuario.getEntidadEducativa().getId();
     }
 }
