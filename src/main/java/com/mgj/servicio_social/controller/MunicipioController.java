@@ -12,7 +12,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -28,7 +27,6 @@ public class MunicipioController {
     @GetMapping("/departamento/{departamentoId}")
     public ResponseEntity<ModeloGenerico> findByDepartamento(
             @Parameter(description = "Identificador único asignado al departamento") @PathVariable UUID departamentoId) {
-        List<Municipio> municipios = service.findByDepartamentoId(departamentoId);
-        return ResponseEntity.ok(GenericListData.<Municipio>builder().data(municipios).build());
+        return ResponseEntity.ok(GenericListData.<Municipio>builder().data(service.findByDepartamentoId(departamentoId)).build());
     }
 }
