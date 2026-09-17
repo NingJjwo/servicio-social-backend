@@ -61,11 +61,10 @@ public class DashboardService {
         final String fBusqueda = (busqueda != null && busqueda.trim().isEmpty()) ? null : busqueda;
         LocalDateTime ago = LocalDateTime.now().minusMonths(1);
 
+        String busquedaLower = fBusqueda != null ? fBusqueda.toLowerCase() : null;
         List<VistaSeguimientoEstudiante> estudiantes = obtenerEstudiantesSeguimiento(idEntEdu, coordinadorId).stream()
                 .filter(v -> fGrado == null || fGrado.equalsIgnoreCase(v.getGrado()))
-                .filter(v -> fBusqueda == null ||
-                             (v.getNombreCompleto() != null && v.getNombreCompleto().toLowerCase().contains(fBusqueda.toLowerCase())) ||
-                             (v.getIdentificacion() != null && v.getIdentificacion().contains(fBusqueda)))
+                .filter(v -> fBusqueda == null || matchesBusqueda(v, fBusqueda, busquedaLower))
                 .toList();
 
         Set<UUID> validados = estudiantesValidados(estudiantes);
@@ -227,6 +226,11 @@ public class DashboardService {
                         ae.getAsistencia() ? "Validado" : "Inasistencia"
                 ))
                 .toList();
+    }
+
+    private boolean matchesBusqueda(VistaSeguimientoEstudiante v, String busqueda, String busquedaLower) {
+        return (v.getNombreCompleto() != null && v.getNombreCompleto().toLowerCase().contains(busquedaLower)) ||
+                (v.getIdentificacion() != null && v.getIdentificacion().contains(busqueda));
     }
 
     private UUID getEntidadEduId(UUID coordinadorId) {
