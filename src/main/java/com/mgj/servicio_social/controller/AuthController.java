@@ -31,7 +31,7 @@ public class AuthController {
     @PostMapping("/register")
     @Operation(summary = "Registrar nuevo usuario", description = "Creacion de un nuevo usuario en la plataforma.")
     public GenericResponse register(@Valid @RequestBody RegisterRequestDTO request) {
-        authService.register(request);
+        authService.registrarEstudiante(request);
         return GenericResponse.builder().mensaje("Usuario registrado exitosamente con el correo: " + request.correo()).build();
     }
 
