@@ -1,9 +1,9 @@
 package com.mgj.servicio_social.dto.certificado;
 
+import com.mgj.servicio_social.model.ModeloGenerico;
+
 import java.time.LocalDateTime;
 import java.util.UUID;
-
-import com.mgj.servicio_social.model.ModeloGenerico;
 
 public record TrazabilidadDTO(
         UUID id,
