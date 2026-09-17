@@ -57,8 +57,7 @@ public class ChatService {
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario actual no encontrado"));
 
         boolean isEstudianteAccess = currentUserId.equals(estudianteId);
-        boolean isEntidadAccess = (currentUser.getEntidadEducativa() != null && currentUser.getEntidadEducativa().getId().equals(entidadId)) ||
-                                  (currentUser.getEntidadSs() != null && currentUser.getEntidadSs().getId().equals(entidadId));
+        boolean isEntidadAccess = perteneceAEntidad(currentUser, entidadId);
 
         if (!isEstudianteAccess && !isEntidadAccess) {
             throw new BadRequestException("No tienes permiso para crear o acceder a esta sala de chat.");
@@ -69,13 +68,8 @@ public class ChatService {
         Entidad entidad = entidadRepository.findById(entidadId)
                 .orElseThrow(() -> new ResourceNotFoundException("Entidad no encontrada"));
 
-        boolean isEntidadEducativa = estudiante.getEntidadEducativa() != null &&
-                                     estudiante.getEntidadEducativa().getId().equals(entidadId);
-
-        boolean isEntidadAsignada = postulacionRepository.findByEstudiante_IdAndEstado(estudianteId, true).stream()
-                .anyMatch(p -> p.getOfertaEntidad() != null
-                        && p.getOfertaEntidad().getEntidad() != null
-                        && p.getOfertaEntidad().getEntidad().getId().equals(entidadId));
+        boolean isEntidadEducativa = perteneceAEntidadEducativa(estudiante, entidadId);
+        boolean isEntidadAsignada = tienePostulacionAceptadaAEntidad(estudianteId, entidadId);
 
         if (!isEntidadEducativa && !isEntidadAsignada) {
             throw new BadRequestException("El estudiante no está asociado a esta entidad.");
@@ -170,13 +164,26 @@ public class ChatService {
 
     private boolean validarPerteneceASala(Usuario currentUser, SalaDeChat sala) {
         boolean isEstudianteAccess = sala.getEstudiante().getId().equals(currentUser.getId());
-        boolean isEntidadAccess = (currentUser.getEntidadEducativa() != null && currentUser.getEntidadEducativa().getId().equals(sala.getEntidad().getId())) ||
-                                  (currentUser.getEntidadSs() != null && currentUser.getEntidadSs().getId().equals(sala.getEntidad().getId()));
-
-        if (!isEstudianteAccess && !isEntidadAccess) {
-            throw new BadRequestException("No perteneces a esta sala de chat");
+        if (isEstudianteAccess || perteneceAEntidad(currentUser, sala.getEntidad().getId())) {
+            return isEstudianteAccess;
         }
-        return isEstudianteAccess;
+        throw new BadRequestException("No perteneces a esta sala de chat");
+    }
+
+    private boolean perteneceAEntidad(Usuario usuario, UUID entidadId) {
+        return (usuario.getEntidadEducativa() != null && usuario.getEntidadEducativa().getId().equals(entidadId)) ||
+                (usuario.getEntidadSs() != null && usuario.getEntidadSs().getId().equals(entidadId));
+    }
+
+    private boolean perteneceAEntidadEducativa(Usuario estudiante, UUID entidadId) {
+        return estudiante.getEntidadEducativa() != null && estudiante.getEntidadEducativa().getId().equals(entidadId);
+    }
+
+    private boolean tienePostulacionAceptadaAEntidad(UUID estudianteId, UUID entidadId) {
+        return postulacionRepository.findByEstudiante_IdAndEstado(estudianteId, true).stream()
+                .anyMatch(p -> p.getOfertaEntidad() != null
+                        && p.getOfertaEntidad().getEntidad() != null
+                        && p.getOfertaEntidad().getEntidad().getId().equals(entidadId));
     }
 
     private String guardarArchivo(MultipartFile file, SalaDeChat sala, UUID usuarioId) {
