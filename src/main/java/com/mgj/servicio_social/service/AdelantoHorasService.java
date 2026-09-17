@@ -2,31 +2,39 @@ package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.dto.adelanto.AdelantoHorasRequestDTO;
 import com.mgj.servicio_social.dto.adelanto.AdelantoHorasResponseDTO;
+import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.AdelantoHoras;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.repository.AdelantoHorasRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
+import com.mgj.servicio_social.util.SecurityUtils;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class AdelantoHorasService {
 
-    private final AdelantoHorasRepository adelantoHorasRepository;
-    private final UsuarioRepository usuarioRepository;
     private final AuditoriaService auditoriaService;
 
+    private final AdelantoHorasRepository adelantoHorasRepository;
+    private final UsuarioRepository usuarioRepository;
+
     @Transactional
-    public AdelantoHorasResponseDTO registrarAdelanto(AdelantoHorasRequestDTO dto, UUID idCoordinador) {
+    public AdelantoHorasResponseDTO registrarAdelanto(AdelantoHorasRequestDTO dto) {
+        UUID idCoordinador = SecurityUtils.getCurrentUserId();
+        if (idCoordinador == null) {
+            throw new BadRequestException("No se pudo identificar al coordinador desde el token");
+        }
+
         Usuario estudiante = usuarioRepository.findById(dto.idEstudiante())
                 .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado"));
 
@@ -47,23 +55,23 @@ public class AdelantoHorasService {
                 "Adelanto de horas registrado: estudiante=" + estudiante.getId()
                         + ", horas=" + dto.cantidadHoras());
 
-        return mapToResponse(adelanto);
+        return AdelantoHorasResponseDTO.from(adelanto);
     }
 
     @Transactional(readOnly = true)
     public List<AdelantoHorasResponseDTO> listarAdelantosPorEstudiante(UUID estudianteId) {
         return adelantoHorasRepository.findByEstudiante_Id(estudianteId).stream()
-                .sorted((a, b) -> b.getFechaRegistro().compareTo(a.getFechaRegistro()))
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
+                .sorted(Comparator.comparing(AdelantoHoras::getFechaRegistro).reversed())
+                .map(AdelantoHorasResponseDTO::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public List<AdelantoHorasResponseDTO> listarTodas() {
         return adelantoHorasRepository.findAll().stream()
-                .sorted((a, b) -> b.getFechaRegistro().compareTo(a.getFechaRegistro()))
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
+                .sorted(Comparator.comparing(AdelantoHoras::getFechaRegistro).reversed())
+                .map(AdelantoHorasResponseDTO::from)
+                .toList();
     }
 
     @Transactional
@@ -78,26 +86,5 @@ public class AdelantoHorasService {
         adelantoHorasRepository.delete(adelanto);
 
         auditoriaService.registrar(coordinadorId, "ELIMINACION", detalle);
-    }
-
-    @Transactional(readOnly = true)
-    public BigDecimal getTotalHorasAdelantadas(UUID estudianteId) {
-        BigDecimal total = adelantoHorasRepository.sumHorasAdelantadasByEstudianteId(estudianteId);
-        return total != null ? total : BigDecimal.ZERO;
-    }
-
-    private AdelantoHorasResponseDTO mapToResponse(AdelantoHoras a) {
-        Usuario est = a.getEstudiante();
-        return new AdelantoHorasResponseDTO(
-                a.getId(),
-                a.getCantidadHoras(),
-                a.getActividadesRealizadas(),
-                a.getJustificacion(),
-                a.getFechaRegistro(),
-                est.getId(),
-                est.getNombres() + " " + est.getApellidos(),
-                est.getIdentificacion(),
-                a.getRegistradoPor().getId()
-        );
     }
 }
