@@ -13,9 +13,6 @@ import java.util.UUID;
 public interface AdelantoHorasRepository extends JpaRepository<AdelantoHoras, UUID> {
 
     @EntityGraph(attributePaths = {"estudiante", "registradoPor"})
-    List<AdelantoHoras> findByEstudiante_Id(UUID estudianteId);
-
-    @EntityGraph(attributePaths = {"estudiante", "registradoPor"})
     List<AdelantoHoras> findByEstudiante_IdOrderByFechaRegistroDesc(UUID estudianteId);
 
     @EntityGraph(attributePaths = {"estudiante", "registradoPor"})
