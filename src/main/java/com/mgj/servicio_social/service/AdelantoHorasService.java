@@ -15,8 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -54,12 +54,12 @@ public class AdelantoHorasService {
 
     @Transactional(readOnly = true)
     public List<AdelantoHorasResponseDTO> listarAdelantosPorEstudiante(UUID estudianteId) {
-        return toSortedResponse(adelantoHorasRepository.findByEstudiante_Id(estudianteId));
+        return toResponseList(adelantoHorasRepository.findByEstudiante_IdOrderByFechaRegistroDesc(estudianteId));
     }
 
     @Transactional(readOnly = true)
     public List<AdelantoHorasResponseDTO> listarTodas() {
-        return toSortedResponse(adelantoHorasRepository.findAll());
+        return toResponseList(adelantoHorasRepository.findAllByOrderByFechaRegistroDesc());
     }
 
     @Transactional
@@ -67,18 +67,17 @@ public class AdelantoHorasService {
         AdelantoHoras adelanto = adelantoHorasRepository.findById(idAdelanto)
                 .orElseThrow(() -> new ResourceNotFoundException("Adelanto de horas no encontrado"));
 
-        UUID coordinadorId = adelanto.getRegistradoPor().getId();
+        UUID actorId = resolveCurrentCoordinadorId();
         String detalle = "Adelanto de horas eliminado: estudiante=" + adelanto.getEstudiante().getId()
                 + ", horas=" + adelanto.getCantidadHoras();
 
         adelantoHorasRepository.delete(adelanto);
 
-        auditoriaService.registrar(coordinadorId, "ELIMINACION", detalle);
+        auditoriaService.registrar(actorId, "ELIMINACION", detalle);
     }
 
-    private List<AdelantoHorasResponseDTO> toSortedResponse(List<AdelantoHoras> adelantos) {
+    private List<AdelantoHorasResponseDTO> toResponseList(List<AdelantoHoras> adelantos) {
         return adelantos.stream()
-                .sorted(Comparator.comparing(AdelantoHoras::getFechaRegistro).reversed())
                 .map(AdelantoHorasResponseDTO::from)
                 .toList();
     }
@@ -89,10 +88,7 @@ public class AdelantoHorasService {
     }
 
     private UUID resolveCurrentCoordinadorId() {
-        UUID idCoordinador = SecurityUtils.getCurrentUserId();
-        if (idCoordinador == null) {
-            throw new BadRequestException("No se pudo identificar al coordinador desde el token");
-        }
-        return idCoordinador;
+        return Optional.ofNullable(SecurityUtils.getCurrentUserId())
+                .orElseThrow(() -> new BadRequestException("No se pudo identificar al coordinador desde el token"));
     }
 }
