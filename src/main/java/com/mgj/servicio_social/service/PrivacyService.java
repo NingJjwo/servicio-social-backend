@@ -62,13 +62,15 @@ public class PrivacyService {
 
     @Transactional(readOnly = true)
     public boolean necesitaReaceptacion(UUID usuarioId) {
-        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
-        if (usuario == null) return false;
+        return usuarioRepository.findById(usuarioId)
+                .flatMap(usuario -> politicaRepository.findFirstByActivoTrueOrderByVersionDesc()
+                        .filter(actual -> !aceptoPolitica(usuario, actual)))
+                .isPresent();
+    }
 
-        PoliticaPrivacidad actual = politicaRepository.findFirstByActivoTrueOrderByVersionDesc().orElse(null);
-        if (actual == null) return false;
-
-        return usuario.getIdUltimaPoliticaAceptada() == null || !usuario.getIdUltimaPoliticaAceptada().equals(actual.getId());
+    private boolean aceptoPolitica(Usuario usuario, PoliticaPrivacidad politica) {
+        UUID ultimaAceptada = usuario.getIdUltimaPoliticaAceptada();
+        return ultimaAceptada != null && ultimaAceptada.equals(politica.getId());
     }
 
     @Transactional
