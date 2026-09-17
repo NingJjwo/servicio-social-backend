@@ -15,38 +15,50 @@ import com.mgj.servicio_social.repository.ConvenioRepository;
 import com.mgj.servicio_social.repository.EntidadRepository;
 import com.mgj.servicio_social.repository.OfertaEntidadRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
+
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ConvenioService {
 
-    private static final Logger log = LoggerFactory.getLogger(ConvenioService.class);
+    private static final Set<String> ESTADOS_OFERTA_EXCLUIDOS = Set.of(
+            "SUSPENDIDA", "CANCELADA", "FINALIZADA", "SIN_CUPOS", "INACTIVA"
+    );
+
+    private final ImageService imageService;
+    private final AuditoriaService auditoriaService;
 
     private final ConvenioRepository repository;
     private final EntidadRepository entidadRepository;
     private final OfertaEntidadRepository ofertaEntidadRepository;
-    private final ImageService imageService;
-    private final AuditoriaService auditoriaService;
 
-
+    @Value("${app.documentos-folder}")
+    private String documentosFolder;
 
     @Transactional(readOnly = true)
     public List<ConvenioResumenDTO> findAllConResumen() {
         return repository.findAll().stream()
                 .map(this::mapToResumenDTO)
-                .filter(java.util.Objects::nonNull)
-                .collect(Collectors.toList());
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -60,8 +72,6 @@ public class ConvenioService {
                 .orElseThrow(() -> new ResourceNotFoundException("Convenio no encontrado con el ID proporcionado"));
     }
 
-
-
     @Transactional(readOnly = true)
     public ConvenioDetalleDTO findDetalleById(ConvenioId id) {
         Convenio convenio = findById(id);
@@ -72,23 +82,20 @@ public class ConvenioService {
     public List<ConvenioResumenDTO> findByEntidadEducativaId(UUID entidadEducativaId) {
         return repository.findByEntidadEducativa_Id(entidadEducativaId).stream()
                 .map(this::mapToResumenDTO)
-                .collect(Collectors.toList());
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public List<ConvenioResumenDTO> findByEntidadSsId(UUID entidadSsId) {
         return repository.findByEntidadSs_Id(entidadSsId).stream()
                 .map(this::mapToResumenDTO)
-                .collect(Collectors.toList());
+                .filter(Objects::nonNull)
+                .toList();
     }
 
-
-
-    @Value("${app.documentos-folder}")
-    private String documentosFolder;
-
     @Transactional
-    public ConvenioResumenDTO registrar(ConvenioRequestDTO dto, org.springframework.web.multipart.MultipartFile archivo) {
+    public ConvenioResumenDTO registrar(ConvenioRequestDTO dto, MultipartFile archivo) {
         if (dto.fechaFin().isBefore(dto.fechaInicio())) {
             throw new BadRequestException("La fecha de fin no puede ser anterior a la fecha de inicio");
         }
@@ -102,14 +109,11 @@ public class ConvenioService {
                 ? dto.contrato().trim()
                 : "CONV-" + System.currentTimeMillis() % 100000;
 
-        // Guardar archivo si existe
         String urlDocumento = dto.urlDocumento();
         if (archivo != null && !archivo.isEmpty()) {
             urlDocumento = guardarArchivo(archivo, numContrato);
         }
 
-        // Verificar que no haya un convenio activo vigente entre estas dos entidades
-        // Lo hacemos después de consumir el archivo para evitar CONNECTION_RESET
         boolean existeSolapamiento = repository.findActivosByEntidadSs(dto.idEntSs()).stream()
                 .anyMatch(c -> c.getId().getIdEntEdu().equals(dto.idEntEdu())
                         && !c.getFechaFin().isBefore(dto.fechaInicio()));
@@ -137,28 +141,6 @@ public class ConvenioService {
                 "Convenio creado: contrato=" + numContrato
                 + ", entEdu=" + dto.idEntEdu() + ", entSs=" + dto.idEntSs());
         return result;
-    }
-
-    private String guardarArchivo(org.springframework.web.multipart.MultipartFile file, String contrato) {
-        try {
-            String originalName = file.getOriginalFilename();
-            String extension = "";
-            if (originalName != null && originalName.contains(".")) {
-                extension = originalName.substring(originalName.lastIndexOf("."));
-            }
-            
-            String nombreFinal = "convenio_" + contrato.replaceAll("[^a-zA-Z0-9]", "_") + "_" + System.currentTimeMillis() + extension;
-
-            java.nio.file.Path root = java.nio.file.Paths.get(documentosFolder);
-            if (!java.nio.file.Files.exists(root)) {
-                java.nio.file.Files.createDirectories(root);
-            }
-
-            java.nio.file.Files.copy(file.getInputStream(), root.resolve(nombreFinal), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            return "/api/documentos/" + nombreFinal;
-        } catch (java.io.IOException e) {
-            throw new BadRequestException("Error al guardar el documento del convenio: " + e.getMessage());
-        }
     }
 
     @Transactional
@@ -190,25 +172,17 @@ public class ConvenioService {
                 "Convenio eliminado id=" + id.getId());
     }
 
-
-
-    /** Convenios que vencen en los próximos {@code dias} días y aún están activos. */
     @Transactional(readOnly = true)
     public List<Convenio> findPorVencerEnDias(int dias) {
         LocalDate hoy = LocalDate.now();
         return repository.findByFechaFinBetweenAndActivo(hoy, hoy.plusDays(dias), true);
     }
 
-    /** Convenios ya vencidos que siguen marcados como activos — para desactivación automática. */
     @Transactional(readOnly = true)
     public List<Convenio> findVencidosSinDesactivar() {
         return repository.findByFechaFinBeforeAndActivo(LocalDate.now(), true);
     }
 
-    /**
-     * Desactiva el convenio y suspende las plazas (ofertas) de la entidad receptora.
-     * Reutiliza {@link OfertaEntidadRepository} para poner las plazas en estado SUSPENDIDA.
-     */
     @Transactional
     public void vencerConvenio(Convenio convenio) {
         convenio.setActivo(false);
@@ -228,29 +202,49 @@ public class ConvenioService {
                 + " | " + plazasSuspendidas + " plazas suspendidas");
     }
 
+    private String guardarArchivo(MultipartFile file, String contrato) {
+        try {
+            String originalName = file.getOriginalFilename();
+            String extension = "";
+            if (originalName != null && originalName.contains(".")) {
+                extension = originalName.substring(originalName.lastIndexOf("."));
+            }
 
+            String nombreFinal = "convenio_" + contrato.replaceAll("[^a-zA-Z0-9]", "_") + "_" + System.currentTimeMillis() + extension;
 
-    /** Calcula el estado del convenio según la fecha actual. */
+            Path root = Paths.get(documentosFolder);
+            if (!Files.exists(root)) {
+                Files.createDirectories(root);
+            }
+
+            Files.copy(file.getInputStream(), root.resolve(nombreFinal), StandardCopyOption.REPLACE_EXISTING);
+            return "/api/documentos/" + nombreFinal;
+        } catch (IOException e) {
+            throw new BadRequestException("Error al guardar el documento del convenio: " + e.getMessage());
+        }
+    }
+
     private EstadoConvenio calcularEstado(Convenio c) {
         LocalDate hoy = LocalDate.now();
-        if (c.getFechaFin().isBefore(hoy)) return EstadoConvenio.VENCIDO;
-        if (c.getFechaFin().isBefore(hoy.plusDays(30))) return EstadoConvenio.POR_RENOVAR;
+        if (c.getFechaFin().isBefore(hoy)) {
+            return EstadoConvenio.VENCIDO;
+        }
+        if (c.getFechaFin().isBefore(hoy.plusDays(30))) {
+            return EstadoConvenio.POR_RENOVAR;
+        }
         return EstadoConvenio.ACTIVO;
     }
 
     private int contarCuposDisponibles(UUID idEntSs) {
-        if (idEntSs == null) return 0;
+        if (idEntSs == null) {
+            return 0;
+        }
         try {
             return ofertaEntidadRepository.findByEntidad_Id(idEntSs).stream()
                     .filter(o -> o.getCupos() != null && o.getCupos() > 0)
                     .filter(o -> {
                         String est = o.getEstado();
-                        if (est == null || est.isBlank()) return true;
-                        return !"SUSPENDIDA".equalsIgnoreCase(est)
-                                && !"CANCELADA".equalsIgnoreCase(est)
-                                && !"FINALIZADA".equalsIgnoreCase(est)
-                                && !"SIN_CUPOS".equalsIgnoreCase(est)
-                                && !"INACTIVA".equalsIgnoreCase(est);
+                        return est == null || est.isBlank() || !ESTADOS_OFERTA_EXCLUIDOS.contains(est.toUpperCase());
                     })
                     .mapToInt(OfertaEntidad::getCupos)
                     .sum();
@@ -314,10 +308,9 @@ public class ConvenioService {
             );
         } catch (Exception e) {
             log.error("ERROR CRÍTICO mapeando convenio {}: {}", c != null ? c.getContrato() : "null", e.getMessage(), e);
-            // En lugar de lanzar excepción, devolvemos un objeto básico para no romper toda la lista
             return new ConvenioResumenDTO(
                     c != null && c.getId() != null ? c.getId().getId() : UUID.randomUUID(),
-                    null, null, "ERROR DE DATOS", null, null, false, 
+                    null, null, "ERROR DE DATOS", null, null, false,
                     EstadoConvenio.VENCIDO, "Error", "Error", "N/A", "N/A", null, 0
             );
         }
