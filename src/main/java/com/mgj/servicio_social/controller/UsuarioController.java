@@ -8,6 +8,7 @@ import com.mgj.servicio_social.service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -77,7 +78,7 @@ public class UsuarioController {
     @PutMapping("/{id}")
     public UsuarioResponseDTO update(
             @Parameter(description = "UUID personal referenciado a cambiar") @PathVariable UUID id,
-            @RequestBody UsuarioUpdateRequest request) {
+            @Valid @RequestBody UsuarioUpdateRequest request) {
         return service.update(id, request);
     }
 
