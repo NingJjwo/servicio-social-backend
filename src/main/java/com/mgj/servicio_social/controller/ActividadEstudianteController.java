@@ -89,7 +89,7 @@ public class ActividadEstudianteController {
     public ActividadEstudianteResponseDTO calificar(
             @Parameter(description = "ID del registro") @PathVariable UUID id,
             @Valid @RequestBody CalificarRequestDTO dto) {
-        return service.calificar(id, dto.calificacion(), dto.observacion(), dto.retroalimentacionEnt());
+        return service.calificar(id, dto);
     }
 
     @Operation(summary = "Eliminar seguimiento", description = "Borra el registro de la participación de un estudiante frente a una actividad.")

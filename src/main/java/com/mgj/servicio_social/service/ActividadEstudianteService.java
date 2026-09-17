@@ -2,6 +2,7 @@ package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.dto.ActividadDTO.ActividadEstudianteRequestDTO;
 import com.mgj.servicio_social.dto.ActividadDTO.ActividadEstudianteResponseDTO;
+import com.mgj.servicio_social.dto.ActividadDTO.CalificarRequestDTO;
 import com.mgj.servicio_social.event.BitacoraRechazadaEvent;
 import com.mgj.servicio_social.event.NuevaEvidenciaActividadEvent;
 import com.mgj.servicio_social.exception.BadRequestException;
@@ -105,14 +106,16 @@ public class ActividadEstudianteService {
     }
 
     @Transactional
-    public ActividadEstudianteResponseDTO calificar(UUID id, BigDecimal calificacion, String observacion,
-            String retroalimentacionEnt) {
+    public ActividadEstudianteResponseDTO calificar(UUID id, CalificarRequestDTO dto) {
         ActividadEstudiante entity = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Registro de actividad no encontrado con ID: " + id));
 
+        BigDecimal calificacion = dto.calificacion();
+        String observacion = dto.observacion();
+
         entity.setCalificacion(calificacion);
         entity.setObservacion(observacion);
-        entity.setRetroalimentacionEnt(retroalimentacionEnt);
+        entity.setRetroalimentacionEnt(dto.retroalimentacionEnt());
         entity.setAsistencia(true);
 
         ActividadEstudiante saved = repository.save(entity);
