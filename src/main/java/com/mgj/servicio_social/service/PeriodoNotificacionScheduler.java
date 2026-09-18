@@ -5,6 +5,7 @@ import com.mgj.servicio_social.repository.ActividadEstudianteRepository;
 import com.mgj.servicio_social.repository.ConfiguracionRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
 import com.mgj.servicio_social.util.UserNameFormatter;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -17,9 +18,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.function.Function;
 
-/**
- * Enviar recordatorio a estudiantes con horas incompletas cuando falten 10 días para el cierre del periodo.
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -34,9 +32,6 @@ public class PeriodoNotificacionScheduler {
     private final ConfiguracionRepository configuracionRepository;
     private final EmailService emailService;
 
-    /**
-     * Se ejecuta diariamente a las 7:00 AM, es una tarea programada. 
-     */
     @Scheduled(cron = "0 0 7 * * *")
     public void verificarCierrePeriodoYNotificar() {
         log.info(" Iniciando verificación de fecha límite de periodo académico...");
@@ -47,14 +42,16 @@ public class PeriodoNotificacionScheduler {
             return;
         }
 
-        LocalDate hoy = LocalDate.now();
-        long diasRestantes = ChronoUnit.DAYS.between(hoy, fechaCierre);
-
+        long diasRestantes = ChronoUnit.DAYS.between(LocalDate.now(), fechaCierre);
         if (diasRestantes != 10) {
             log.info(" Faltan {} días para el cierre (Se notifica a los 10 días exactamente). Omitiendo.", diasRestantes);
             return;
         }
 
+        notificarEstudiantesConHorasIncompletas(fechaCierre, diasRestantes);
+    }
+
+    private void notificarEstudiantesConHorasIncompletas(LocalDate fechaCierre, long diasRestantes) {
         double metaHoras = obtenerMetaHoras();
         String fechaFormateada = fechaCierre.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         List<Usuario> estudiantesActivos = usuarioRepository.findByActivo(true);
@@ -65,23 +62,30 @@ public class PeriodoNotificacionScheduler {
         for (Usuario est : estudiantesActivos) {
             if (est.getCorreo() == null || est.getCorreo().isBlank()) continue;
 
-            BigDecimal horasSum = actividadEstudianteRepository.sumHorasValidadasByEstudianteId(est.getId());
-            double horasValidadas = horasSum != null ? horasSum.doubleValue() : 0.0;
-
+            double horasValidadas = horasValidadasDe(est);
             if (horasValidadas < metaHoras) {
-                emailService.enviarRecordatorioCierrePeriodo(
-                        est.getCorreo(),
-                        UserNameFormatter.format(est),
-                        horasValidadas,
-                        metaHoras,
-                        (int) diasRestantes,
-                        fechaFormateada
-                );
+                enviarRecordatorio(est, horasValidadas, metaHoras, diasRestantes, fechaFormateada);
                 notificados++;
             }
         }
 
         log.info("Verificación completada. Notificaciones enviadas a {} estudiante(s) con horas incompletas.", notificados);
+    }
+
+    private double horasValidadasDe(Usuario est) {
+        BigDecimal horasSum = actividadEstudianteRepository.sumHorasValidadasByEstudianteId(est.getId());
+        return horasSum != null ? horasSum.doubleValue() : 0.0;
+    }
+
+    private void enviarRecordatorio(Usuario est, double horasValidadas, double metaHoras, long diasRestantes, String fechaFormateada) {
+        emailService.enviarRecordatorioCierrePeriodo(
+                est.getCorreo(),
+                UserNameFormatter.format(est),
+                horasValidadas,
+                metaHoras,
+                (int) diasRestantes,
+                fechaFormateada
+        );
     }
 
     private LocalDate obtenerFechaCierre() {
