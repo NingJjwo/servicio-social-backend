@@ -48,23 +48,7 @@ public class PrivacyService {
         PoliticaPrivacidad politica = politicaRepository.findById(politicaId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Política no encontrada"));
 
-        UsuarioConsentimiento consentimiento = UsuarioConsentimiento.builder()
-                .usuario(usuario)
-                .politica(politica)
-                .esMenor(esMenor)
-                .acudienteNombre(acudienteNombre)
-                .ipDireccion(ip)
-                .build();
-
-        consentimientoRepository.save(consentimiento);
-
-        usuario.setIdUltimaPoliticaAceptada(politicaId);
-        usuarioRepository.save(usuario);
-
-        auditoriaService.registrar(usuarioId, "CREACION",
-                "Consentimiento de privacidad registrado: politica=" + politicaId
-                + ", usuario=" + usuarioId);
-        log.info("[Privacy] Consentimiento registrado para usuario {} (Política v{})", usuarioId, politica.getVersion());
+        guardarConsentimiento(usuario, politica, esMenor, acudienteNombre, ip);
     }
 
     @Transactional(readOnly = true)
@@ -73,11 +57,6 @@ public class PrivacyService {
                 .flatMap(usuario -> politicaRepository.findFirstByActivoTrueOrderByVersionDesc()
                         .filter(actual -> !aceptoPolitica(usuario, actual)))
                 .isPresent();
-    }
-
-    private boolean aceptoPolitica(Usuario usuario, PoliticaPrivacidad politica) {
-        UUID ultimaAceptada = usuario.getIdUltimaPoliticaAceptada();
-        return ultimaAceptada != null && ultimaAceptada.equals(politica.getId());
     }
 
     @Transactional
@@ -145,5 +124,31 @@ public class PrivacyService {
         auditoriaService.registrar(usuarioId, "EDICION",
                 "Usuario anonimizado id=" + usuarioId);
         log.info("[Privacy] Usuario {} anonimizado correctamente", usuarioId);
+    }
+
+    private boolean aceptoPolitica(Usuario usuario, PoliticaPrivacidad politica) {
+        UUID ultimaAceptada = usuario.getIdUltimaPoliticaAceptada();
+        return ultimaAceptada != null && ultimaAceptada.equals(politica.getId());
+    }
+
+    private void guardarConsentimiento(Usuario usuario, PoliticaPrivacidad politica, Boolean esMenor,
+                                       String acudienteNombre, String ip) {
+        UsuarioConsentimiento consentimiento = UsuarioConsentimiento.builder()
+                .usuario(usuario)
+                .politica(politica)
+                .esMenor(esMenor)
+                .acudienteNombre(acudienteNombre)
+                .ipDireccion(ip)
+                .build();
+
+        consentimientoRepository.save(consentimiento);
+
+        usuario.setIdUltimaPoliticaAceptada(politica.getId());
+        usuarioRepository.save(usuario);
+
+        auditoriaService.registrar(usuario.getId(), "CREACION",
+                "Consentimiento de privacidad registrado: politica=" + politica.getId()
+                + ", usuario=" + usuario.getId());
+        log.info("[Privacy] Consentimiento registrado para usuario {} (Política v{})", usuario.getId(), politica.getVersion());
     }
 }
