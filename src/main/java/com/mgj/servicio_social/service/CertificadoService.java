@@ -86,12 +86,7 @@ public class CertificadoService {
         String evento = yaGenero ? EVENTO_REIMPRESO : EVENTO_GENERADO;
         String nombreArchivo = generarNombreArchivo(estudiante);
 
-        Entidad entSsObj = resolverEntidadSs(estudiante);
-        String representanteSs = obtenerNombreRepresentanteSs(entSsObj);
-        String coordinadorEdu = obtenerNombreCoordinadorEdu(estudiante.getEntidadEducativa(), generadoPor);
-
-        byte[] pdfBytes = certificadoPdfExporter.export(
-                estudiante, estado, entSsObj, representanteSs, coordinadorEdu, generadoPor);
+        byte[] pdfBytes = generarPdf(estudiante, estado, generadoPor);
 
         registrarTrazabilidad(estudianteId, evento, generadoPor, nombreArchivo);
         publicarEventoDisponible(estudiante, evento, generadoPor);
@@ -131,6 +126,14 @@ public class CertificadoService {
                         t.getGeneradoPor(),
                         t.getArchivoNombre()))
                 .toList();
+    }
+
+    private byte[] generarPdf(Usuario estudiante, CertificadoEstadoDTO estado, String generadoPor) {
+        Entidad entSsObj = resolverEntidadSs(estudiante);
+        String representanteSs = obtenerNombreRepresentanteSs(entSsObj);
+        String coordinadorEdu = obtenerNombreCoordinadorEdu(estudiante.getEntidadEducativa(), generadoPor);
+        return certificadoPdfExporter.export(
+                estudiante, estado, entSsObj, representanteSs, coordinadorEdu, generadoPor);
     }
 
     private String generarNombreArchivo(Usuario estudiante) {
