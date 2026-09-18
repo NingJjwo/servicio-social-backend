@@ -244,7 +244,18 @@ public class EstudianteImportService {
     private void registrarEstudiante(FilaImportacion fila, UUID entidadEduId) {
         String clave = generarClaveTemporal();
 
-        RegisterRequestDTO dto = new RegisterRequestDTO(
+        RegisterRequestDTO dto = buildRegisterRequest(fila, entidadEduId, clave);
+
+        authService.registrarEstudiante(dto);
+        try {
+            emailService.sendStudentCredentials(fila.correo(), fila.nombres() + " " + fila.apellidos(), clave);
+        } catch (Exception e) {
+            log.warn("Usuario creado pero fallo envio de credenciales: {}", e.getMessage());
+        }
+    }
+
+    private RegisterRequestDTO buildRegisterRequest(FilaImportacion fila, UUID entidadEduId, String clave) {
+        return new RegisterRequestDTO(
                 fila.identificacion(),
                 fila.idTipoIdentificacion(),
                 fila.nombres(),
@@ -261,13 +272,6 @@ public class EstudianteImportService {
                 true,
                 fila.acudiente()
         );
-
-        authService.registrarEstudiante(dto);
-        try {
-            emailService.sendStudentCredentials(fila.correo(), fila.nombres() + " " + fila.apellidos(), clave);
-        } catch (Exception e) {
-            log.warn("Usuario creado pero fallo envio de credenciales: {}", e.getMessage());
-        }
     }
 
     private boolean estaVacia(Row row) {
