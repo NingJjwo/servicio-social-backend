@@ -55,30 +55,10 @@ public class PostulacionEstudianteService {
 
     @Transactional
     public PostulacionResponseDTO save(PostulacionRequestDTO dto) {
-        if (dto.idEstudiante() == null || dto.idOfertaEntSs() == null) {
-            throw new BadRequestException("El estudiante y la oferta son obligatorios");
-        }
+        validarCamposObligatorios(dto);
+        validarNoDuplicada(dto);
 
-        List<PostulacionEstudiante> existentes = repository.findByEstudianteId(dto.idEstudiante());
-        boolean yaPostulado = existentes.stream()
-                .anyMatch(p -> esPostulacionActivaAOferta(p, dto.idOfertaEntSs()));
-
-        if (yaPostulado) {
-            throw new BadRequestException("El estudiante ya se encuentra postulado a esta oferta");
-        }
-
-        PostulacionEstudiante entity = new PostulacionEstudiante();
-        entity.setEstado(false);
-        entity.setFechaAceptado(null);
-        entity.setRechazado(false);
-
-        Usuario estudiante = usuarioRepository.findById(dto.idEstudiante())
-                .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado con ID: " + dto.idEstudiante()));
-        entity.setEstudiante(estudiante);
-
-        OfertaEntidad oferta = ofertaEntidadRepository.findById(dto.idOfertaEntSs())
-                .orElseThrow(() -> new ResourceNotFoundException("Oferta no encontrada con ID: " + dto.idOfertaEntSs()));
-        entity.setOfertaEntidad(oferta);
+        PostulacionEstudiante entity = buildEntity(dto);
 
         PostulacionResponseDTO result = mapToResponseDTO(repository.save(entity));
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
@@ -123,6 +103,36 @@ public class PostulacionEstudianteService {
 
         eventPublisher.publishEvent(new PostulacionEstadoChangedEvent(this, saved, true));
         return result;
+    }
+
+    private void validarCamposObligatorios(PostulacionRequestDTO dto) {
+        if (dto.idEstudiante() == null || dto.idOfertaEntSs() == null) {
+            throw new BadRequestException("El estudiante y la oferta son obligatorios");
+        }
+    }
+
+    private void validarNoDuplicada(PostulacionRequestDTO dto) {
+        boolean yaPostulado = repository.findByEstudianteId(dto.idEstudiante()).stream()
+                .anyMatch(p -> esPostulacionActivaAOferta(p, dto.idOfertaEntSs()));
+        if (yaPostulado) {
+            throw new BadRequestException("El estudiante ya se encuentra postulado a esta oferta");
+        }
+    }
+
+    private PostulacionEstudiante buildEntity(PostulacionRequestDTO dto) {
+        PostulacionEstudiante entity = new PostulacionEstudiante();
+        entity.setEstado(false);
+        entity.setFechaAceptado(null);
+        entity.setRechazado(false);
+
+        Usuario estudiante = usuarioRepository.findById(dto.idEstudiante())
+                .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado con ID: " + dto.idEstudiante()));
+        entity.setEstudiante(estudiante);
+
+        OfertaEntidad oferta = ofertaEntidadRepository.findById(dto.idOfertaEntSs())
+                .orElseThrow(() -> new ResourceNotFoundException("Oferta no encontrada con ID: " + dto.idOfertaEntSs()));
+        entity.setOfertaEntidad(oferta);
+        return entity;
     }
 
     private boolean esPostulacionActivaAOferta(PostulacionEstudiante postulacion, UUID ofertaId) {
