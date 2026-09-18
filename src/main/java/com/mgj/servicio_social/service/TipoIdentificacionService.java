@@ -15,8 +15,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TipoIdentificacionService {
 
-    private final TipoIdentificacionRepository repository;
     private final AuditoriaService auditoriaService;
+
+    private final TipoIdentificacionRepository repository;
 
     @Transactional(readOnly = true)
     public List<TipoIdentificacion> findAll() {
