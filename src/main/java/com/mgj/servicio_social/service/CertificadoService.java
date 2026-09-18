@@ -109,9 +109,10 @@ public class CertificadoService {
         registrarTrazabilidad(estudianteId, EVENTO_VALIDADO, coordinadorId, null);
 
         Usuario estudiante = usuarioRepository.findById(estudianteId).orElse(null);
-        if (estudiante != null) {
-            publicarEventoDisponible(estudiante, EVENTO_VALIDADO, coordinadorId);
+        if (estudiante == null) {
+            return;
         }
+        publicarEventoDisponible(estudiante, EVENTO_VALIDADO, coordinadorId);
     }
 
     @Transactional(readOnly = true)
