@@ -14,9 +14,7 @@ public class JacksonConfig {
     @Primary
     public ObjectMapper objectMapper() {
         ObjectMapper mapper = new ObjectMapper();
-        // Registro manual del módulo de fechas para Java 8+
         mapper.registerModule(new JavaTimeModule());
-        // Configuración para que las fechas se vean como YYYY-MM-DD y no como números
         mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         return mapper;
     }
