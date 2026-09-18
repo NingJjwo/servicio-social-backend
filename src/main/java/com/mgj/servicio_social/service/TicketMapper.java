@@ -7,6 +7,7 @@ import com.mgj.servicio_social.model.TicketInteraction;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.repository.TicketInteractionRepository;
 import com.mgj.servicio_social.util.UserNameFormatter;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
