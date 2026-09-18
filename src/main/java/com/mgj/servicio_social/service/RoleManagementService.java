@@ -142,9 +142,10 @@ public class RoleManagementService {
             page = usersResource.list(first, KEYCLOAK_BATCH_SIZE);
             for (UserRepresentation user : page) {
                 String correo = user.getEmail() != null ? user.getEmail() : user.getUsername();
-                if (correo != null) {
-                    byCorreo.putIfAbsent(normalizarCorreo(correo), user);
+                if (correo == null) {
+                    continue;
                 }
+                byCorreo.putIfAbsent(normalizarCorreo(correo), user);
             }
             first += page.size();
         } while (page.size() == KEYCLOAK_BATCH_SIZE);
