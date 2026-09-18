@@ -9,6 +9,7 @@ import com.mgj.servicio_social.model.PostulacionEstudiante;
 import com.mgj.servicio_social.repository.PostulacionEstudianteRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
 import com.mgj.servicio_social.repository.OfertaEntidadRepository;
+import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.util.SecurityUtils;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.sql.Timestamp;
@@ -166,14 +168,9 @@ public class PostulacionEstudianteService {
     }
 
     private PostulacionResponseDTO mapToResponseDTO(PostulacionEstudiante entity) {
-        String nombreFinal = null;
-        if (entity.getOfertaEntidad() != null) {
-            String nombreOferta = entity.getOfertaEntidad().getNombre();
-            String nombreEntidad = (entity.getOfertaEntidad().getEntidad() != null)
-                    ? entity.getOfertaEntidad().getEntidad().getNombre()
-                    : "Entidad desconocida";
-            nombreFinal = nombreEntidad + " · " + nombreOferta;
-        }
+        String nombreFinal = Optional.ofNullable(entity.getOfertaEntidad())
+                .map(oferta -> nombreEntidadOferta(oferta) + " · " + oferta.getNombre())
+                .orElse(null);
 
         return new PostulacionResponseDTO(
                 entity.getId(),
@@ -183,5 +180,11 @@ public class PostulacionEstudianteService {
                 entity.getEstado(),
                 entity.getFechaAceptado(),
                 entity.getRechazado());
+    }
+
+    private String nombreEntidadOferta(OfertaEntidad oferta) {
+        return Optional.ofNullable(oferta.getEntidad())
+                .map(Entidad::getNombre)
+                .orElse("Entidad desconocida");
     }
 }
