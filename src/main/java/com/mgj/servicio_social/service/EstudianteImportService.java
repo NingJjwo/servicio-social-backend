@@ -2,11 +2,13 @@ package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.dto.RegisterRequestDTO;
 import com.mgj.servicio_social.dto.estudianteimport.EstudianteImportResultadoDTO;
+import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.model.Grado;
 import com.mgj.servicio_social.model.TipoIdentificacion;
 import com.mgj.servicio_social.repository.GradoRepository;
 import com.mgj.servicio_social.repository.TipoIdentificacionRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.Cell;
@@ -39,17 +41,18 @@ public class EstudianteImportService {
     private static final DataFormatter FORMATTER = new DataFormatter();
     private static final int HEADER_ROW = 0;
 
-    private final UsuarioRepository usuarioRepository;
-    private final TipoIdentificacionRepository tipoIdentificacionRepository;
-    private final GradoRepository gradoRepository;
-    private final AuthService authService;
-    private final EmailService emailService;
-
     public static final List<String> ENCABEZADOS = List.of(
             "Nombres", "Apellidos", "Tipo de Documento", "Número de Documento",
             "Género", "Correo", "Grado", "Teléfono", "Dirección",
             "Fecha de Nacimiento", "Acudiente"
     );
+
+    private final UsuarioRepository usuarioRepository;
+    private final TipoIdentificacionRepository tipoIdentificacionRepository;
+    private final GradoRepository gradoRepository;
+
+    private final AuthService authService;
+    private final EmailService emailService;
 
     public byte[] generarPlantilla() {
         try (var is = getClass().getResourceAsStream("/plantilla_estudiantes.xlsx")) {
@@ -59,6 +62,95 @@ public class EstudianteImportService {
         } catch (Exception ignored) {
         }
         return construirPlantillaDinamica();
+    }
+
+    public EstudianteImportResultadoDTO importar(MultipartFile archivo, UUID entidadEduId) {
+        validarArchivo(archivo);
+
+        try (Workbook workbook = WorkbookFactory.create(archivo.getInputStream())) {
+            Sheet sheet = workbook.getSheetAt(0);
+            if (sheet.getPhysicalNumberOfRows() == 0) {
+                return EstudianteImportResultadoDTO.vacio();
+            }
+
+            validarEncabezados(sheet.getRow(HEADER_ROW));
+
+            if (sheet.getPhysicalNumberOfRows() <= 1) {
+                return EstudianteImportResultadoDTO.vacio();
+            }
+
+            return procesarFilas(sheet, entidadEduId);
+        } catch (IOException e) {
+            throw new BadRequestException("No se pudo leer el archivo Excel: " + e.getMessage());
+        }
+    }
+
+    private void validarArchivo(MultipartFile archivo) {
+        if (archivo == null || archivo.isEmpty()) {
+            throw new BadRequestException("Debe adjuntar un archivo Excel");
+        }
+    }
+
+    private EstudianteImportResultadoDTO procesarFilas(Sheet sheet, UUID entidadEduId) {
+        Map<String, UUID> tiposIdentificacion = cargarTiposIdentificacion();
+        Map<String, UUID> grados = cargarGrados(entidadEduId);
+
+        Set<String> correosProcesados = new HashSet<>();
+        Set<String> identificacionesProcesadas = new HashSet<>();
+
+        int creados = 0;
+        int omitidos = 0;
+        int filasProcesadas = 0;
+        List<EstudianteImportResultadoDTO.ErrorImportacionDTO> errores = new ArrayList<>();
+
+        for (int i = 1; i <= sheet.getLastRowNum(); i++) {
+            Row row = sheet.getRow(i);
+            if (row == null || estaVacia(row)) continue;
+
+            filasProcesadas++;
+            EstudianteImportResultadoDTO.ErrorImportacionDTO error = procesarFila(
+                    row, i + 1, tiposIdentificacion, grados, entidadEduId,
+                    correosProcesados, identificacionesProcesadas);
+            if (error == null) {
+                creados++;
+            } else {
+                omitidos++;
+                errores.add(error);
+            }
+        }
+
+        return new EstudianteImportResultadoDTO(filasProcesadas, creados, omitidos, errores);
+    }
+
+    private EstudianteImportResultadoDTO.ErrorImportacionDTO procesarFila(
+            Row row,
+            int filaNumero,
+            Map<String, UUID> tiposIdentificacion,
+            Map<String, UUID> grados,
+            UUID entidadEduId,
+            Set<String> correosProcesados,
+            Set<String> identificacionesProcesadas
+    ) {
+        FilaImportacion fila;
+        try {
+            fila = FilaImportacion.leer(row, tiposIdentificacion, grados);
+        } catch (Exception e) {
+            return nuevoError(filaNumero, null, e.getMessage());
+        }
+
+        String razonDuplicado = detectarDuplicado(fila, correosProcesados, identificacionesProcesadas);
+        if (razonDuplicado != null) {
+            return nuevoError(filaNumero, fila.correo(), razonDuplicado);
+        }
+
+        try {
+            registrarEstudiante(fila, entidadEduId);
+            correosProcesados.add(fila.correo().toLowerCase());
+            identificacionesProcesadas.add(fila.identificacion());
+            return null;
+        } catch (Exception e) {
+            return nuevoError(filaNumero, fila.correo(), "No se pudo registrar: " + mensajeDe(e));
+        }
     }
 
     private byte[] construirPlantillaDinamica() {
@@ -83,76 +175,6 @@ public class EstudianteImportService {
             return out.toByteArray();
         } catch (IOException e) {
             throw new RuntimeException("No se pudo generar la plantilla de estudiantes", e);
-        }
-    }
-
-    public EstudianteImportResultadoDTO importar(MultipartFile archivo, UUID entidadEduId) {
-        if (archivo == null || archivo.isEmpty()) {
-            throw new IllegalArgumentException("Debe adjuntar un archivo Excel");
-        }
-
-        try (Workbook workbook = WorkbookFactory.create(archivo.getInputStream())) {
-            Sheet sheet = workbook.getSheetAt(0);
-            if (sheet.getPhysicalNumberOfRows() == 0) {
-                return EstudianteImportResultadoDTO.vacio();
-            }
-
-            validarEncabezados(sheet.getRow(HEADER_ROW));
-
-            if (sheet.getPhysicalNumberOfRows() <= 1) {
-                return EstudianteImportResultadoDTO.vacio();
-            }
-
-            Map<String, UUID> tiposIdentificacion = cargarTiposIdentificacion();
-            Map<String, UUID> grados = cargarGrados(entidadEduId);
-
-            Set<String> correosProcesados = new HashSet<>();
-            Set<String> identificacionesProcesadas = new HashSet<>();
-
-            int creados = 0;
-            int omitidos = 0;
-            int filasProcesadas = 0;
-            List<EstudianteImportResultadoDTO.ErrorImportacionDTO> errores = new ArrayList<>();
-
-            for (int i = 1; i <= sheet.getLastRowNum(); i++) {
-                Row row = sheet.getRow(i);
-                if (row == null || estaVacia(row)) {
-                    continue;
-                }
-                filasProcesadas++;
-                int filaNumero = i + 1;
-
-                FilaImportacion fila;
-                try {
-                    fila = FilaImportacion.leer(row, tiposIdentificacion, grados);
-                } catch (Exception e) {
-                    omitidos++;
-                    errores.add(nuevoError(filaNumero, null, e.getMessage()));
-                    continue;
-                }
-
-                String razonDuplicado = detectarDuplicado(fila, correosProcesados, identificacionesProcesadas);
-                if (razonDuplicado != null) {
-                    omitidos++;
-                    errores.add(nuevoError(filaNumero, fila.correo(), razonDuplicado));
-                    continue;
-                }
-
-                try {
-                    registrarEstudiante(fila, entidadEduId);
-                    correosProcesados.add(fila.correo().toLowerCase());
-                    identificacionesProcesadas.add(fila.identificacion());
-                    creados++;
-                } catch (Exception e) {
-                    omitidos++;
-                    errores.add(nuevoError(filaNumero, fila.correo(),
-                            "No se pudo registrar: " + mensajeDe(e)));
-                }
-            }
-
-            return new EstudianteImportResultadoDTO(filasProcesadas, creados, omitidos, errores);
-        } catch (IOException e) {
-            throw new IllegalArgumentException("No se pudo leer el archivo Excel: " + e.getMessage());
         }
     }
 
@@ -190,13 +212,13 @@ public class EstudianteImportService {
 
     private void validarEncabezados(Row headerRow) {
         if (headerRow == null) {
-            throw new IllegalArgumentException("El archivo no tiene encabezados. Descargue la plantilla para el formato correcto.");
+            throw new BadRequestException("El archivo no tiene encabezados. Descargue la plantilla para el formato correcto.");
         }
         for (int i = 0; i < ENCABEZADOS.size(); i++) {
             Cell cell = headerRow.getCell(i);
             String valor = cell == null ? "" : FORMATTER.formatCellValue(cell).trim();
             if (!ENCABEZADOS.get(i).equalsIgnoreCase(valor)) {
-                throw new IllegalArgumentException(
+                throw new BadRequestException(
                         "Encabezado inválido en la columna " + (i + 1) +
                                 " (esperado: '" + ENCABEZADOS.get(i) + "', encontrado: '" + valor + "')");
             }
