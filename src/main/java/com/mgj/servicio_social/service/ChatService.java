@@ -95,16 +95,7 @@ public class ChatService {
 
         String archivoNombre = resolverArchivo(salaId, requestDTO, currentUserId);
 
-        MensajeChat mensaje = MensajeChat.builder()
-                .sala(sala)
-                .enviadoPorId(currentUserId)
-                .esEstudiante(esEstudiante)
-                .contenido(requestDTO.contenido())
-                .archivo(archivoNombre)
-                .leido(false)
-                .build();
-
-        MensajeChat guardado = mensajeRepository.save(mensaje);
+        MensajeChat guardado = guardarMensaje(sala, currentUserId, esEstudiante, requestDTO, archivoNombre);
         MensajeResponseDTO responseDTO = mapMensajeToDTO(guardado);
 
         messagingTemplate.convertAndSend("/topic/salas/" + salaId, responseDTO);
@@ -126,6 +117,19 @@ public class ChatService {
         return mensajeRepository.findBySala_IdOrderByFechaCreacionAsc(salaId).stream()
                 .map(this::mapMensajeToDTO)
                 .toList();
+    }
+
+    private MensajeChat guardarMensaje(SalaDeChat sala, UUID currentUserId, boolean esEstudiante,
+                                       MensajeRequestDTO requestDTO, String archivoNombre) {
+        MensajeChat mensaje = MensajeChat.builder()
+                .sala(sala)
+                .enviadoPorId(currentUserId)
+                .esEstudiante(esEstudiante)
+                .contenido(requestDTO.contenido())
+                .archivo(archivoNombre)
+                .leido(false)
+                .build();
+        return mensajeRepository.save(mensaje);
     }
 
     private void authorizeUsuarioContraSala(Usuario currentUser, UUID currentUserId, UUID estudianteId, UUID entidadId) {
