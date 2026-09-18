@@ -134,29 +134,36 @@ public class DashboardService {
     }
 
     private ResumenDashboardDTO buildResumenDTO(List<Object[]> counts) {
-        Map<String, Long> conteoPorEstado = counts.stream()
-                .collect(Collectors.toMap(
-                        row -> (String) row[0],
-                        row -> ((Number) row[1]).longValue(),
-                        Long::sum
-                ));
+        Map<String, Long> conteoPorEstado = agruparPorEstado(counts);
 
         long completados = conteoPorEstado.getOrDefault("Finalizado", 0L);
         long enProceso = conteoPorEstado.getOrDefault("En proceso", 0L);
         long sinIniciar = conteoPorEstado.getOrDefault("Iniciado", 0L);
         long total = conteoPorEstado.values().stream().mapToLong(Long::longValue).sum();
 
-        double cumplimiento = total > 0
-                ? Math.round(((double) completados / total * 100.0) * 100.0) / 100.0
-                : 0.0;
-
         return ResumenDashboardDTO.builder()
                 .totalEstudiantes(total)
                 .completados(completados)
                 .enProceso(enProceso)
                 .sinIniciar(sinIniciar)
-                .porcentajeCumplimientoGlobal(cumplimiento)
+                .porcentajeCumplimientoGlobal(calcularCumplimiento(completados, total))
                 .build();
+    }
+
+    private Map<String, Long> agruparPorEstado(List<Object[]> counts) {
+        return counts.stream()
+                .collect(Collectors.toMap(
+                        row -> (String) row[0],
+                        row -> ((Number) row[1]).longValue(),
+                        Long::sum
+                ));
+    }
+
+    private double calcularCumplimiento(long completados, long total) {
+        if (total == 0) {
+            return 0.0;
+        }
+        return Math.round(((double) completados / total * 100.0) * 100.0) / 100.0;
     }
 
     private SeguimientoEstudianteDTO mapToSeguimientoDTO(VistaSeguimientoEstudiante v, LocalDateTime ago, Set<UUID> validados) {
