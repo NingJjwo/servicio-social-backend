@@ -149,7 +149,7 @@ public class EmailService {
                 "porcentaje", porcentaje,
                 "fechaCierre", orDefault(fechaCierre, "Próximamente")
         );
-        sendEmail(destinatario, "⚠️ Recordatorio: " + diasRestantes + " días para el Cierre de Periodo - Servicio Social",
+        sendEmail(destinatario, "Recordatorio: " + diasRestantes + " días para el Cierre de Periodo - Servicio Social",
                 "periodo-recordatorio", variables);
     }
 
