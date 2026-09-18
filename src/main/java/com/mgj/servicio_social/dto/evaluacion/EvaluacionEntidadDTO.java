@@ -45,4 +45,9 @@ public record EvaluacionEntidadDTO(
     public int getCriterio3() {
         return desempenio;
     }
+
+    @Override
+    public String getComentario() {
+        return comentario;
+    }
 }
