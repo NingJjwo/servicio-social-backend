@@ -26,52 +26,34 @@ import java.util.stream.Collectors;
 public class EvaluacionService {
 
     private final EvaluacionRetroalimentacionRepository evaluacionRepository;
-    private final PostulacionEstudianteRepository       postulacionRepository;
-    private final FiltroComentarioService               filtroComentario;
+    private final PostulacionEstudianteRepository postulacionRepository;
+    private final FiltroComentarioService filtroComentario;
 
     private final Map<TipoEvaluador, EvaluacionMapper> mappers;
 
     public EvaluacionService(
             EvaluacionRetroalimentacionRepository evaluacionRepository,
-            PostulacionEstudianteRepository       postulacionRepository,
-            FiltroComentarioService               filtroComentario,
-            List<EvaluacionMapper>                mapperList) {
+            PostulacionEstudianteRepository postulacionRepository,
+            FiltroComentarioService filtroComentario,
+            List<EvaluacionMapper> mapperList) {
 
         this.evaluacionRepository = evaluacionRepository;
         this.postulacionRepository = postulacionRepository;
-        this.filtroComentario      = filtroComentario;
+        this.filtroComentario = filtroComentario;
         this.mappers = mapperList.stream()
                 .collect(Collectors.toMap(EvaluacionMapper::tipo, Function.identity()));
     }
 
     @Transactional
     public EvaluacionResumenDTO registrarEvaluacion(UUID postulacionId, EvaluacionPayload payload) {
-
-        PostulacionEstudiante postulacion = postulacionRepository.findById(postulacionId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Postulación no encontrada: " + postulacionId));
-
-
-
-        if (Boolean.TRUE.equals(postulacion.getRechazado())) {
-            throw new BadRequestException(
-                    "La postulación fue rechazada; no es posible registrar una evaluación.");
-        }
+        PostulacionEstudiante postulacion = resolvePostulacion(postulacionId);
 
         TipoEvaluador tipo = payload.getTipo();
-        if (evaluacionRepository.existsByPostulacionIdAndTipoEvaluador(postulacionId, tipo)) {
-            throw new ConflictException(
-                    "Ya existe una evaluación de tipo " + tipo + " para esta postulación.");
-        }
+        validarEvaluacionNueva(postulacion, tipo);
 
         filtroComentario.validar(payload.getComentario());
 
-        EvaluacionMapper mapper = mappers.get(tipo);
-        if (mapper == null) {
-            throw new BadRequestException("Tipo de evaluador no soportado: " + tipo);
-        }
-
-        EvaluacionRetroalimentacion entidad = mapper.toEntity(postulacionId, payload);
+        EvaluacionRetroalimentacion entidad = resolveMapper(tipo).toEntity(postulacionId, payload);
         EvaluacionRetroalimentacion guardada = evaluacionRepository.save(entidad);
 
         log.info("[Evaluacion] Evaluación registrada: postulacion={} tipo={} id={}",
@@ -88,7 +70,7 @@ public class EvaluacionService {
         return evaluacionRepository.findByPostulacionId(postulacionId)
                 .stream()
                 .map(this::toResumen)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -109,6 +91,31 @@ public class EvaluacionService {
                 reporte.totalEvaluacionesEstudiante(), reporte.totalEvaluacionesEntidad());
 
         return reporte;
+    }
+
+    private PostulacionEstudiante resolvePostulacion(UUID postulacionId) {
+        return postulacionRepository.findById(postulacionId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Postulación no encontrada: " + postulacionId));
+    }
+
+    private void validarEvaluacionNueva(PostulacionEstudiante postulacion, TipoEvaluador tipo) {
+        if (Boolean.TRUE.equals(postulacion.getRechazado())) {
+            throw new BadRequestException(
+                    "La postulación fue rechazada; no es posible registrar una evaluación.");
+        }
+        if (evaluacionRepository.existsByPostulacionIdAndTipoEvaluador(postulacion.getId(), tipo)) {
+            throw new ConflictException(
+                    "Ya existe una evaluación de tipo " + tipo + " para esta postulación.");
+        }
+    }
+
+    private EvaluacionMapper resolveMapper(TipoEvaluador tipo) {
+        EvaluacionMapper mapper = mappers.get(tipo);
+        if (mapper == null) {
+            throw new BadRequestException("Tipo de evaluador no soportado: " + tipo);
+        }
+        return mapper;
     }
 
     private EvaluacionResumenDTO toResumen(EvaluacionRetroalimentacion e) {
