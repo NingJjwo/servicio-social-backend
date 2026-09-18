@@ -23,18 +23,18 @@ public class FiltroComentarioService {
 
     public void validar(String comentario) {
         if (comentario == null || comentario.isBlank()) {
-            return; // comentario vacío es válido
+            return;
         }
 
         String normalizado = comentario.toLowerCase(Locale.ROOT);
-
-        PALABRAS_PROHIBIDAS.stream()
+        String palabraDetectada = PALABRAS_PROHIBIDAS.stream()
                 .filter(normalizado::contains)
                 .findFirst()
-                .ifPresent(palabra -> {
-                    log.warn("[Comentarios] Comentario rechazado por contenido ofensivo. Palabra detectada: '{}'", palabra);
-                    throw new BadRequestException(
-                            "El comentario contiene palabras inapropiadas. Por favor revise el contenido antes de enviar.");
-                });
+                .orElse(null);
+        if (palabraDetectada != null) {
+            log.warn("[Comentarios] Comentario rechazado por contenido ofensivo. Palabra detectada: '{}'", palabraDetectada);
+            throw new BadRequestException(
+                    "El comentario contiene palabras inapropiadas. Por favor revise el contenido antes de enviar.");
+        }
     }
 }
