@@ -9,6 +9,7 @@ import org.springframework.web.filter.CorsFilter;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.io.File;
 import java.util.List;
 
 @Configuration
@@ -29,21 +30,6 @@ public class WebConfig implements WebMvcConfigurer {
         configHandler(registry, "/api/documentos/**", "DOCUMENTOS_FOLDER", documentosFolder);
     }
 
-    private void configHandler(ResourceHandlerRegistry registry, String pattern, String envVar, String defaultPath) {
-        String rawPath = System.getenv(envVar);
-        if (rawPath == null || rawPath.isEmpty()) {
-            rawPath = defaultPath;
-        }
-        
-        String path = rawPath.replace("\\", "/");
-        java.io.File file = new java.io.File(path);
-        String resourceLocation = "file:///" + file.getAbsolutePath().replace("\\", "/") + "/";
-        System.out.println("Mapping " + pattern + " to " + resourceLocation);
-        
-        registry.addResourceHandler(pattern)
-                .addResourceLocations(resourceLocation);
-    }
-
     @Bean
     public CorsFilter corsFilter() {
         CorsConfiguration config = new CorsConfiguration();
@@ -62,5 +48,18 @@ public class WebConfig implements WebMvcConfigurer {
         source.registerCorsConfiguration("/**", config);
 
         return new CorsFilter(source);
+    }
+
+    private void configHandler(ResourceHandlerRegistry registry, String pattern, String envVar, String defaultPath) {
+        String rawPath = System.getenv(envVar);
+        if (rawPath == null || rawPath.isEmpty()) {
+            rawPath = defaultPath;
+        }
+        String path = rawPath.replace("\\", "/");
+        File file = new File(path);
+        String resourceLocation = "file:///" + file.getAbsolutePath().replace("\\", "/") + "/";
+
+        registry.addResourceHandler(pattern)
+                .addResourceLocations(resourceLocation);
     }
 }
