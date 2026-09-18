@@ -7,7 +7,6 @@ import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.MensajeChat;
-import com.mgj.servicio_social.model.PostulacionEstudiante;
 import com.mgj.servicio_social.model.SalaDeChat;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.repository.EntidadRepository;
@@ -52,49 +51,24 @@ public class ChatService {
     @Transactional
     public SalaResponseDTO getOrCreateSala(UUID estudianteId, UUID entidadId) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
+        Usuario currentUser = resolveUsuario(currentUserId);
 
-        Usuario currentUser = usuarioRepository.findById(currentUserId)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario actual no encontrado"));
+        authorizeUsuarioContraSala(currentUser, currentUserId, estudianteId, entidadId);
 
-        boolean isEstudianteAccess = currentUserId.equals(estudianteId);
-        boolean isEntidadAccess = perteneceAEntidad(currentUser, entidadId);
-
-        if (!isEstudianteAccess && !isEntidadAccess) {
-            throw new BadRequestException("No tienes permiso para crear o acceder a esta sala de chat.");
-        }
-
-        Usuario estudiante = usuarioRepository.findById(estudianteId)
-                .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado"));
+        Usuario estudiante = resolveUsuario(estudianteId);
         Entidad entidad = entidadRepository.findById(entidadId)
                 .orElseThrow(() -> new ResourceNotFoundException("Entidad no encontrada"));
 
-        boolean isEntidadEducativa = perteneceAEntidadEducativa(estudiante, entidadId);
-        boolean isEntidadAsignada = tienePostulacionAceptadaAEntidad(estudianteId, entidadId);
+        authorizeEstudianteConEntidad(estudiante, estudianteId, entidadId);
 
-        if (!isEntidadEducativa && !isEntidadAsignada) {
-            throw new BadRequestException("El estudiante no está asociado a esta entidad.");
-        }
-
-        SalaDeChat sala = salaRepository.findByEstudiante_IdAndEntidad_Id(estudianteId, entidadId)
-                .orElseGet(() -> {
-                    SalaDeChat nuevaSala = SalaDeChat.builder()
-                            .estudiante(estudiante)
-                            .entidad(entidad)
-                            .build();
-                    SalaDeChat guardada = salaRepository.save(nuevaSala);
-                    auditoriaService.registrar(currentUserId, "CREACION", "Sala de chat creada. ID: " + guardada.getId());
-                    return guardada;
-                });
-
+        SalaDeChat sala = resolverOCrearSala(estudiante, entidad, currentUserId);
         return mapSalaToDTO(sala);
     }
 
     @Transactional(readOnly = true)
     public List<SalaResponseDTO> getSalasParaUsuario() {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
-
-        Usuario currentUser = usuarioRepository.findById(currentUserId)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario actual no encontrado"));
+        Usuario currentUser = resolveUsuario(currentUserId);
 
         return Stream.<List<SalaDeChat>>of(
                         salaRepository.findByEstudiante_Id(currentUserId),
@@ -113,24 +87,18 @@ public class ChatService {
     @Transactional
     public MensajeResponseDTO enviarMensaje(UUID salaId, MensajeRequestDTO requestDTO) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
-
         SalaDeChat sala = salaRepository.findById(salaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Sala de chat no encontrada"));
+        Usuario currentUser = resolveUsuario(currentUserId);
 
-        Usuario currentUser = usuarioRepository.findById(currentUserId)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario actual no encontrado"));
+        boolean esEstudiante = validarPerteneceASala(currentUser, sala);
 
-        boolean isEstudianteAccess = validarPerteneceASala(currentUser, sala);
-
-        String archivoNombre = null;
-        if (requestDTO.archivo() != null && !requestDTO.archivo().isEmpty()) {
-            archivoNombre = guardarArchivo(requestDTO.archivo(), sala, currentUserId);
-        }
+        String archivoNombre = resolverArchivo(salaId, requestDTO, currentUserId);
 
         MensajeChat mensaje = MensajeChat.builder()
                 .sala(sala)
                 .enviadoPorId(currentUserId)
-                .esEstudiante(isEstudianteAccess)
+                .esEstudiante(esEstudiante)
                 .contenido(requestDTO.contenido())
                 .archivo(archivoNombre)
                 .leido(false)
@@ -149,9 +117,7 @@ public class ChatService {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         SalaDeChat sala = salaRepository.findById(salaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Sala de chat no encontrada"));
-
-        Usuario currentUser = usuarioRepository.findById(currentUserId)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario actual no encontrado"));
+        Usuario currentUser = resolveUsuario(currentUserId);
 
         validarPerteneceASala(currentUser, sala);
 
@@ -162,10 +128,51 @@ public class ChatService {
                 .toList();
     }
 
+    private void authorizeUsuarioContraSala(Usuario currentUser, UUID currentUserId, UUID estudianteId, UUID entidadId) {
+        boolean esEstudiante = currentUserId.equals(estudianteId);
+        boolean esEntidad = perteneceAEntidad(currentUser, entidadId);
+        if (!esEstudiante && !esEntidad) {
+            throw new BadRequestException("No tienes permiso para crear o acceder a esta sala de chat.");
+        }
+    }
+
+    private void authorizeEstudianteConEntidad(Usuario estudiante, UUID estudianteId, UUID entidadId) {
+        boolean esEntidadEducativa = perteneceAEntidadEducativa(estudiante, entidadId);
+        boolean esEntidadAsignada = tienePostulacionAceptadaAEntidad(estudianteId, entidadId);
+        if (!esEntidadEducativa && !esEntidadAsignada) {
+            throw new BadRequestException("El estudiante no está asociado a esta entidad.");
+        }
+    }
+
+    private SalaDeChat resolverOCrearSala(Usuario estudiante, Entidad entidad, UUID currentUserId) {
+        return salaRepository.findByEstudiante_IdAndEntidad_Id(estudiante.getId(), entidad.getId())
+                .orElseGet(() -> {
+                    SalaDeChat nuevaSala = SalaDeChat.builder()
+                            .estudiante(estudiante)
+                            .entidad(entidad)
+                            .build();
+                    SalaDeChat guardada = salaRepository.save(nuevaSala);
+                    auditoriaService.registrar(currentUserId, "CREACION", "Sala de chat creada. ID: " + guardada.getId());
+                    return guardada;
+                });
+    }
+
+    private String resolverArchivo(UUID salaId, MensajeRequestDTO requestDTO, UUID currentUserId) {
+        if (requestDTO.archivo() == null || requestDTO.archivo().isEmpty()) {
+            return null;
+        }
+        return guardarArchivo(requestDTO.archivo(), salaId, currentUserId);
+    }
+
+    private Usuario resolveUsuario(UUID usuarioId) {
+        return usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario actual no encontrado"));
+    }
+
     private boolean validarPerteneceASala(Usuario currentUser, SalaDeChat sala) {
-        boolean isEstudianteAccess = sala.getEstudiante().getId().equals(currentUser.getId());
-        if (isEstudianteAccess || perteneceAEntidad(currentUser, sala.getEntidad().getId())) {
-            return isEstudianteAccess;
+        boolean esEstudiante = sala.getEstudiante().getId().equals(currentUser.getId());
+        if (esEstudiante || perteneceAEntidad(currentUser, sala.getEntidad().getId())) {
+            return esEstudiante;
         }
         throw new BadRequestException("No perteneces a esta sala de chat");
     }
@@ -186,10 +193,10 @@ public class ChatService {
                         && p.getOfertaEntidad().getEntidad().getId().equals(entidadId));
     }
 
-    private String guardarArchivo(MultipartFile file, SalaDeChat sala, UUID usuarioId) {
+    private String guardarArchivo(MultipartFile file, UUID salaId, UUID usuarioId) {
         try {
             String extension = getFileExtension(file.getOriginalFilename());
-            String nombreBase = "chat_" + sala.getId() + "_" + System.currentTimeMillis();
+            String nombreBase = "chat_" + salaId + "_" + System.currentTimeMillis();
             String nombreFinal = nombreBase + (extension.isEmpty() ? "" : "." + extension);
 
             Path root = Paths.get(chatFolder);
