@@ -166,7 +166,7 @@ public class EmailService {
                 "cupos", cupos != null ? cupos : 0,
                 "descripcion", orDefault(descripcion, "Sin descripción detallada")
         );
-        sendEmail(destinatario, "📢 Nueva Plaza Disponible: " + tituloPlaza,
+        sendEmail(destinatario, "Nueva Plaza Disponible: " + tituloPlaza,
                 "nueva-plaza", variables);
     }
 
@@ -182,7 +182,7 @@ public class EmailService {
                 "generadoPor", orDefault(generadoPor, "Sistema ServiSocial"),
                 "fecha", orDefault(fecha, "Reciente")
         );
-        sendEmail(destinatario, "🎓 Certificado de Servicio Social Disponible - " + nombreEstudiante,
+        sendEmail(destinatario, "Certificado de Servicio Social Disponible - " + nombreEstudiante,
                 "certificado-disponible", variables);
     }
 
