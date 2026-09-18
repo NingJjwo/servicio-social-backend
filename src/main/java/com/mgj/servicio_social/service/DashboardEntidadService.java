@@ -152,10 +152,8 @@ public class DashboardEntidadService {
                 .filter(EstudianteResumen::finalizado)
                 .count();
 
-        double promedioHoras = cantEstudiantes > 0
-                ? Math.round((promedioHorasTotales(resumenes, cantEstudiantes)) * 10.0) / 10.0
-                : 0.0;
-        double porcentajeProgreso = Math.min(100.0, Math.round((promedioHoras / 80.0 * 100.0) * 10.0) / 10.0);
+        double promedioHoras = promedioHorasColegio(resumenes, cantEstudiantes);
+        double porcentajeProgreso = porcentajeProgreso(promedioHoras);
 
         return new ResumenColegioDTO(
                 colegioId,
@@ -201,6 +199,17 @@ public class DashboardEntidadService {
                 .mapToDouble(EstudianteResumen::horasValidadas)
                 .sum();
         return sumaHoras / cantEstudiantes;
+    }
+
+    private double promedioHorasColegio(List<EstudianteResumen> resumenes, int cantEstudiantes) {
+        if (cantEstudiantes == 0) {
+            return 0.0;
+        }
+        return Math.round(promedioHorasTotales(resumenes, cantEstudiantes) * 10.0) / 10.0;
+    }
+
+    private double porcentajeProgreso(double promedioHoras) {
+        return Math.min(100.0, Math.round((promedioHoras / 80.0 * 100.0) * 10.0) / 10.0);
     }
 
     private TotalesEntidad sumarTotales(List<ResumenColegioDTO> resumenColegios) {
