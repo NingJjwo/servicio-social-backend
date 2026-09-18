@@ -9,6 +9,7 @@ import com.mgj.servicio_social.service.PostulacionEstudianteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -52,7 +53,7 @@ public class PostulacionEstudianteController {
     @Operation(summary = "Aplicar a oferta (Postularse)", description = "El estudiante somete su candidatura formalmente para acceder a una plaza o cupo disponible.")
     @PostMapping
     @PreAuthorize("hasRole('Estudiante')")
-    public ResponseEntity<ModeloGenerico> create(@RequestBody PostulacionRequestDTO dto) {
+    public ResponseEntity<ModeloGenerico> create(@Valid @RequestBody PostulacionRequestDTO dto) {
         return new ResponseEntity<>(service.save(dto), HttpStatus.CREATED);
     }
 
