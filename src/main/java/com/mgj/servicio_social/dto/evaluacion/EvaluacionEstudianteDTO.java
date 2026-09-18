@@ -45,4 +45,9 @@ public record EvaluacionEstudianteDTO(
     public int getCriterio3() {
         return logistica;
     }
+
+    @Override
+    public String getComentario() {
+        return comentario;
+    }
 }
