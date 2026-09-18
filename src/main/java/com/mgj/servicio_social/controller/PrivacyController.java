@@ -13,7 +13,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,7 +23,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 import java.util.UUID;
 
-@Slf4j
 @RestController
 @RequestMapping("/api/privacidad")
 @RequiredArgsConstructor
@@ -60,15 +58,7 @@ public class PrivacyController {
 
         UUID usuarioId = currentUserService.getUserIdOrUnauthorized(jwt);
         String ip = httpRequest.getRemoteAddr();
-        
-        privacyService.registrarConsentimiento(
-            usuarioId, 
-            request.idPolitica(), 
-            request.esMenor(), 
-            request.acudienteNombre(), 
-            ip
-        );
-        
+        privacyService.registrarConsentimiento(usuarioId, ip, request);
         return ResponseEntity.ok(GenericResponse.builder().mensaje("Consentimiento registrado exitosamente").build());
     }
 
@@ -89,7 +79,7 @@ public class PrivacyController {
             @RequestBody SolicitudAccionDTO request) {
 
         UUID usuarioId = currentUserService.getUserIdOrUnauthorized(jwt);
-        privacyService.solicitarAccion(usuarioId, request.accion(), request.detalle());
+        privacyService.solicitarAccion(usuarioId, request);
         return ResponseEntity.ok(GenericResponse.builder().mensaje("Solicitud enviada al oficial de privacidad").build());
     }
 
