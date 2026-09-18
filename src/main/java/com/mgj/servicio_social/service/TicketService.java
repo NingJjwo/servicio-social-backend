@@ -22,6 +22,7 @@ import com.mgj.servicio_social.repository.TicketRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
 import com.mgj.servicio_social.util.TokenPrincipalExtractor;
 import com.mgj.servicio_social.util.TrackingNumberGenerator;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -42,6 +43,7 @@ public class TicketService {
     private final TicketRepository ticketRepository;
     private final TicketInteractionRepository interactionRepository;
     private final UsuarioRepository usuarioRepository;
+
     private final ApplicationEventPublisher eventPublisher;
     private final TrackingNumberGenerator trackingNumberGenerator;
     private final TicketStateMachine stateMachine;
@@ -51,7 +53,7 @@ public class TicketService {
     @Transactional
     public ModeloGenerico create(CreateTicketRequest request, JwtAuthenticationToken token) {
         Usuario reporter = resolveUser(tokenExtractor.extractUserId(token));
-        TicketPriority priority = TicketPriority.valueOf(request.priority().toUpperCase());
+        TicketPriority priority = parsePriority(request.priority());
 
         Ticket ticket = Ticket.builder()
                 .trackingNumber(trackingNumberGenerator.generate())
@@ -118,16 +120,6 @@ public class TicketService {
         return GenericListData.<TicketResponse>builder().data(mapTickets(tickets)).build();
     }
 
-    private List<TicketResponse> mapTickets(List<Ticket> tickets) {
-        Set<UUID> ticketIds = tickets.stream().map(Ticket::getId).collect(Collectors.toSet());
-        Map<UUID, List<TicketInteraction>> interactionsByTicket = interactionRepository
-                .findByTicket_IdInOrderByCreatedAtAsc(ticketIds).stream()
-                .collect(Collectors.groupingBy(i -> i.getTicket().getId()));
-        return tickets.stream()
-                .map(t -> ticketMapper.toResponse(t, interactionsByTicket.getOrDefault(t.getId(), List.of())))
-                .toList();
-    }
-
     @Transactional(readOnly = true)
     public ModeloGenerico getById(UUID ticketId, JwtAuthenticationToken token) {
         Ticket ticket = ticketRepository.findById(ticketId)
@@ -150,6 +142,16 @@ public class TicketService {
         return GenericData.<TicketResponse>builder().data(response).build();
     }
 
+    private List<TicketResponse> mapTickets(List<Ticket> tickets) {
+        Set<UUID> ticketIds = tickets.stream().map(Ticket::getId).collect(Collectors.toSet());
+        Map<UUID, List<TicketInteraction>> interactionsByTicket = interactionRepository
+                .findByTicket_IdInOrderByCreatedAtAsc(ticketIds).stream()
+                .collect(Collectors.groupingBy(i -> i.getTicket().getId()));
+        return tickets.stream()
+                .map(t -> ticketMapper.toResponse(t, interactionsByTicket.getOrDefault(t.getId(), List.of())))
+                .toList();
+    }
+
     private void authorizeRead(Ticket ticket, JwtAuthenticationToken token) {
         if (tokenExtractor.isAdmin(token)) return;
         if (!ticket.getReporter().getId().equals(tokenExtractor.extractUserId(token))) {
@@ -166,7 +168,7 @@ public class TicketService {
     private void applyStateChange(Ticket ticket, Usuario author, RespondTicketRequest request,
                                    String previousState) {
         if (request.state() == null || request.state().isBlank()) return;
-        TicketState newState = TicketState.valueOf(request.state().toUpperCase());
+        TicketState newState = parseState(request.state());
         if (newState == ticket.getState()) return;
         stateMachine.transition(ticket, author, newState, previousState);
     }
@@ -183,7 +185,7 @@ public class TicketService {
         if (!ticket.getReporter().getId().equals(author.getId())) {
             throw new BadRequestException("Solo el reportante puede confirmar la satisfacción");
         }
-        TicketSatisfaction satisfaction = TicketSatisfaction.valueOf(request.satisfaction().toUpperCase());
+        TicketSatisfaction satisfaction = parseSatisfaction(request.satisfaction());
         ticket.setSatisfaction(satisfaction);
         if (satisfaction != TicketSatisfaction.SATISFECHO) return;
         stateMachine.close(ticket, author);
@@ -192,5 +194,25 @@ public class TicketService {
     private Usuario resolveUser(UUID userId) {
         return usuarioRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+    }
+
+    private TicketPriority parsePriority(String value) {
+        return parseEnum(TicketPriority.class, value, "prioridad");
+    }
+
+    private TicketState parseState(String value) {
+        return parseEnum(TicketState.class, value, "estado");
+    }
+
+    private TicketSatisfaction parseSatisfaction(String value) {
+        return parseEnum(TicketSatisfaction.class, value, "satisfacción");
+    }
+
+    private <E extends Enum<E>> E parseEnum(Class<E> enumType, String value, String label) {
+        try {
+            return Enum.valueOf(enumType, value.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Valor inválido para " + label + ": " + value);
+        }
     }
 }
