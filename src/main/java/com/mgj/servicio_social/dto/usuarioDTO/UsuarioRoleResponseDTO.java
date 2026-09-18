@@ -1,8 +1,9 @@
 package com.mgj.servicio_social.dto.usuarioDTO;
 
+import com.mgj.servicio_social.model.ModeloGenerico;
+
 import java.util.List;
 import java.util.UUID;
-import com.mgj.servicio_social.model.ModeloGenerico;
 
 public record UsuarioRoleResponseDTO(
     UUID id,
