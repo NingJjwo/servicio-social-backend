@@ -52,22 +52,7 @@ public class EmailService {
     @Async
     public void sendEmail(String to, String subject, String templateName, Map<String, Object> variables) {
         try {
-            MimeMessage mimeMessage = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(
-                    mimeMessage,
-                    MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED,
-                    StandardCharsets.UTF_8.name()
-            );
-
-            Context context = new Context();
-            context.setVariables(variables);
-            String htmlContent = templateEngine.process("emails/" + templateName, context);
-
-            helper.setTo(to);
-            helper.setSubject(subject);
-            helper.setFrom(fromEmail);
-            helper.setText(htmlContent, true);
-
+            MimeMessage mimeMessage = buildMessage(to, subject, templateName, variables);
             mailSender.send(mimeMessage);
             log.info("Correo enviado exitosamente a {}", to);
 
@@ -207,5 +192,26 @@ public class EmailService {
 
     private String orDefaultIfBlank(String value, String defaultValue) {
         return value != null && !value.isBlank() ? value : defaultValue;
+    }
+
+    private MimeMessage buildMessage(String to, String subject, String templateName, Map<String, Object> variables)
+            throws MessagingException {
+        MimeMessage mimeMessage = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(
+                mimeMessage,
+                MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED,
+                StandardCharsets.UTF_8.name()
+        );
+
+        Context context = new Context();
+        context.setVariables(variables);
+        String htmlContent = templateEngine.process("emails/" + templateName, context);
+
+        helper.setTo(to);
+        helper.setSubject(subject);
+        helper.setFrom(fromEmail);
+        helper.setText(htmlContent, true);
+
+        return mimeMessage;
     }
 }
