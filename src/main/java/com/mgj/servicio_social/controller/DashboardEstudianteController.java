@@ -1,11 +1,11 @@
 package com.mgj.servicio_social.controller;
 
-import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.CurrentUserService;
 import com.mgj.servicio_social.service.DashboardService;
 
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;

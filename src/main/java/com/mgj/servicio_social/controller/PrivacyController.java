@@ -5,7 +5,6 @@ import com.mgj.servicio_social.dto.privacy.SolicitudAccionDTO;
 import com.mgj.servicio_social.model.GenericData;
 import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.ModeloGenerico;
-import com.mgj.servicio_social.model.PoliticaPrivacidad;
 import com.mgj.servicio_social.service.CurrentUserService;
 import com.mgj.servicio_social.service.PrivacyService;
 
@@ -14,7 +13,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
