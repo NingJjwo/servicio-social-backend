@@ -3,8 +3,8 @@ package com.mgj.servicio_social.service;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.Grado;
-import com.mgj.servicio_social.repository.GradoRepository;
 import com.mgj.servicio_social.repository.EntidadRepository;
+import com.mgj.servicio_social.repository.GradoRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,9 +17,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class GradoService {
 
+    private final AuditoriaService auditoriaService;
+
     private final GradoRepository gradoRepository;
     private final EntidadRepository entidadRepository;
-    private final AuditoriaService auditoriaService;
 
     @Transactional(readOnly = true)
     public List<Grado> findByEntidadEdu(UUID idEntEdu) {
