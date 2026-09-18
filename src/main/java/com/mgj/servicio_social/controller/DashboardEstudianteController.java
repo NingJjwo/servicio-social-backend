@@ -6,7 +6,6 @@ import com.mgj.servicio_social.service.CurrentUserService;
 import com.mgj.servicio_social.service.DashboardService;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -16,7 +15,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
-@Slf4j
 @RestController
 @RequestMapping("/api/dashboard/estudiante")
 @RequiredArgsConstructor
@@ -28,7 +26,6 @@ public class DashboardEstudianteController {
 
     @GetMapping("/resumen")
     public ResponseEntity<ModeloGenerico> getResumen(JwtAuthenticationToken token) {
-        log.info("Accediendo al resumen del estudiante");
         UUID estudianteId = currentUserService.getUserId(token);
         return ResponseEntity.ok(dashboardService.getDetalleEstudiante(estudianteId));
     }
