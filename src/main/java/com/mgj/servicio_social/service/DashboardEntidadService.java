@@ -38,14 +38,18 @@ public class DashboardEntidadService {
     @Transactional(readOnly = true)
     public DashboardEntidadDTO getResumen(UUID entidadId) {
         if (entidadId == null) {
-            return new DashboardEntidadDTO(0, 0, 0, 0, List.of());
+            return resumenVacio();
         }
 
         List<OfertaEntidad> ofertas = resolverOfertas(entidadId);
         if (ofertas.isEmpty()) {
-            return new DashboardEntidadDTO(0, 0, 0, 0, List.of());
+            return resumenVacio();
         }
 
+        return construirResumen(ofertas, entidadId);
+    }
+
+    private DashboardEntidadDTO construirResumen(List<OfertaEntidad> ofertas, UUID entidadId) {
         List<PostulacionEstudiante> todasPostulaciones = postulacionRepository
                 .findByOfertaEntidadIdIn(resolverOfertaIds(ofertas));
 
@@ -70,6 +74,10 @@ public class DashboardEntidadService {
                 postulacionesPendientes,
                 resumenColegios
         );
+    }
+
+    private DashboardEntidadDTO resumenVacio() {
+        return new DashboardEntidadDTO(0, 0, 0, 0, List.of());
     }
 
     private List<OfertaEntidad> resolverOfertas(UUID entidadId) {
