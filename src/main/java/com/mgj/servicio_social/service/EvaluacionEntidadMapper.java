@@ -1,29 +1,13 @@
 package com.mgj.servicio_social.service;
 
-import com.mgj.servicio_social.dto.evaluacion.EvaluacionPayload;
-import com.mgj.servicio_social.model.EvaluacionRetroalimentacion;
 import com.mgj.servicio_social.model.enums.TipoEvaluador;
 import org.springframework.stereotype.Component;
 
-import java.util.UUID;
-
 @Component
-public class EvaluacionEntidadMapper implements EvaluacionMapper {
+public class EvaluacionEntidadMapper extends BaseEvaluacionMapper {
 
     @Override
-    public TipoEvaluador tipo() {
+    protected TipoEvaluador tipoEvaluador() {
         return TipoEvaluador.ENTIDAD;
-    }
-
-    @Override
-    public EvaluacionRetroalimentacion toEntity(UUID postulacionId, EvaluacionPayload payload) {
-        return EvaluacionRetroalimentacion.builder()
-                .postulacionId(postulacionId)
-                .tipoEvaluador(TipoEvaluador.ENTIDAD)
-                .criterio1(payload.getCriterio1())
-                .criterio2(payload.getCriterio2())
-                .criterio3(payload.getCriterio3())
-                .comentario(payload.getComentario())
-                .build();
     }
 }
