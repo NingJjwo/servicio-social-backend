@@ -2,15 +2,28 @@ package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.dto.dashboard.DashboardEntidadDTO;
 import com.mgj.servicio_social.dto.dashboard.ResumenColegioDTO;
-import com.mgj.servicio_social.model.*;
-import com.mgj.servicio_social.repository.*;
+import com.mgj.servicio_social.model.ActividadEstudiante;
+import com.mgj.servicio_social.model.OfertaEntidad;
+import com.mgj.servicio_social.model.PostulacionEstudiante;
+import com.mgj.servicio_social.model.Usuario;
+import com.mgj.servicio_social.repository.ActividadEstudianteRepository;
+import com.mgj.servicio_social.repository.OfertaEntidadRepository;
+import com.mgj.servicio_social.repository.PostulacionEstudianteRepository;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -28,13 +41,13 @@ public class DashboardEntidadService {
             return new DashboardEntidadDTO(0, 0, 0, 0, List.of());
         }
 
-        List<OfertaEntidad> ofertas = ofertaEntidadRepository.findByEntidad_Id(entidadId);
+        List<OfertaEntidad> ofertas = resolverOfertas(entidadId);
         if (ofertas.isEmpty()) {
             return new DashboardEntidadDTO(0, 0, 0, 0, List.of());
         }
 
-        Set<UUID> ofertaIds = ofertas.stream().map(OfertaEntidad::getId).collect(Collectors.toSet());
-        List<PostulacionEstudiante> todasPostulaciones = postulacionRepository.findByOfertaEntidadIdIn(ofertaIds);
+        List<PostulacionEstudiante> todasPostulaciones = postulacionRepository
+                .findByOfertaEntidadIdIn(resolverOfertaIds(ofertas));
 
         long postulacionesPendientes = todasPostulaciones.stream()
                 .filter(this::isPendiente)
@@ -44,6 +57,30 @@ public class DashboardEntidadService {
                 .filter(this::isAceptada)
                 .toList();
 
+        AgrupacionColegios agrupacion = agruparPorColegio(postulacionesAceptadas);
+        Map<UUID, List<ActividadEstudiante>> actividadesPorEstudiante = cargarActividades(agrupacion, entidadId);
+
+        List<ResumenColegioDTO> resumenColegios = construirResumenColegios(agrupacion, actividadesPorEstudiante);
+        TotalesEntidad totales = sumarTotales(resumenColegios);
+
+        return new DashboardEntidadDTO(
+                totales.actividadesPorAprobar(),
+                totales.estudiantesEnCurso(),
+                totales.estudiantesFinalizados(),
+                postulacionesPendientes,
+                resumenColegios
+        );
+    }
+
+    private List<OfertaEntidad> resolverOfertas(UUID entidadId) {
+        return ofertaEntidadRepository.findByEntidad_Id(entidadId);
+    }
+
+    private Set<UUID> resolverOfertaIds(List<OfertaEntidad> ofertas) {
+        return ofertas.stream().map(OfertaEntidad::getId).collect(Collectors.toSet());
+    }
+
+    private AgrupacionColegios agruparPorColegio(List<PostulacionEstudiante> postulacionesAceptadas) {
         Map<UUID, List<PostulacionEstudiante>> porColegio = new HashMap<>();
         Map<UUID, String> nombresColegio = new HashMap<>();
         Set<UUID> estudianteIds = new HashSet<>();
@@ -63,78 +100,115 @@ public class DashboardEntidadService {
             }
         }
 
-        Map<UUID, List<ActividadEstudiante>> actividadesPorEstudiante = estudianteIds.isEmpty()
-                ? Map.of()
-                : actividadEstudianteRepository.findByEstudiante_IdIn(estudianteIds).stream()
-                        .filter(a -> perteneceAEntidad(a, entidadId))
-                        .collect(Collectors.groupingBy(a -> a.getEstudiante().getId()));
+        return new AgrupacionColegios(porColegio, nombresColegio, estudianteIds);
+    }
 
-        long totalActividadesPorAprobar = 0;
-        long totalEstudiantesEnCurso = 0;
-        long totalEstudiantesFinalizados = 0;
-        List<ResumenColegioDTO> resumenColegios = new ArrayList<>();
-
-        for (Map.Entry<UUID, List<PostulacionEstudiante>> entry : porColegio.entrySet()) {
-            UUID colegioId = entry.getKey();
-            List<PostulacionEstudiante> posts = entry.getValue();
-            String nombreColegio = nombresColegio.getOrDefault(colegioId, "Colegio");
-
-            int cantEstudiantes = posts.size();
-            int actsPendientesColegio = 0;
-            int finalizadosColegio = 0;
-            double sumaHorasColegio = 0.0;
-
-            for (PostulacionEstudiante p : posts) {
-                Usuario est = p.getEstudiante();
-                if (est == null) continue;
-
-                List<ActividadEstudiante> actsEntidad = actividadesPorEstudiante.getOrDefault(est.getId(), List.of());
-
-                long pend = actsEntidad.stream()
-                        .filter(a -> Boolean.FALSE.equals(a.getAsistencia()) && a.getArchivoEvidencia() != null)
-                        .count();
-
-                actsPendientesColegio += pend;
-                totalActividadesPorAprobar += pend;
-
-                double horasVal = actsEntidad.stream()
-                        .filter(a -> Boolean.TRUE.equals(a.getAsistencia()))
-                        .mapToDouble(a -> a.getActividad().getValorHoras() != null ? a.getActividad().getValorHoras().doubleValue() : 0.0)
-                        .sum();
-
-                sumaHorasColegio += horasVal;
-
-                if (isFinalizado(horasVal, p.getEstado(), p.getFechaAceptado())) {
-                    finalizadosColegio++;
-                    totalEstudiantesFinalizados++;
-                } else {
-                    totalEstudiantesEnCurso++;
-                }
-            }
-
-            double promedioHoras = cantEstudiantes > 0 ? Math.round((sumaHorasColegio / cantEstudiantes) * 10.0) / 10.0 : 0.0;
-            double porcentajeProgreso = Math.min(100.0, Math.round((promedioHoras / 80.0 * 100.0) * 10.0) / 10.0);
-
-            resumenColegios.add(new ResumenColegioDTO(
-                    colegioId,
-                    nombreColegio,
-                    cantEstudiantes,
-                    actsPendientesColegio,
-                    finalizadosColegio,
-                    promedioHoras,
-                    porcentajeProgreso
-            ));
+    private Map<UUID, List<ActividadEstudiante>> cargarActividades(AgrupacionColegios agrupacion, UUID entidadId) {
+        if (agrupacion.estudianteIds().isEmpty()) {
+            return Map.of();
         }
+        return actividadEstudianteRepository.findByEstudiante_IdIn(agrupacion.estudianteIds()).stream()
+                .filter(a -> perteneceAEntidad(a, entidadId))
+                .collect(Collectors.groupingBy(a -> a.getEstudiante().getId()));
+    }
 
-        resumenColegios.sort((a, b) -> Integer.compare(b.actividadesPendientes(), a.actividadesPendientes()));
+    private List<ResumenColegioDTO> construirResumenColegios(
+            AgrupacionColegios agrupacion,
+            Map<UUID, List<ActividadEstudiante>> actividadesPorEstudiante
+    ) {
+        return agrupacion.porColegio().entrySet().stream()
+                .map(entry -> construirResumenColegio(entry.getKey(), entry.getValue(),
+                        agrupacion.nombresColegio(), actividadesPorEstudiante))
+                .sorted(Comparator.comparingInt(ResumenColegioDTO::actividadesPendientes).reversed())
+                .toList();
+    }
 
-        return new DashboardEntidadDTO(
-                totalActividadesPorAprobar,
-                totalEstudiantesEnCurso,
-                totalEstudiantesFinalizados,
-                postulacionesPendientes,
-                resumenColegios
+    private ResumenColegioDTO construirResumenColegio(
+            UUID colegioId,
+            List<PostulacionEstudiante> posts,
+            Map<UUID, String> nombresColegio,
+            Map<UUID, List<ActividadEstudiante>> actividadesPorEstudiante
+    ) {
+        String nombreColegio = nombresColegio.getOrDefault(colegioId, "Colegio");
+        int cantEstudiantes = posts.size();
+
+        List<EstudianteResumen> resumenes = posts.stream()
+                .map(p -> resumenEstudiante(p, actividadesPorEstudiante))
+                .toList();
+
+        int actsPendientesColegio = resumenes.stream()
+                .mapToInt(EstudianteResumen::actividadesPendientes)
+                .sum();
+
+        int finalizadosColegio = (int) resumenes.stream()
+                .filter(EstudianteResumen::finalizado)
+                .count();
+
+        double promedioHoras = cantEstudiantes > 0
+                ? Math.round((promedioHorasTotales(resumenes, cantEstudiantes)) * 10.0) / 10.0
+                : 0.0;
+        double porcentajeProgreso = Math.min(100.0, Math.round((promedioHoras / 80.0 * 100.0) * 10.0) / 10.0);
+
+        return new ResumenColegioDTO(
+                colegioId,
+                nombreColegio,
+                cantEstudiantes,
+                actsPendientesColegio,
+                finalizadosColegio,
+                promedioHoras,
+                porcentajeProgreso
         );
+    }
+
+    private EstudianteResumen resumenEstudiante(
+            PostulacionEstudiante p,
+            Map<UUID, List<ActividadEstudiante>> actividadesPorEstudiante
+    ) {
+        List<ActividadEstudiante> actsEntidad = actividadesPorEstudiante
+                .getOrDefault(p.getEstudiante().getId(), List.of());
+
+        int pendientes = (int) actsEntidad.stream()
+                .filter(a -> Boolean.FALSE.equals(a.getAsistencia()) && a.getArchivoEvidencia() != null)
+                .count();
+
+        double horasValidadas = sumarHorasValidadas(actsEntidad);
+
+        return new EstudianteResumen(
+                pendientes,
+                horasValidadas,
+                isFinalizado(horasValidadas, p.getEstado(), p.getFechaAceptado())
+        );
+    }
+
+    private double sumarHorasValidadas(List<ActividadEstudiante> actsEntidad) {
+        return actsEntidad.stream()
+                .filter(a -> Boolean.TRUE.equals(a.getAsistencia()))
+                .mapToDouble(a -> a.getActividad().getValorHoras() != null
+                        ? a.getActividad().getValorHoras().doubleValue() : 0.0)
+                .sum();
+    }
+
+    private double promedioHorasTotales(List<EstudianteResumen> resumenes, int cantEstudiantes) {
+        double sumaHoras = resumenes.stream()
+                .mapToDouble(EstudianteResumen::horasValidadas)
+                .sum();
+        return sumaHoras / cantEstudiantes;
+    }
+
+    private TotalesEntidad sumarTotales(List<ResumenColegioDTO> resumenColegios) {
+        long actividadesPorAprobar = resumenColegios.stream()
+                .mapToLong(ResumenColegioDTO::actividadesPendientes)
+                .sum();
+
+        long estudiantesFinalizados = resumenColegios.stream()
+                .mapToLong(ResumenColegioDTO::estudiantesFinalizados)
+                .sum();
+
+        long estudiantesEnCurso = resumenColegios.stream()
+                .mapToLong(c -> c.totalEstudiantes() - c.estudiantesFinalizados())
+                .sum();
+
+        return new TotalesEntidad(actividadesPorAprobar, estudiantesEnCurso, estudiantesFinalizados);
     }
 
     private boolean isFinalizado(double horasValidadas, Boolean estado, Timestamp fechaAceptado) {
@@ -153,5 +227,26 @@ public class DashboardEntidadService {
         return a.getActividad() != null && a.getActividad().getOfertaEntidad() != null
                 && a.getActividad().getOfertaEntidad().getEntidad() != null
                 && entidadId.equals(a.getActividad().getOfertaEntidad().getEntidad().getId());
+    }
+
+    private record AgrupacionColegios(
+            Map<UUID, List<PostulacionEstudiante>> porColegio,
+            Map<UUID, String> nombresColegio,
+            Set<UUID> estudianteIds
+    ) {
+    }
+
+    private record EstudianteResumen(
+            int actividadesPendientes,
+            double horasValidadas,
+            boolean finalizado
+    ) {
+    }
+
+    private record TotalesEntidad(
+            long actividadesPorAprobar,
+            long estudiantesEnCurso,
+            long estudiantesFinalizados
+    ) {
     }
 }
