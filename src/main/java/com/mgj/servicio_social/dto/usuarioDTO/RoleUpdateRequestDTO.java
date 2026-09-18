@@ -1,7 +1,8 @@
 package com.mgj.servicio_social.dto.usuarioDTO;
 
-import java.util.List;
 import jakarta.validation.constraints.NotEmpty;
+
+import java.util.List;
 
 public record RoleUpdateRequestDTO(
     @NotEmpty(message = "Debe proporcionar al menos un rol")
