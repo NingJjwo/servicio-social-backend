@@ -8,6 +8,7 @@ import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.model.PoliticaPrivacidad;
 import com.mgj.servicio_social.service.CurrentUserService;
 import com.mgj.servicio_social.service.PrivacyService;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
