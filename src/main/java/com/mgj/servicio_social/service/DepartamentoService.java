@@ -1,8 +1,8 @@
 package com.mgj.servicio_social.service;
 
-
 import com.mgj.servicio_social.model.Departamento;
 import com.mgj.servicio_social.repository.DepartamentoRepository;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
