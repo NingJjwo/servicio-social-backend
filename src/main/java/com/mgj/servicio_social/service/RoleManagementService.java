@@ -62,22 +62,8 @@ public class RoleManagementService {
         Usuario usuario = findUsuarioOrThrow(userId);
         UserResource userResource = resolveUserResourceByCorreo(usuario.getCorreo());
 
-        List<RoleRepresentation> currentRoles = userResource.roles().realmLevel().listAll();
-
-        List<RoleRepresentation> rolesToRemove = currentRoles.stream()
-                .filter(r -> !r.getName().startsWith("default-roles"))
-                .collect(Collectors.toList());
-        if (!rolesToRemove.isEmpty()) {
-            userResource.roles().realmLevel().remove(rolesToRemove);
-        }
-
-        List<RoleRepresentation> rolesToAdd = request.roles().stream()
-                .map(roleName -> keycloak.realm(realm).roles().get(roleName).toRepresentation())
-                .collect(Collectors.toList());
-
-        if (!rolesToAdd.isEmpty()) {
-            userResource.roles().realmLevel().add(rolesToAdd);
-        }
+        removerRolesExistentes(userResource);
+        asignarRolesSolicitados(userResource, request.roles());
 
         emailService.enviarNotificacionCambioRol(userResource.toRepresentation().getEmail(), request.roles());
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ROL",
@@ -108,6 +94,25 @@ public class RoleManagementService {
 
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
                 "Acceso revocado para usuario db=" + userId + " | activo=false");
+    }
+
+    private void removerRolesExistentes(UserResource userResource) {
+        List<RoleRepresentation> currentRoles = userResource.roles().realmLevel().listAll();
+        List<RoleRepresentation> rolesToRemove = currentRoles.stream()
+                .filter(r -> !r.getName().startsWith("default-roles"))
+                .collect(Collectors.toList());
+        if (!rolesToRemove.isEmpty()) {
+            userResource.roles().realmLevel().remove(rolesToRemove);
+        }
+    }
+
+    private void asignarRolesSolicitados(UserResource userResource, List<String> roleNames) {
+        List<RoleRepresentation> rolesToAdd = roleNames.stream()
+                .map(roleName -> keycloak.realm(realm).roles().get(roleName).toRepresentation())
+                .collect(Collectors.toList());
+        if (!rolesToAdd.isEmpty()) {
+            userResource.roles().realmLevel().add(rolesToAdd);
+        }
     }
 
     private UsuarioRoleResponseDTO toResponse(Usuario usuario, UserRepresentation keycloakUser, UsersResource usersResource) {
