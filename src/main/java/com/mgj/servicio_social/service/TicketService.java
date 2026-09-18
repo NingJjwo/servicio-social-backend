@@ -55,23 +55,7 @@ public class TicketService {
         Usuario reporter = resolveUser(tokenExtractor.extractUserId(token));
         TicketPriority priority = parsePriority(request.priority());
 
-        Ticket ticket = Ticket.builder()
-                .trackingNumber(trackingNumberGenerator.generate())
-                .problemType(request.problemType())
-                .description(request.description())
-                .evidence(request.evidence())
-                .priority(priority)
-                .state(TicketState.ABIERTO)
-                .reporter(reporter)
-                .estimatedResponseTime(priority.estimatedResponseTime())
-                .createdAt(LocalDateTime.now())
-                .build();
-
-        if (priority == TicketPriority.ALTA) {
-            ticket.setEscalatedToAdmin(true);
-            ticket.setState(TicketState.ESCALADO);
-        }
-
+        Ticket ticket = buildTicket(reporter, request, priority);
         ticket = ticketRepository.save(ticket);
 
         stateMachine.addInteraction(ticket, reporter,
@@ -189,6 +173,27 @@ public class TicketService {
         ticket.setSatisfaction(satisfaction);
         if (satisfaction != TicketSatisfaction.SATISFECHO) return;
         stateMachine.close(ticket, author);
+    }
+
+    private Ticket buildTicket(Usuario reporter, CreateTicketRequest request, TicketPriority priority) {
+        Ticket ticket = Ticket.builder()
+                .trackingNumber(trackingNumberGenerator.generate())
+                .problemType(request.problemType())
+                .description(request.description())
+                .evidence(request.evidence())
+                .priority(priority)
+                .state(TicketState.ABIERTO)
+                .reporter(reporter)
+                .estimatedResponseTime(priority.estimatedResponseTime())
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        if (priority == TicketPriority.ALTA) {
+            ticket.setEscalatedToAdmin(true);
+            ticket.setState(TicketState.ESCALADO);
+        }
+
+        return ticket;
     }
 
     private Usuario resolveUser(UUID userId) {
