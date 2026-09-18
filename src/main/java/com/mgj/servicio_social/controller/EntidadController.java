@@ -14,9 +14,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
 import java.util.Map;
@@ -47,7 +49,8 @@ public class EntidadController {
     @GetMapping("/municipio/{municipioId}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> findByMunicipio(@PathVariable UUID municipioId) {
-        return ResponseEntity.ok(GenericListData.<Entidad>builder().data(service.findByMunicipioId(municipioId)).build());
+        return ResponseEntity
+                .ok(GenericListData.<Entidad>builder().data(service.findByMunicipioId(municipioId)).build());
     }
 
     @Operation(summary = "Filtrar entidades por tipo")
@@ -70,7 +73,8 @@ public class EntidadController {
     @GetMapping("/pendientes")
     @PreAuthorize("hasRole('Coordinador')")
     public ResponseEntity<ModeloGenerico> findPendientes() {
-        return ResponseEntity.ok(GenericListData.<Entidad>builder().data(service.findByEstado(EstadoEntidad.PENDIENTE_VALIDACION)).build());
+        return ResponseEntity.ok(GenericListData.<Entidad>builder()
+                .data(service.findByEstado(EstadoEntidad.PENDIENTE_VALIDACION)).build());
     }
 
     @Operation(summary = "Registrar o enlazar entidad")
@@ -94,6 +98,7 @@ public class EntidadController {
         String motivo = body.getOrDefault("motivo", "No especificado");
         return ResponseEntity.ok(service.rechazar(id, motivo));
     }
+
     @Operation(summary = "Suspender acceso de entidad")
     @PostMapping("/{id}/suspender")
     @PreAuthorize("hasRole('Coordinador')")
@@ -122,5 +127,23 @@ public class EntidadController {
     public ResponseEntity<ModeloGenerico> delete(@PathVariable UUID id) {
         service.delete(id);
         return ResponseEntity.ok(GenericResponse.builder().mensaje("Entidad eliminada exitosamente").build());
+    }
+
+    @Operation(summary = "Subir o actualizar imagen de la entidad", description = "Guarda la imagen de la entidad en el servidor y actualiza la URL en el registro.")
+    @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('Coordinador', 'Admin', 'Entidad')")
+    public ResponseEntity<ModeloGenerico> guardarImagen(
+            @Parameter(description = "ID de la entidad") @PathVariable UUID id,
+            @Parameter(description = "Archivo de imagen") @RequestParam(value = "file", required = false) MultipartFile file,
+            @Parameter(description = "Archivo de imagen (alias)") @RequestParam(value = "imagen", required = false) MultipartFile imagen,
+            @Parameter(description = "Archivo de imagen (alias)") @RequestParam(value = "image", required = false) MultipartFile image) {
+        MultipartFile targetFile = file;
+        if (targetFile == null) {
+            targetFile = imagen;
+        }
+        if (targetFile == null) {
+            targetFile = image;
+        }
+        return ResponseEntity.ok(service.guardarImagen(id, targetFile));
     }
 }

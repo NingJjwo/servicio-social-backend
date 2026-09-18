@@ -1,6 +1,7 @@
 package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.event.EntidadStatusChangedEvent;
+import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.EntidadTrazabilidad;
@@ -10,9 +11,11 @@ import com.mgj.servicio_social.repository.EntidadTrazabilidadRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -23,8 +26,13 @@ public class EntidadService {
 
     private final EntidadRepository repository;
     private final EntidadTrazabilidadRepository trazabilidadRepository;
+
     private final ApplicationEventPublisher eventPublisher;
     private final AuditoriaService auditoriaService;
+    private final IFileStorageService fileStorageService;
+
+    @Value("${app.image-folder}")
+    private String imageFolder;
 
     @Transactional(readOnly = true)
     public List<Entidad> findAll() {
@@ -72,8 +80,10 @@ public class EntidadService {
     public Entidad update(UUID id, Entidad entity) {
         Entidad existing = findById(id);
         StringBuilder cambios = new StringBuilder("Entidad actualizada id=" + id);
-        cambios.append(" | nombre: '").append(existing.getNombre()).append("'->'" ).append(entity.getNombre()).append("'");
-        cambios.append(" | activo: '").append(existing.getActivo()).append("'->'" ).append(entity.getActivo()).append("'");
+        cambios.append(" | nombre: '").append(existing.getNombre()).append("'->'").append(entity.getNombre())
+                .append("'");
+        cambios.append(" | activo: '").append(existing.getActivo()).append("'->'").append(entity.getActivo())
+                .append("'");
         existing.setNit(entity.getNit());
         existing.setNombre(entity.getNombre());
         existing.setDireccion(entity.getDireccion());
@@ -85,8 +95,33 @@ public class EntidadService {
         existing.setRepresentanteLegal(entity.getRepresentanteLegal());
         existing.setUrlConvenio(entity.getUrlConvenio());
         existing.setUrlCertificados(entity.getUrlCertificados());
+        if (entity.getImage() != null) {
+            existing.setImage(entity.getImage());
+        }
         Entidad saved = repository.save(existing);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION", cambios.toString());
+        return saved;
+    }
+
+    @Transactional
+    public Entidad guardarImagen(UUID id, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BadRequestException("El archivo de imagen no puede estar vacío");
+        }
+
+        Entidad existing = findById(id);
+        String nombreBase = existing.getNombre() != null ? existing.getNombre().trim() : "entidad_" + id;
+        String imageUrl;
+        try {
+            imageUrl = fileStorageService.storeFile(file, imageFolder, nombreBase);
+        } catch (RuntimeException ex) {
+            throw new BadRequestException("Error al guardar la imagen de la entidad: " + ex.getMessage());
+        }
+
+        existing.setImage(imageUrl);
+        Entidad saved = repository.save(existing);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
+                "Imagen actualizada para entidad: " + saved.getNombre() + " (url: " + imageUrl + ")");
         return saved;
     }
 

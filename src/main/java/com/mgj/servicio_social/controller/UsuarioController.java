@@ -44,7 +44,8 @@ public class UsuarioController {
     @Operation(summary = "Examinar un usuario en particular", description = "Recoge los datos del perfil privado de un usuario partiendo estrictamente de su UUID referencial.")
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
-    public UsuarioResponseDTO findById(@Parameter(description = "Identificador central de base de datos") @PathVariable UUID id) {
+    public UsuarioResponseDTO findById(
+            @Parameter(description = "Identificador central de base de datos") @PathVariable UUID id) {
         return service.findById(id);
     }
 
@@ -57,24 +58,28 @@ public class UsuarioController {
 
     @Operation(summary = "Filtrar integrantes de universidad", description = "Produce el catálogo de estudiantes y decanos que pertenecen nativamente a la misma universidad.")
     @GetMapping("/entidad-educativa/{entidadId}")
-    public GenericListData<UsuarioResponseDTO> findByEntidadEducativa(@Parameter(description = "ID raíz de la facultad/universidad") @PathVariable UUID entidadId) {
+    public GenericListData<UsuarioResponseDTO> findByEntidadEducativa(
+            @Parameter(description = "ID raíz de la facultad/universidad") @PathVariable UUID entidadId) {
         return GenericListData.<UsuarioResponseDTO>builder().data(service.findByEntidadEducativaId(entidadId)).build();
     }
 
     @Operation(summary = "Usuarios inactivos o activos", description = "Separa funcionalmente la cantidad de perfiles dados de baja temporal frente a los habilitados.")
     @GetMapping("/estado/{activo}")
-    public GenericListData<UsuarioResponseDTO> findByActivo(@Parameter(description = "Booleano que señala si están habilitados (true) o suspendidos (false)") @PathVariable Boolean activo) {
+    public GenericListData<UsuarioResponseDTO> findByActivo(
+            @Parameter(description = "Booleano que señala si están habilitados (true) o suspendidos (false)") @PathVariable Boolean activo) {
         return GenericListData.<UsuarioResponseDTO>builder().data(service.findByActivo(activo)).build();
     }
 
     @Operation(summary = "Participantes por entidad receptora", description = "Extrae todos los usuarios asignados operativamente a una entidad de servicio social.")
     @GetMapping("/entidad-ss/{entidadId}")
-    public GenericListData<UsuarioResponseDTO> findByEntidadSs(@Parameter(description = "UUID base de la entidad receptora") @PathVariable UUID entidadId) {
+    public GenericListData<UsuarioResponseDTO> findByEntidadSs(
+            @Parameter(description = "UUID base de la entidad receptora") @PathVariable UUID entidadId) {
         return GenericListData.<UsuarioResponseDTO>builder().data(service.findByEntidadSsId(entidadId)).build();
     }
 
     @Operation(summary = "Sincronizar correcciones de perfil", description = "Actúa cambiando de golpe números de teléfono, correos de contacto o las respectivas contraseñas vinculadas.")
     @PutMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
     public UsuarioResponseDTO update(
             @Parameter(description = "UUID personal referenciado a cambiar") @PathVariable UUID id,
             @Valid @RequestBody UsuarioUpdateRequest request) {
