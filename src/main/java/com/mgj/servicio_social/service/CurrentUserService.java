@@ -49,6 +49,11 @@ public class CurrentUserService {
         return getEntidadEducativaId(getUserId(jwt));
     }
 
+    public UUID getEntidadReceptoraId(JwtAuthenticationToken token) {
+        return resolveEntidadReceptoraId(token)
+                .orElseThrow(() -> new BadRequestException("No se pudo identificar la entidad receptora."));
+    }
+
     private UUID getEntidadEducativaId(UUID usuarioId) {
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new BadRequestException("Usuario no encontrado en base de datos"));
@@ -56,11 +61,6 @@ public class CurrentUserService {
             throw new BadRequestException("El usuario no tiene una institución educativa asignada");
         }
         return usuario.getEntidadEducativa().getId();
-    }
-
-    public UUID getEntidadReceptoraId(JwtAuthenticationToken token) {
-        return resolveEntidadReceptoraId(token)
-                .orElseThrow(() -> new BadRequestException("No se pudo identificar la entidad receptora."));
     }
 
     private Optional<UUID> resolveEntidadReceptoraId(JwtAuthenticationToken token) {
