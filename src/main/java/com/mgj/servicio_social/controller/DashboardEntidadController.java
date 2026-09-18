@@ -13,6 +13,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -31,16 +32,11 @@ public class DashboardEntidadController {
             JwtAuthenticationToken token,
             @RequestParam(required = false) UUID entidadId) {
 
-        UUID idFinal = entidadId;
-        if (idFinal == null && token != null) {
-            idFinal = currentUserService.getEntidadReceptoraId(token);
-        }
+        UUID idEntidad = Optional.ofNullable(entidadId)
+                .or(() -> Optional.ofNullable(token).map(currentUserService::getEntidadReceptoraId))
+                .orElseThrow(() -> new BadRequestException("No se pudo identificar la entidad receptora."));
 
-        if (idFinal == null) {
-            throw new BadRequestException("No se pudo identificar la entidad receptora.");
-        }
-
-        DashboardEntidadDTO resumen = dashboardEntidadService.getResumen(idFinal);
+        DashboardEntidadDTO resumen = dashboardEntidadService.getResumen(idEntidad);
         return ResponseEntity.ok(resumen);
     }
 }
