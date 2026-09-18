@@ -10,7 +10,9 @@ import com.mgj.servicio_social.model.Auditoria;
 import com.mgj.servicio_social.repository.AuditoriaRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -135,25 +137,28 @@ public class AuditoriaService {
         return (root, query, cb) -> {
             if (query != null) query.orderBy(cb.desc(root.get("fecha")));
             if (filtros == null) return cb.conjunction();
-
-            List<Predicate> predicates = new ArrayList<>();
-
-            if (filtros.tipoCambio() != null && !filtros.tipoCambio().isBlank()) {
-                predicates.add(cb.equal(
-                        cb.lower(root.get("tipoCambio")),
-                        filtros.tipoCambio().toLowerCase()));
-            }
-            if (filtros.idUsuario() != null) {
-                predicates.add(cb.equal(root.get("idUsuario"), filtros.idUsuario()));
-            }
-            if (filtros.fechaDesde() != null) {
-                predicates.add(cb.greaterThanOrEqualTo(root.get("fecha"), filtros.fechaDesde()));
-            }
-            if (filtros.fechaHasta() != null) {
-                predicates.add(cb.lessThanOrEqualTo(root.get("fecha"), filtros.fechaHasta()));
-            }
-
-            return cb.and(predicates.toArray(new Predicate[0]));
+            return cb.and(crearPredicados(cb, root, filtros).toArray(new Predicate[0]));
         };
+    }
+
+    private List<Predicate> crearPredicados(CriteriaBuilder cb, Root<Auditoria> root, AuditoriaFilterDTO filtros) {
+        List<Predicate> predicates = new ArrayList<>();
+
+        if (filtros.tipoCambio() != null && !filtros.tipoCambio().isBlank()) {
+            predicates.add(cb.equal(
+                    cb.lower(root.get("tipoCambio")),
+                    filtros.tipoCambio().toLowerCase()));
+        }
+        if (filtros.idUsuario() != null) {
+            predicates.add(cb.equal(root.get("idUsuario"), filtros.idUsuario()));
+        }
+        if (filtros.fechaDesde() != null) {
+            predicates.add(cb.greaterThanOrEqualTo(root.get("fecha"), filtros.fechaDesde()));
+        }
+        if (filtros.fechaHasta() != null) {
+            predicates.add(cb.lessThanOrEqualTo(root.get("fecha"), filtros.fechaHasta()));
+        }
+
+        return predicates;
     }
 }
