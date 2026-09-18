@@ -1,5 +1,7 @@
 package com.mgj.servicio_social.service;
 
+import com.mgj.servicio_social.dto.privacy.ConsentimientoRequestDTO;
+import com.mgj.servicio_social.dto.privacy.SolicitudAccionDTO;
 import com.mgj.servicio_social.model.PoliticaPrivacidad;
 import com.mgj.servicio_social.model.PrivacidadTrazabilidad;
 import com.mgj.servicio_social.model.Usuario;
@@ -41,6 +43,11 @@ public class PrivacyService {
     }
 
     @Transactional
+    public void registrarConsentimiento(UUID usuarioId, String ip, ConsentimientoRequestDTO request) {
+        registrarConsentimiento(usuarioId, request.idPolitica(), request.esMenor(), request.acudienteNombre(), ip);
+    }
+
+    @Transactional
     public void registrarConsentimiento(UUID usuarioId, UUID politicaId, Boolean esMenor, String acudienteNombre, String ip) {
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
@@ -57,6 +64,11 @@ public class PrivacyService {
                 .flatMap(usuario -> politicaRepository.findFirstByActivoTrueOrderByVersionDesc()
                         .filter(actual -> !aceptoPolitica(usuario, actual)))
                 .isPresent();
+    }
+
+    @Transactional
+    public void solicitarAccion(UUID usuarioId, SolicitudAccionDTO request) {
+        solicitarAccion(usuarioId, request.accion(), request.detalle());
     }
 
     @Transactional
