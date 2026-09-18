@@ -93,19 +93,9 @@ public class OfertaEntidadService {
 
     @Transactional
     public OfertaResponseDTO save(OfertaRequestDTO dto) {
-        Entidad entidad = entidadRepository.findById(dto.idEntidadSs())
-                .orElseThrow(() -> new ResourceNotFoundException("Entidad no encontrada con ID: " + dto.idEntidadSs()));
+        Entidad entidad = resolverEntidad(dto.idEntidadSs());
 
-        OfertaEntidad entity = new OfertaEntidad();
-        entity.setEntidad(entidad);
-        entity.setNombre(dto.nombre());
-        entity.setDescripcion(dto.descripcion());
-        entity.setFechaInicio(dto.fechaInicio());
-        entity.setFechaFin(dto.fechaFin());
-        entity.setCupos(dto.cupos());
-        entity.setHorario(dto.horario());
-        entity.setRequisitos(dto.requisitos());
-        entity.setEstado(dto.estado());
+        OfertaEntidad entity = buildOferta(dto, entidad);
 
         OfertaEntidad saved = repository.save(entity);
         OfertaResponseDTO result = mapToResponseDTO(saved);
@@ -121,21 +111,8 @@ public class OfertaEntidadService {
         OfertaEntidad existing = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Oferta no encontrada con ID: " + id));
 
-        if (dto.idEntidadSs() != null) {
-            Entidad entidad = entidadRepository.findById(dto.idEntidadSs())
-                    .orElseThrow(
-                            () -> new ResourceNotFoundException("Entidad no encontrada con ID: " + dto.idEntidadSs()));
-            existing.setEntidad(entidad);
-        }
-
-        existing.setNombre(dto.nombre());
-        existing.setDescripcion(dto.descripcion());
-        existing.setFechaInicio(dto.fechaInicio());
-        existing.setFechaFin(dto.fechaFin());
-        existing.setCupos(dto.cupos());
-        existing.setHorario(dto.horario());
-        existing.setRequisitos(dto.requisitos());
-        existing.setEstado(dto.estado());
+        actualizarEntidadSiIndicada(existing, dto);
+        aplicarCambios(existing, dto);
 
         OfertaResponseDTO result = mapToResponseDTO(repository.save(existing));
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
@@ -150,29 +127,54 @@ public class OfertaEntidadService {
                 "Oferta eliminada id=" + id);
     }
 
+    private OfertaEntidad buildOferta(OfertaRequestDTO dto, Entidad entidad) {
+        OfertaEntidad entity = new OfertaEntidad();
+        entity.setEntidad(entidad);
+        entity.setNombre(dto.nombre());
+        entity.setDescripcion(dto.descripcion());
+        entity.setFechaInicio(dto.fechaInicio());
+        entity.setFechaFin(dto.fechaFin());
+        entity.setCupos(dto.cupos());
+        entity.setHorario(dto.horario());
+        entity.setRequisitos(dto.requisitos());
+        entity.setEstado(dto.estado());
+        return entity;
+    }
+
+    private void actualizarEntidadSiIndicada(OfertaEntidad existing, OfertaRequestDTO dto) {
+        if (dto.idEntidadSs() != null) {
+            existing.setEntidad(resolverEntidad(dto.idEntidadSs()));
+        }
+    }
+
+    private void aplicarCambios(OfertaEntidad existing, OfertaRequestDTO dto) {
+        existing.setNombre(dto.nombre());
+        existing.setDescripcion(dto.descripcion());
+        existing.setFechaInicio(dto.fechaInicio());
+        existing.setFechaFin(dto.fechaFin());
+        existing.setCupos(dto.cupos());
+        existing.setHorario(dto.horario());
+        existing.setRequisitos(dto.requisitos());
+        existing.setEstado(dto.estado());
+    }
+
+    private Entidad resolverEntidad(UUID idEntidadSs) {
+        return entidadRepository.findById(idEntidadSs)
+                .orElseThrow(() -> new ResourceNotFoundException("Entidad no encontrada con ID: " + idEntidadSs));
+    }
+
     private OfertaResponseDTO mapToResponseDTO(OfertaEntidad entity) {
         Entidad entidad = entity.getEntidad();
-        String nombreEntidad = entidad != null ? entidad.getNombre() : "Sin entidad";
-        UUID idEntidad = entidad != null ? entidad.getId() : null;
         String imageUrl = entidad != null ? imageService.getImageUrl(entidad.getImage()) : null;
-        String municipio = Optional.ofNullable(entidad)
-                .map(Entidad::getMunicipio)
-                .map(Municipio::getNombre)
-                .orElse("N/A");
-        String departamento = Optional.ofNullable(entidad)
-                .map(Entidad::getMunicipio)
-                .map(Municipio::getDepartamento)
-                .map(Departamento::getNombre)
-                .orElse("N/A");
 
         return new OfertaResponseDTO(
                 entity.getId(),
                 imageUrl,
                 entity.getNombre(),
-                idEntidad,
-                nombreEntidad,
-                municipio,
-                departamento,
+                idEntidad(entidad),
+                nombreEntidad(entidad),
+                municipioEntidad(entidad),
+                departamentoEntidad(entidad),
                 entity.getDescripcion(),
                 entity.getFechaInicio() != null ? Timestamp.valueOf(entity.getFechaInicio()) : null,
                 entity.getFechaFin() != null ? Timestamp.valueOf(entity.getFechaFin()) : null,
@@ -180,6 +182,29 @@ public class OfertaEntidadService {
                 entity.getHorario(),
                 entity.getRequisitos(),
                 entity.getEstado());
+    }
+
+    private String nombreEntidad(Entidad entidad) {
+        return entidad != null ? entidad.getNombre() : "Sin entidad";
+    }
+
+    private UUID idEntidad(Entidad entidad) {
+        return entidad != null ? entidad.getId() : null;
+    }
+
+    private String municipioEntidad(Entidad entidad) {
+        return Optional.ofNullable(entidad)
+                .map(Entidad::getMunicipio)
+                .map(Municipio::getNombre)
+                .orElse("N/A");
+    }
+
+    private String departamentoEntidad(Entidad entidad) {
+        return Optional.ofNullable(entidad)
+                .map(Entidad::getMunicipio)
+                .map(Municipio::getDepartamento)
+                .map(Departamento::getNombre)
+                .orElse("N/A");
     }
 
     private boolean isOfertaActiva(String estado) {
