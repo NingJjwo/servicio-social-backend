@@ -87,30 +87,14 @@ public class ConvenioService {
     @Transactional
     public ConvenioResumenDTO registrar(ConvenioRequestDTO dto, MultipartFile archivo) {
         validarFechas(dto);
-
-        Entidad entidadEdu = entidadRepository.findById(dto.idEntEdu())
-                .orElseThrow(() -> new ResourceNotFoundException("Entidad educativa no encontrada con ID: " + dto.idEntEdu()));
-        Entidad entidadSs = entidadRepository.findById(dto.idEntSs())
-                .orElseThrow(() -> new ResourceNotFoundException("Entidad receptora no encontrada con ID: " + dto.idEntSs()));
+        EntidadesConvenio entidades = resolverEntidades(dto);
 
         String numContrato = resolverNumeroContrato(dto.contrato());
         String urlDocumento = guardarDocumento(archivo, numContrato, dto.urlDocumento());
 
         validarSolapamiento(dto);
 
-        Convenio convenio = Convenio.builder()
-                .id(new ConvenioId(UUID.randomUUID(), dto.idEntEdu(), dto.idEntSs()))
-                .contrato(numContrato)
-                .fechaInicio(dto.fechaInicio())
-                .fechaFin(dto.fechaFin())
-                .activo(true)
-                .urlDocumento(urlDocumento)
-                .responsable(dto.responsable())
-                .correoResponsable(dto.correoResponsable())
-                .telefonoResponsable(dto.telefonoResponsable())
-                .entidadEducativa(entidadEdu)
-                .entidadSs(entidadSs)
-                .build();
+        Convenio convenio = buildConvenio(dto, entidades, numContrato, urlDocumento);
 
         ConvenioResumenDTO result = convenioMapper.toResumenDTO(repository.save(convenio));
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
@@ -174,6 +158,30 @@ public class ConvenioService {
                 + " | " + plazasSuspendidas + " plazas suspendidas");
     }
 
+    private EntidadesConvenio resolverEntidades(ConvenioRequestDTO dto) {
+        Entidad entidadEdu = entidadRepository.findById(dto.idEntEdu())
+                .orElseThrow(() -> new ResourceNotFoundException("Entidad educativa no encontrada con ID: " + dto.idEntEdu()));
+        Entidad entidadSs = entidadRepository.findById(dto.idEntSs())
+                .orElseThrow(() -> new ResourceNotFoundException("Entidad receptora no encontrada con ID: " + dto.idEntSs()));
+        return new EntidadesConvenio(entidadEdu, entidadSs);
+    }
+
+    private Convenio buildConvenio(ConvenioRequestDTO dto, EntidadesConvenio entidades, String numContrato, String urlDocumento) {
+        return Convenio.builder()
+                .id(new ConvenioId(UUID.randomUUID(), dto.idEntEdu(), dto.idEntSs()))
+                .contrato(numContrato)
+                .fechaInicio(dto.fechaInicio())
+                .fechaFin(dto.fechaFin())
+                .activo(true)
+                .urlDocumento(urlDocumento)
+                .responsable(dto.responsable())
+                .correoResponsable(dto.correoResponsable())
+                .telefonoResponsable(dto.telefonoResponsable())
+                .entidadEducativa(entidades.entidadEdu())
+                .entidadSs(entidades.entidadSs())
+                .build();
+    }
+
     private void validarFechas(ConvenioRequestDTO dto) {
         if (dto.fechaFin().isBefore(dto.fechaInicio())) {
             throw new BadRequestException("La fecha de fin no puede ser anterior a la fecha de inicio");
@@ -207,5 +215,8 @@ public class ConvenioService {
     private boolean solapaCon(Convenio convenio, ConvenioRequestDTO dto) {
         return convenio.getId().getIdEntEdu().equals(dto.idEntEdu())
                 && !convenio.getFechaFin().isBefore(dto.fechaInicio());
+    }
+
+    private record EntidadesConvenio(Entidad entidadEdu, Entidad entidadSs) {
     }
 }
