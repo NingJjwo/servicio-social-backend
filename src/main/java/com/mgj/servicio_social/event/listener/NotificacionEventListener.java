@@ -5,10 +5,16 @@ import com.mgj.servicio_social.event.CertificadoDisponibleEvent;
 import com.mgj.servicio_social.event.NuevaEvidenciaActividadEvent;
 import com.mgj.servicio_social.event.NuevaPlazaPublicadaEvent;
 import com.mgj.servicio_social.event.PostulacionEstadoChangedEvent;
+import com.mgj.servicio_social.model.Actividad;
+import com.mgj.servicio_social.model.ActividadEstudiante;
+import com.mgj.servicio_social.model.Entidad;
+import com.mgj.servicio_social.model.Municipio;
+import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.repository.UsuarioRepository;
 import com.mgj.servicio_social.service.EmailService;
 import com.mgj.servicio_social.util.UserNameFormatter;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.keycloak.admin.client.Keycloak;
@@ -24,6 +30,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -47,26 +55,19 @@ public class NotificacionEventListener {
             if (post == null || post.getEstudiante() == null) return;
 
             Usuario est = post.getEstudiante();
-            String email = est.getCorreo();
-            String nombre = UserNameFormatter.format(est);
+            String plazaTitulo = nombrePlaza(post.getOfertaEntidad());
+            String entidadNombre = nombreEntidad(post.getOfertaEntidad());
 
-            String plazaTitulo = post.getOfertaEntidad() != null ? post.getOfertaEntidad().getNombre() : "Plaza de Servicio Social";
-            String entidadNombre = (post.getOfertaEntidad() != null && post.getOfertaEntidad().getEntidad() != null)
-                    ? post.getOfertaEntidad().getEntidad().getNombre()
-                    : "Entidad de Servicio Social";
+            log.info("[Notificaciones] Notificando cambio de estado de postulación a estudiante={}", est.getCorreo());
+            emailService.enviarNotificacionPostulacion(est.getCorreo(), UserNameFormatter.format(est), plazaTitulo, entidadNombre, event.isAceptada());
 
-            log.info("[Notificaciones] Notificando cambio de estado de postulación a estudiante={}", email);
-            emailService.enviarNotificacionPostulacion(email, nombre, plazaTitulo, entidadNombre, event.isAceptada());
-
-            if (est.getId() != null) {
-                messagingTemplate.convertAndSend("/topic/notificaciones/" + est.getId(), (Object) Map.of(
-                        "tipo", "POSTULACION_ESTADO",
-                        "titulo", event.isAceptada() ? "¡Postulación Aceptada!" : "Postulación No Seleccionada",
-                        "plaza", plazaTitulo,
-                        "estado", event.isAceptada(),
-                        "fecha", LocalDateTime.now().toString()
-                ));
-            }
+            enviarAUsuario(est, Map.of(
+                    "tipo", "POSTULACION_ESTADO",
+                    "titulo", event.isAceptada() ? "¡Postulación Aceptada!" : "Postulación No Seleccionada",
+                    "plaza", plazaTitulo,
+                    "estado", event.isAceptada(),
+                    "fecha", LocalDateTime.now().toString()
+            ));
         } catch (Exception e) {
             log.error("[Notificaciones] Error al procesar evento PostulacionEstadoChangedEvent: {}", e.getMessage(), e);
         }
@@ -80,23 +81,20 @@ public class NotificacionEventListener {
             if (ae == null || ae.getEstudiante() == null) return;
 
             Usuario est = ae.getEstudiante();
-            String email = est.getCorreo();
-            String nombre = UserNameFormatter.format(est);
-            String actividadTitulo = ae.getActividad() != null ? ae.getActividad().getTitulo() : "Bitácora / Evidencia";
-            Object horas = ae.getActividad() != null ? ae.getActividad().getValorHoras() : 0;
+            Actividad actividad = ae.getActividad();
+            String actividadTitulo = actividad != null ? actividad.getTitulo() : "Bitácora / Evidencia";
+            Object horas = actividad != null ? actividad.getValorHoras() : 0;
 
-            log.info("[Notificaciones] Notificando rechazo de bitácora a estudiante={}", email);
-            emailService.enviarNotificacionBitacoraRechazada(email, nombre, actividadTitulo, horas, event.getMotivoRechazo());
+            log.info("[Notificaciones] Notificando rechazo de bitácora a estudiante={}", est.getCorreo());
+            emailService.enviarNotificacionBitacoraRechazada(est.getCorreo(), UserNameFormatter.format(est), actividadTitulo, horas, event.getMotivoRechazo());
 
-            if (est.getId() != null) {
-                messagingTemplate.convertAndSend("/topic/notificaciones/" + est.getId(), (Object) Map.of(
-                        "tipo", "BITACORA_RECHAZADA",
-                        "titulo", "Evidencia Observada",
-                        "actividad", actividadTitulo,
-                        "motivo", event.getMotivoRechazo() != null ? event.getMotivoRechazo() : "",
-                        "fecha", LocalDateTime.now().toString()
-                ));
-            }
+            enviarAUsuario(est, Map.of(
+                    "tipo", "BITACORA_RECHAZADA",
+                    "titulo", "Evidencia Observada",
+                    "actividad", actividadTitulo,
+                    "motivo", event.getMotivoRechazo() != null ? event.getMotivoRechazo() : "",
+                    "fecha", LocalDateTime.now().toString()
+            ));
         } catch (Exception e) {
             log.error("[Notificaciones] Error al procesar evento BitacoraRechazadaEvent: {}", e.getMessage(), e);
         }
@@ -110,11 +108,9 @@ public class NotificacionEventListener {
             if (oferta == null) return;
 
             String plazaTitulo = oferta.getNombre();
-            String entidadNombre = oferta.getEntidad() != null ? oferta.getEntidad().getNombre() : "Entidad de Servicio Social";
-            String municipio = (oferta.getEntidad() != null && oferta.getEntidad().getMunicipio() != null)
-                    ? oferta.getEntidad().getMunicipio().getNombre() : "N/A";
+            String entidadNombre = nombreEntidad(oferta);
+            String municipio = nombreMunicipio(oferta);
             Integer cupos = oferta.getCupos() != null ? oferta.getCupos().intValue() : 0;
-            String desc = oferta.getDescripcion();
 
             List<Usuario> estudiantesActivos = usuarioRepository.findByActivo(true);
             log.info("[Notificaciones] Notificando nueva plaza '{}' a {} estudiantes activos", plazaTitulo, estudiantesActivos.size());
@@ -128,19 +124,7 @@ public class NotificacionEventListener {
                     "fecha", LocalDateTime.now().toString()
             ));
 
-            for (Usuario est : estudiantesActivos) {
-                if (est.getCorreo() != null && !est.getCorreo().isBlank()) {
-                    emailService.enviarNotificacionNuevaPlaza(
-                            est.getCorreo(),
-                            UserNameFormatter.format(est),
-                            plazaTitulo,
-                            entidadNombre,
-                            municipio,
-                            cupos,
-                            desc
-                    );
-                }
-            }
+            notificarPlazaAEstudiantes(estudiantesActivos, plazaTitulo, entidadNombre, municipio, cupos, oferta.getDescripcion());
         } catch (Exception e) {
             log.error("[Notificaciones] Error al procesar evento NuevaPlazaPublicadaEvent: {}", e.getMessage(), e);
         }
@@ -153,14 +137,12 @@ public class NotificacionEventListener {
             Usuario est = event.getEstudiante();
             if (est == null) return;
 
-            String emailEstudiante = est.getCorreo();
             String nombreEstudiante = UserNameFormatter.format(est);
             String fechaActual = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
 
-            // Notificar al estudiante
-            log.info("[Notificaciones] Notificando disponibilidad de certificado a estudiante={}", emailEstudiante);
+            log.info("[Notificaciones] Notificando disponibilidad de certificado a estudiante={}", est.getCorreo());
             emailService.enviarNotificacionCertificado(
-                    emailEstudiante,
+                    est.getCorreo(),
                     nombreEstudiante,
                     nombreEstudiante,
                     event.getEvento(),
@@ -168,14 +150,12 @@ public class NotificacionEventListener {
                     fechaActual
             );
 
-            if (est.getId() != null) {
-                messagingTemplate.convertAndSend("/topic/notificaciones/" + est.getId(), (Object) Map.of(
-                        "tipo", "CERTIFICADO_DISPONIBLE",
-                        "titulo", "Certificado Disponible",
-                        "evento", event.getEvento(),
-                        "fecha", LocalDateTime.now().toString()
-                ));
-            }
+            enviarAUsuario(est, Map.of(
+                    "tipo", "CERTIFICADO_DISPONIBLE",
+                    "titulo", "Certificado Disponible",
+                    "evento", event.getEvento(),
+                    "fecha", LocalDateTime.now().toString()
+            ));
 
             messagingTemplate.convertAndSend("/topic/notificaciones/coordinacion", (Object) Map.of(
                     "tipo", "CERTIFICADO_DISPONIBLE",
@@ -185,21 +165,10 @@ public class NotificacionEventListener {
                     "fecha", LocalDateTime.now().toString()
             ));
 
-            // Notificar a coordinadores por correo
             List<String> correosCoordinadores = obtenerCorreosCoordinadores();
             log.info("[Notificaciones] Notificando certificado a {} coordinador(es)", correosCoordinadores.size());
 
-            for (String emailCoord : correosCoordinadores) {
-                emailService.enviarNotificacionCertificado(
-                        emailCoord,
-                        "Coordinador(a)",
-                        nombreEstudiante,
-                        event.getEvento(),
-                        event.getGeneradoPor(),
-                        fechaActual
-                );
-            }
-
+            notificarCoordinadoresCertificado(correosCoordinadores, nombreEstudiante, event.getEvento(), event.getGeneradoPor(), fechaActual);
         } catch (Exception e) {
             log.error("[Notificaciones] Error al procesar evento CertificadoDisponibleEvent: {}", e.getMessage(), e);
         }
@@ -214,9 +183,7 @@ public class NotificacionEventListener {
 
             String nombreEstudiante = ae.getEstudiante() != null ? UserNameFormatter.format(ae.getEstudiante()) : "Estudiante";
             String tituloActividad = ae.getActividad() != null ? ae.getActividad().getTitulo() : "Actividad";
-            String entidadId = (ae.getActividad() != null && ae.getActividad().getOfertaEntidad() != null && ae.getActividad().getOfertaEntidad().getEntidad() != null && ae.getActividad().getOfertaEntidad().getEntidad().getId() != null)
-                    ? ae.getActividad().getOfertaEntidad().getEntidad().getId().toString()
-                    : null;
+            String entidadId = entidadIdDeActividad(ae);
 
             log.info("[Notificaciones] Notificando nueva evidencia enviada por {} para actividad '{}'", nombreEstudiante, tituloActividad);
 
@@ -235,6 +202,85 @@ public class NotificacionEventListener {
             }
         } catch (Exception e) {
             log.error("[Notificaciones] Error al procesar evento NuevaEvidenciaActividadEvent: {}", e.getMessage(), e);
+        }
+    }
+
+    private void enviarAUsuario(Usuario usuario, Map<String, Object> payload) {
+        if (usuario.getId() != null) {
+            messagingTemplate.convertAndSend("/topic/notificaciones/" + usuario.getId(), (Object) payload);
+        }
+    }
+
+    private String nombrePlaza(OfertaEntidad oferta) {
+        return Optional.ofNullable(oferta)
+                .map(OfertaEntidad::getNombre)
+                .orElse("Plaza de Servicio Social");
+    }
+
+    private String nombreEntidad(OfertaEntidad oferta) {
+        return Optional.ofNullable(oferta)
+                .map(OfertaEntidad::getEntidad)
+                .map(Entidad::getNombre)
+                .orElse("Entidad de Servicio Social");
+    }
+
+    private String nombreMunicipio(OfertaEntidad oferta) {
+        return Optional.ofNullable(oferta)
+                .map(OfertaEntidad::getEntidad)
+                .map(Entidad::getMunicipio)
+                .map(Municipio::getNombre)
+                .orElse("N/A");
+    }
+
+    private String entidadIdDeActividad(ActividadEstudiante ae) {
+        return Optional.ofNullable(ae.getActividad())
+                .map(Actividad::getOfertaEntidad)
+                .map(OfertaEntidad::getEntidad)
+                .map(Entidad::getId)
+                .map(UUID::toString)
+                .orElse(null);
+    }
+
+    private void notificarPlazaAEstudiantes(
+            List<Usuario> estudiantes,
+            String plazaTitulo,
+            String entidadNombre,
+            String municipio,
+            Integer cupos,
+            String descripcion
+    ) {
+        for (Usuario est : estudiantes) {
+            if (est.getCorreo() == null || est.getCorreo().isBlank()) {
+                continue;
+            }
+            emailService.enviarNotificacionNuevaPlaza(
+                    est.getCorreo(),
+                    UserNameFormatter.format(est),
+                    plazaTitulo,
+                    entidadNombre,
+                    municipio,
+                    cupos,
+                    descripcion
+            );
+        }
+    }
+
+    private void notificarCoordinadoresCertificado(
+            List<String> correosCoordinadores,
+            String nombreEstudiante,
+            String evento,
+            String generadoPor,
+            String fechaActual
+    ) {
+        for (String emailCoord : correosCoordinadores) {
+            emailService.enviarNotificacionCertificado(
+                    emailCoord,
+                    "Coordinador(a)",
+                    nombreEstudiante,
+                    evento,
+                    generadoPor,
+                    fechaActual
+            );
         }
     }
 
