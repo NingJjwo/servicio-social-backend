@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 @Slf4j
 @Service
@@ -275,13 +276,10 @@ public class EstudianteImportService {
     }
 
     private boolean estaVacia(Row row) {
-        for (int i = 0; i < ENCABEZADOS.size(); i++) {
+        return IntStream.range(0, ENCABEZADOS.size()).noneMatch(i -> {
             Cell cell = row.getCell(i);
-            if (cell != null && !FORMATTER.formatCellValue(cell).trim().isEmpty()) {
-                return false;
-            }
-        }
-        return true;
+            return cell != null && !FORMATTER.formatCellValue(cell).trim().isEmpty();
+        });
     }
 
     private static EstudianteImportResultadoDTO.ErrorImportacionDTO nuevoError(int fila, String correo, String razon) {
