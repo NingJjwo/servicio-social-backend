@@ -37,9 +37,8 @@ public class EvaluacionController {
 
     @PostMapping("/estudiante")
     @PreAuthorize("hasRole('Estudiante')")
-    @Operation(summary = "Estudiante evalúa la entidad", description = "Califica acompañamiento, aprendizaje y logística (1–5 ★). "
-            +
-            "Solo disponible cuando la postulación está Finalizada.")
+    @Operation(summary = "Estudiante evalúa la entidad",
+            description = "Califica acompañamiento, aprendizaje y logística (1–5 ★). Solo disponible cuando la postulación está Finalizada.")
     public ResponseEntity<ModeloGenerico> evaluarComoEstudiante(
             @Parameter(description = "UUID de la postulación finalizada") @RequestParam UUID postulacionId,
             @Valid @RequestBody EvaluacionEstudianteDTO dto,
@@ -55,9 +54,8 @@ public class EvaluacionController {
 
     @PostMapping("/entidad")
     @PreAuthorize("hasRole('Entidad')")
-    @Operation(summary = "Entidad evalúa al estudiante", description = "Califica compromiso, puntualidad y desempeño (1–5 ★). "
-            +
-            "Solo disponible cuando la postulación está Finalizada.")
+    @Operation(summary = "Entidad evalúa al estudiante",
+            description = "Califica compromiso, puntualidad y desempeño (1–5 ★). Solo disponible cuando la postulación está Finalizada.")
     public ResponseEntity<ModeloGenerico> evaluarComoEntidad(
             @Parameter(description = "UUID de la postulación finalizada") @RequestParam UUID postulacionId,
             @Valid @RequestBody EvaluacionEntidadDTO dto,
@@ -84,9 +82,8 @@ public class EvaluacionController {
 
     @GetMapping("/reporte-anonimo")
     @PreAuthorize("hasRole('Coordinador')")
-    @Operation(summary = "Reporte anónimo de evaluaciones", description = "Devuelve promedios globales de todas las evaluaciones sin datos personales. "
-            +
-            "Solo accesible para el coordinador.")
+    @Operation(summary = "Reporte anónimo de evaluaciones",
+            description = "Devuelve promedios globales de todas las evaluaciones sin datos personales. Solo accesible para el coordinador.")
     public ResponseEntity<ModeloGenerico> getReporteAnonimo() {
         log.info("[Evaluacion] Generando reporte anónimo de retroalimentación");
         ReporteAnonimoDTO reporte = evaluacionService.getReporteAnonimo();
