@@ -185,11 +185,15 @@ public class OfertaEntidadService {
     }
 
     private String nombreEntidad(Entidad entidad) {
-        return entidad != null ? entidad.getNombre() : "Sin entidad";
+        return Optional.ofNullable(entidad)
+                .map(Entidad::getNombre)
+                .orElse("Sin entidad");
     }
 
     private UUID idEntidad(Entidad entidad) {
-        return entidad != null ? entidad.getId() : null;
+        return Optional.ofNullable(entidad)
+                .map(Entidad::getId)
+                .orElse(null);
     }
 
     private String municipioEntidad(Entidad entidad) {
