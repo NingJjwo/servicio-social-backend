@@ -1,6 +1,7 @@
 package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.exception.BadRequestException;
+
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
