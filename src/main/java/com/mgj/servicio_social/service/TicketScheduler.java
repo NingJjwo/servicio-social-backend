@@ -4,6 +4,7 @@ import com.mgj.servicio_social.model.Ticket;
 import com.mgj.servicio_social.model.enums.TicketSatisfaction;
 import com.mgj.servicio_social.model.enums.TicketState;
 import com.mgj.servicio_social.repository.TicketRepository;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
