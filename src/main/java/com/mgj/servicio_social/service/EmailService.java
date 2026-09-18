@@ -1,7 +1,5 @@
 package com.mgj.servicio_social.service;
 
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,6 +10,9 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
+
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -37,9 +38,9 @@ public class EmailService {
             message.setFrom("mapabon222@umariana.edu.co");
             message.setTo(destinatario);
             message.setSubject("Código de Recuperación - Servicio Social");
-            message.setText("Hola,\n\nHas solicitado restablecer tu contraseña. Tu código de verificación es:\n\n" 
+            message.setText("Hola,\n\nHas solicitado restablecer tu contraseña. Tu código de verificación es:\n\n"
                             + codigo + "\n\nEste código es válido por 15 minutos.\n\nSi no solicitaste esto, ignora este correo.");
-            
+
             mailSender.send(message);
             log.info("Correo de recuperación enviado a: {}", destinatario);
         } catch (Exception e) {
@@ -69,7 +70,7 @@ public class EmailService {
 
             mailSender.send(mimeMessage);
             log.info("Correo enviado exitosamente a {}", to);
-            
+
         } catch (MessagingException e) {
             log.error("Error al enviar correo a {}: {}", to, e.getMessage());
         }
@@ -96,7 +97,7 @@ public class EmailService {
                             "Acción: " + accion + "\n" +
                             "Detalle: " + detalle + "\n\n" +
                             "Por favor, proceda según el protocolo de protección de datos.");
-            
+
             mailSender.send(message);
             log.info("Notificación DPO enviada para acción {} de usuario {}", accion, usuarioCorreo);
         } catch (Exception e) {
@@ -126,9 +127,9 @@ public class EmailService {
         if (destinatario == null || destinatario.isBlank()) return;
         String estadoStr = esAceptada ? "ACEPTADA" : "RECHAZADA";
         Map<String, Object> variables = Map.of(
-                "nombreEstudiante", nombreEstudiante != null ? nombreEstudiante : "Estudiante",
-                "tituloPlaza", tituloPlaza != null ? tituloPlaza : "Plaza de Servicio Social",
-                "nombreEntidad", nombreEntidad != null ? nombreEntidad : "Entidad de Servicio Social",
+                "nombreEstudiante", orDefault(nombreEstudiante, "Estudiante"),
+                "tituloPlaza", orDefault(tituloPlaza, "Plaza de Servicio Social"),
+                "nombreEntidad", orDefault(nombreEntidad, "Entidad de Servicio Social"),
                 "esAceptada", esAceptada
         );
         sendEmail(destinatario, "Actualización de Postulación (" + estadoStr + ") - Servicio Social",
@@ -140,10 +141,10 @@ public class EmailService {
                                                      String tituloActividad, Object horas, String motivoRechazo) {
         if (destinatario == null || destinatario.isBlank()) return;
         Map<String, Object> variables = Map.of(
-                "nombreEstudiante", nombreEstudiante != null ? nombreEstudiante : "Estudiante",
-                "tituloActividad", tituloActividad != null ? tituloActividad : "Actividad / Bitácora",
+                "nombreEstudiante", orDefault(nombreEstudiante, "Estudiante"),
+                "tituloActividad", orDefault(tituloActividad, "Actividad / Bitácora"),
                 "horas", horas != null ? horas : 0,
-                "motivoRechazo", motivoRechazo != null && !motivoRechazo.isBlank() ? motivoRechazo : "No especificado"
+                "motivoRechazo", orDefaultIfBlank(motivoRechazo, "No especificado")
         );
         sendEmail(destinatario, "Observación / Rechazo en Bitácora - Servicio Social",
                 "bitacora-rechazada", variables);
@@ -156,12 +157,12 @@ public class EmailService {
         if (destinatario == null || destinatario.isBlank()) return;
         double porcentaje = horasMeta > 0 ? Math.min(100.0, Math.round((horasCompletadas / horasMeta * 100.0) * 10.0) / 10.0) : 0;
         Map<String, Object> variables = Map.of(
-                "nombreEstudiante", nombreEstudiante != null ? nombreEstudiante : "Estudiante",
+                "nombreEstudiante", orDefault(nombreEstudiante, "Estudiante"),
                 "horasCompletadas", (int) horasCompletadas,
                 "horasMeta", (int) horasMeta,
                 "diasRestantes", diasRestantes,
                 "porcentaje", porcentaje,
-                "fechaCierre", fechaCierre != null ? fechaCierre : "Próximamente"
+                "fechaCierre", orDefault(fechaCierre, "Próximamente")
         );
         sendEmail(destinatario, "⚠️ Recordatorio: " + diasRestantes + " días para el Cierre de Periodo - Servicio Social",
                 "periodo-recordatorio", variables);
@@ -173,12 +174,12 @@ public class EmailService {
                                              String municipio, Integer cupos, String descripcion) {
         if (destinatario == null || destinatario.isBlank()) return;
         Map<String, Object> variables = Map.of(
-                "nombreEstudiante", nombreEstudiante != null ? nombreEstudiante : "Estudiante",
-                "tituloPlaza", tituloPlaza != null ? tituloPlaza : "Nueva Plaza",
-                "nombreEntidad", nombreEntidad != null ? nombreEntidad : "Entidad de Servicio Social",
-                "municipio", municipio != null ? municipio : "N/A",
+                "nombreEstudiante", orDefault(nombreEstudiante, "Estudiante"),
+                "tituloPlaza", orDefault(tituloPlaza, "Nueva Plaza"),
+                "nombreEntidad", orDefault(nombreEntidad, "Entidad de Servicio Social"),
+                "municipio", orDefault(municipio, "N/A"),
                 "cupos", cupos != null ? cupos : 0,
-                "descripcion", descripcion != null ? descripcion : "Sin descripción detallada"
+                "descripcion", orDefault(descripcion, "Sin descripción detallada")
         );
         sendEmail(destinatario, "📢 Nueva Plaza Disponible: " + tituloPlaza,
                 "nueva-plaza", variables);
@@ -190,13 +191,21 @@ public class EmailService {
                                               String generadoPor, String fecha) {
         if (destinatario == null || destinatario.isBlank()) return;
         Map<String, Object> variables = Map.of(
-                "nombre", nombreDestinatario != null ? nombreDestinatario : "Usuario",
-                "nombreEstudiante", nombreEstudiante != null ? nombreEstudiante : "Estudiante",
-                "evento", evento != null ? evento : "CERTIFICADO DISPONIBLE",
-                "generadoPor", generadoPor != null ? generadoPor : "Sistema ServiSocial",
-                "fecha", fecha != null ? fecha : "Reciente"
+                "nombre", orDefault(nombreDestinatario, "Usuario"),
+                "nombreEstudiante", orDefault(nombreEstudiante, "Estudiante"),
+                "evento", orDefault(evento, "CERTIFICADO DISPONIBLE"),
+                "generadoPor", orDefault(generadoPor, "Sistema ServiSocial"),
+                "fecha", orDefault(fecha, "Reciente")
         );
         sendEmail(destinatario, "🎓 Certificado de Servicio Social Disponible - " + nombreEstudiante,
                 "certificado-disponible", variables);
+    }
+
+    private String orDefault(String value, String defaultValue) {
+        return value != null ? value : defaultValue;
+    }
+
+    private String orDefaultIfBlank(String value, String defaultValue) {
+        return value != null && !value.isBlank() ? value : defaultValue;
     }
 }
