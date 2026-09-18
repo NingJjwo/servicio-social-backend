@@ -8,6 +8,7 @@ import com.mgj.servicio_social.model.enums.EstadoEntidad;
 import com.mgj.servicio_social.repository.EntidadRepository;
 import com.mgj.servicio_social.repository.EntidadTrazabilidadRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -117,6 +118,13 @@ public class EntidadService {
                 "Entidad reactivada");
     }
 
+    @Transactional
+    public void delete(UUID id) {
+        repository.deleteById(id);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
+                "Entidad eliminada id=" + id);
+    }
+
     private Entidad cambiarEstado(UUID id, EstadoEntidad nuevoEstado, boolean activo,
             String observacionTrazabilidad, String motivoEvento, boolean publicarEvento,
             String accionAuditoria) {
@@ -146,12 +154,5 @@ public class EntidadService {
                 .observaciones(obs)
                 .cambiadoPor(SecurityUtils.getCurrentUserEmail())
                 .build());
-    }
-
-    @Transactional
-    public void delete(UUID id) {
-        repository.deleteById(id);
-        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
-                "Entidad eliminada id=" + id);
     }
 }
