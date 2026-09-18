@@ -84,9 +84,7 @@ public class CertificadoService {
 
         boolean yaGenero = trazabilidadRepository.existsByEstudianteIdAndEvento(estudianteId, EVENTO_GENERADO);
         String evento = yaGenero ? EVENTO_REIMPRESO : EVENTO_GENERADO;
-
-        String nombreArchivo = "certificado_" + estudiante.getIdentificacion() + "_"
-                + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm")) + ".pdf";
+        String nombreArchivo = generarNombreArchivo(estudiante);
 
         Entidad entSsObj = resolverEntidadSs(estudiante);
         String representanteSs = obtenerNombreRepresentanteSs(entSsObj);
@@ -95,18 +93,8 @@ public class CertificadoService {
         byte[] pdfBytes = certificadoPdfExporter.export(
                 estudiante, estado, entSsObj, representanteSs, coordinadorEdu, generadoPor);
 
-        CertificadoTrazabilidad traza = CertificadoTrazabilidad.builder()
-                .estudianteId(estudianteId)
-                .evento(evento)
-                .fechaEvento(LocalDateTime.now())
-                .generadoPor(generadoPor)
-                .archivoNombre(nombreArchivo)
-                .build();
-        trazabilidadRepository.save(traza);
-
-        log.info("[Certificado] {} registro trazabilidad para estudiante={}", evento, estudianteId);
-
-        eventPublisher.publishEvent(new CertificadoDisponibleEvent(this, estudiante, evento, generadoPor));
+        registrarTrazabilidad(estudianteId, evento, generadoPor, nombreArchivo);
+        publicarEventoDisponible(estudiante, evento, generadoPor);
         return pdfBytes;
     }
 
@@ -123,20 +111,11 @@ public class CertificadoService {
         postulaciones.forEach(p -> p.setEstado(false));
         postulacionRepository.saveAll(postulaciones);
 
-        CertificadoTrazabilidad traza = CertificadoTrazabilidad.builder()
-                .estudianteId(estudianteId)
-                .evento(EVENTO_VALIDADO)
-                .fechaEvento(LocalDateTime.now())
-                .generadoPor(coordinadorId)
-                .archivoNombre(null)
-                .build();
-        trazabilidadRepository.save(traza);
-
-        log.info("[Certificado] Certificado VALIDADO por coordinador={} para estudiante={}", coordinadorId, estudianteId);
+        registrarTrazabilidad(estudianteId, EVENTO_VALIDADO, coordinadorId, null);
 
         Usuario estudiante = usuarioRepository.findById(estudianteId).orElse(null);
         if (estudiante != null) {
-            eventPublisher.publishEvent(new CertificadoDisponibleEvent(this, estudiante, EVENTO_VALIDADO, coordinadorId));
+            publicarEventoDisponible(estudiante, EVENTO_VALIDADO, coordinadorId);
         }
     }
 
@@ -152,6 +131,28 @@ public class CertificadoService {
                         t.getGeneradoPor(),
                         t.getArchivoNombre()))
                 .toList();
+    }
+
+    private String generarNombreArchivo(Usuario estudiante) {
+        return "certificado_" + estudiante.getIdentificacion() + "_"
+                + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm")) + ".pdf";
+    }
+
+    private void registrarTrazabilidad(UUID estudianteId, String evento, String generadoPor, String archivoNombre) {
+        CertificadoTrazabilidad traza = CertificadoTrazabilidad.builder()
+                .estudianteId(estudianteId)
+                .evento(evento)
+                .fechaEvento(LocalDateTime.now())
+                .generadoPor(generadoPor)
+                .archivoNombre(archivoNombre)
+                .build();
+        trazabilidadRepository.save(traza);
+
+        log.info("[Certificado] {} registro trazabilidad para estudiante={}", evento, estudianteId);
+    }
+
+    private void publicarEventoDisponible(Usuario estudiante, String evento, String generadoPor) {
+        eventPublisher.publishEvent(new CertificadoDisponibleEvent(this, estudiante, evento, generadoPor));
     }
 
     private double obtenerMetaHoras() {
