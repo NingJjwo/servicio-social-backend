@@ -13,9 +13,6 @@ public class KeycloakAdminConfig {
     @Value("${keycloak.server-url}")
     private String serverUrl;
 
-    @Value("${keycloak.realm}")
-    private String realm;
-
     @Value("${keycloak.admin.client-id}")
     private String clientId;
 
@@ -25,7 +22,6 @@ public class KeycloakAdminConfig {
     @Value("${keycloak.admin.password}")
     private String adminPassword;
 
-    
     @Bean
     public Keycloak keycloakAdminClient() {
         return KeycloakBuilder.builder()
