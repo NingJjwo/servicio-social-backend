@@ -7,6 +7,7 @@ import com.mgj.servicio_social.model.enums.TicketInteractionType;
 import com.mgj.servicio_social.model.enums.TicketSatisfaction;
 import com.mgj.servicio_social.model.enums.TicketState;
 import com.mgj.servicio_social.repository.TicketInteractionRepository;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
