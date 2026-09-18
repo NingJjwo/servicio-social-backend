@@ -6,6 +6,7 @@ import com.mgj.servicio_social.model.Grado;
 import com.mgj.servicio_social.repository.EntidadRepository;
 import com.mgj.servicio_social.repository.GradoRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
