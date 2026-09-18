@@ -54,6 +54,14 @@ public class AuditoriaExcelExporter implements AuditoriaExporter {
     }
 
     private ExcelStyles createStyles(Workbook workbook) {
+        return new ExcelStyles(
+                buildHeaderStyle(workbook),
+                buildCellStyle(workbook),
+                buildTitleStyle(workbook)
+        );
+    }
+
+    private CellStyle buildHeaderStyle(Workbook workbook) {
         CellStyle headerStyle = workbook.createCellStyle();
         headerStyle.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
         headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
@@ -67,21 +75,26 @@ public class AuditoriaExcelExporter implements AuditoriaExporter {
         headerFont.setColor(IndexedColors.WHITE.getIndex());
         headerFont.setFontHeightInPoints((short) 10);
         headerStyle.setFont(headerFont);
+        return headerStyle;
+    }
 
+    private CellStyle buildCellStyle(Workbook workbook) {
         CellStyle cellStyle = workbook.createCellStyle();
         cellStyle.setBorderBottom(BorderStyle.THIN);
         cellStyle.setBorderTop(BorderStyle.THIN);
         cellStyle.setBorderLeft(BorderStyle.THIN);
         cellStyle.setBorderRight(BorderStyle.THIN);
         cellStyle.setWrapText(true);
+        return cellStyle;
+    }
 
+    private CellStyle buildTitleStyle(Workbook workbook) {
         CellStyle titleStyle = workbook.createCellStyle();
         XSSFFont titleFont = ((XSSFWorkbook) workbook).createFont();
         titleFont.setBold(true);
         titleFont.setFontHeightInPoints((short) 13);
         titleStyle.setFont(titleFont);
-
-        return new ExcelStyles(headerStyle, cellStyle, titleStyle);
+        return titleStyle;
     }
 
     private void addTitleAndMetaRows(Sheet sheet, ExcelStyles styles, int totalRecords) {
