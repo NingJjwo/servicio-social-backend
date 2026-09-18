@@ -5,6 +5,7 @@ import com.mgj.servicio_social.dto.postulacionDTO.PostulacionResponseDTO;
 import com.mgj.servicio_social.model.GenericListData;
 import com.mgj.servicio_social.model.ModeloGenerico;
 import com.mgj.servicio_social.service.PostulacionEstudianteService;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
