@@ -12,6 +12,7 @@ import com.mgj.servicio_social.service.PrivacyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -53,7 +54,7 @@ public class PrivacyController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ModeloGenerico> registrarConsentimiento(
             @AuthenticationPrincipal Jwt jwt,
-            @RequestBody ConsentimientoRequestDTO request,
+            @Valid @RequestBody ConsentimientoRequestDTO request,
             HttpServletRequest httpRequest) {
 
         UUID usuarioId = currentUserService.getUserIdOrUnauthorized(jwt);
