@@ -77,16 +77,7 @@ public class ActividadEstudianteService {
             throw new BadRequestException("El estudiante ya ha registrado evidencia para esta actividad");
         }
 
-        Actividad actividad = resolveActividad(dto.idActividad());
-        Usuario estudiante = resolveEstudiante(dto.idEstudiante());
-
-        ActividadEstudiante entity = ActividadEstudiante.builder()
-                .actividad(actividad)
-                .estudiante(estudiante)
-                .archivoEvidencia(guardarEvidencia(dto, actividad, estudiante))
-                .retroalimentacionEst(dto.retroalimentacionEst())
-                .asistencia(false)
-                .build();
+        ActividadEstudiante entity = buildEntity(dto);
 
         ActividadEstudiante saved = repository.save(entity);
         ActividadEstudianteResponseDTO result = ActividadEstudianteResponseDTO.from(saved);
@@ -133,6 +124,18 @@ public class ActividadEstudianteService {
                 "ActividadEstudiante eliminada id=" + id
                 + " actividad=" + existing.getActividad().getId()
                 + " estudiante=" + existing.getEstudiante().getId());
+    }
+
+    private ActividadEstudiante buildEntity(ActividadEstudianteRequestDTO dto) {
+        Actividad actividad = resolveActividad(dto.idActividad());
+        Usuario estudiante = resolveEstudiante(dto.idEstudiante());
+        return ActividadEstudiante.builder()
+                .actividad(actividad)
+                .estudiante(estudiante)
+                .archivoEvidencia(guardarEvidencia(dto, actividad, estudiante))
+                .retroalimentacionEst(dto.retroalimentacionEst())
+                .asistencia(false)
+                .build();
     }
 
     private Actividad resolveActividad(UUID id) {
