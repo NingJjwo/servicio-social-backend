@@ -171,19 +171,18 @@ public class DashboardService {
         boolean alertaCritica = v.getUltimaActividad() == null || v.getUltimaActividad().isBefore(ago);
         boolean validado = validados.contains(v.getEstudianteId());
 
-        return SeguimientoEstudianteDTO.builder()
-                .estudianteId(v.getEstudianteId())
-                .nombre(v.getNombreCompleto())
-                .grado(v.getGrado())
-                .entidadNombre(v.getEntidadNombre() != null ? v.getEntidadNombre() : "Sin Asignar")
-                .horasValidadas(v.getHorasValidadas())
-                .horasTotales(v.getHorasTotales())
-                .porcentajeProgreso(progreso)
-                .estado(v.getEstado())
-                .alertaCritica(alertaCritica)
-                .validado(validado)
-                .ultimaActividad(v.getUltimaActividad())
-                .build();
+        return new SeguimientoEstudianteDTO(
+                v.getEstudianteId(),
+                v.getNombreCompleto(),
+                v.getGrado(),
+                v.getEntidadNombre() != null ? v.getEntidadNombre() : "Sin Asignar",
+                v.getHorasValidadas(),
+                v.getHorasTotales(),
+                progreso,
+                v.getEstado(),
+                alertaCritica,
+                validado,
+                v.getUltimaActividad());
     }
 
     private Set<UUID> estudiantesValidados(List<VistaSeguimientoEstudiante> estudiantes) {
