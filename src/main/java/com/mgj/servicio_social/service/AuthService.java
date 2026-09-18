@@ -189,11 +189,20 @@ public class AuthService {
         rep.setEnabled(true);
         rep.setEmailVerified(true);
 
+        setIdentityAttributes(rep, request, dbId);
+        setEntidadAttributes(rep, request);
+
+        return rep;
+    }
+
+    private void setIdentityAttributes(UserRepresentation rep, RegisterRequestDTO request, UUID dbId) {
         rep.singleAttribute("identificacion", request.identificacion());
         rep.singleAttribute("ID", dbId.toString());
         rep.singleAttribute("id", dbId.toString());
         rep.singleAttribute("ss-id", dbId.toString());
+    }
 
+    private void setEntidadAttributes(UserRepresentation rep, RegisterRequestDTO request) {
         if (request.idEntidadEducativa() != null) {
             rep.singleAttribute("id_ent_edu", request.idEntidadEducativa().toString());
             rep.singleAttribute("ss-id-ent-edu", request.idEntidadEducativa().toString());
@@ -203,8 +212,6 @@ public class AuthService {
             rep.singleAttribute("id_ent_ss", request.idEntidadSs().toString());
             rep.singleAttribute("ss-id-ent-ss", request.idEntidadSs().toString());
         }
-
-        return rep;
     }
 
     private void configureUserAttributes(UserResource userResource, RegisterRequestDTO request, UUID dbId) {
