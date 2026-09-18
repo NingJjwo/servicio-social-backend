@@ -137,13 +137,9 @@ public class UsuarioService {
     }
 
     private boolean hasCorreoConflict(String requestedCorreo, String currentCorreo) {
-        if (requestedCorreo == null) {
-            return false;
-        }
-        if (requestedCorreo.equalsIgnoreCase(currentCorreo)) {
-            return false;
-        }
-        return repository.existsByCorreo(requestedCorreo);
+        return requestedCorreo != null
+                && !requestedCorreo.equalsIgnoreCase(currentCorreo)
+                && repository.existsByCorreo(requestedCorreo);
     }
 
     private List<String> applyChanges(Usuario existing, UsuarioUpdateRequest request) {
