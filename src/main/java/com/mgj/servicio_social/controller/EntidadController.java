@@ -1,6 +1,5 @@
 package com.mgj.servicio_social.controller;
 
-import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.GenericListData;
 import com.mgj.servicio_social.model.GenericResponse;
@@ -131,16 +130,19 @@ public class EntidadController {
     }
 
     @Operation(summary = "Subir o actualizar imagen de la entidad", description = "Guarda la imagen de la entidad en el servidor y actualiza la URL en el registro.")
-    @PostMapping(value = { "/{id}/image" }, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('Coordinador', 'Admin', 'Entidad')")
     public ResponseEntity<ModeloGenerico> guardarImagen(
             @Parameter(description = "ID de la entidad") @PathVariable UUID id,
             @Parameter(description = "Archivo de imagen") @RequestParam(value = "file", required = false) MultipartFile file,
             @Parameter(description = "Archivo de imagen (alias)") @RequestParam(value = "imagen", required = false) MultipartFile imagen,
             @Parameter(description = "Archivo de imagen (alias)") @RequestParam(value = "image", required = false) MultipartFile image) {
-        MultipartFile targetFile = file != null ? file : (imagen != null ? imagen : image);
-        if (targetFile == null || targetFile.isEmpty()) {
-            throw new BadRequestException("Debe proporcionar un archivo de imagen válido.");
+        MultipartFile targetFile = file;
+        if (targetFile == null) {
+            targetFile = imagen;
+        }
+        if (targetFile == null) {
+            targetFile = image;
         }
         return ResponseEntity.ok(service.guardarImagen(id, targetFile));
     }

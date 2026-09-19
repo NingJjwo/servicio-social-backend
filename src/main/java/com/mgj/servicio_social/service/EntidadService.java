@@ -17,11 +17,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,8 +26,10 @@ public class EntidadService {
 
     private final EntidadRepository repository;
     private final EntidadTrazabilidadRepository trazabilidadRepository;
+
     private final ApplicationEventPublisher eventPublisher;
     private final AuditoriaService auditoriaService;
+    private final IFileStorageService fileStorageService;
 
     @Value("${app.image-folder}")
     private String imageFolder;
@@ -113,37 +110,19 @@ public class EntidadService {
         }
 
         Entidad existing = findById(id);
-
+        String nombreBase = existing.getNombre() != null ? existing.getNombre().trim() : "entidad_" + id;
+        String imageUrl;
         try {
-            String extension = getFileExtension(file.getOriginalFilename());
-            String nombreBase = existing.getNombre() != null ? existing.getNombre().trim() : "entidad_" + id;
-            String nombreFinal = nombreBase + (extension.isEmpty() ? "" : "." + extension);
-
-            Path root = Paths.get(imageFolder);
-            if (!Files.exists(root)) {
-                Files.createDirectories(root);
-            }
-
-            Files.copy(file.getInputStream(), root.resolve(nombreFinal), StandardCopyOption.REPLACE_EXISTING);
-
-            String imageUrl = nombreFinal;
-            existing.setImage(imageUrl);
-            Entidad saved = repository.save(existing);
-
-            auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
-                    "Imagen actualizada para entidad: " + saved.getNombre() + " (url: " + imageUrl + ")");
-
-            return saved;
-        } catch (IOException e) {
-            throw new BadRequestException("Error al guardar la imagen de la entidad: " + e.getMessage());
+            imageUrl = fileStorageService.storeFile(file, imageFolder, nombreBase);
+        } catch (RuntimeException ex) {
+            throw new BadRequestException("Error al guardar la imagen de la entidad: " + ex.getMessage());
         }
-    }
 
-    private String getFileExtension(String filename) {
-        if (filename == null || !filename.contains(".")) {
-            return "";
-        }
-        return filename.substring(filename.lastIndexOf(".") + 1);
+        existing.setImage(imageUrl);
+        Entidad saved = repository.save(existing);
+        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
+                "Imagen actualizada para entidad: " + saved.getNombre() + " (url: " + imageUrl + ")");
+        return saved;
     }
 
     @Transactional
