@@ -4,7 +4,6 @@ import com.mgj.servicio_social.dto.certificado.CertificadoEstadoDTO;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.Usuario;
 
-import com.lowagie.text.Chunk;
 import com.lowagie.text.Document;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
@@ -22,10 +21,13 @@ import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfPageEventHelper;
 import com.lowagie.text.pdf.PdfWriter;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -34,38 +36,34 @@ import java.util.Locale;
 @Component
 public class CertificadoPdfExporter {
 
-    private static final String LOGO_PATH = "C:/Users/Marian Pabon/OneDrive/Desktop/servicio-social-microfrontend/public/full-logo.png";
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
-    private static final DateTimeFormatter DATE_SPANISH_FORMATTER = DateTimeFormatter.ofPattern(
-            "dd 'de' MMMM 'de' yyyy", Locale.of("es", "CO"));
+    private static final DateTimeFormatter YEAR_FORMATTER = DateTimeFormatter.ofPattern("yyyy");
 
-    private static final Color COLOR_PRIMARIO = new Color(88, 28, 135);
-    private static final Color COLOR_SECUNDARIO = new Color(147, 51, 234);
-    private static final Color COLOR_TEXTO = new Color(30, 41, 59);
-    private static final Color COLOR_GRIS = new Color(100, 116, 139);
-    private static final Color COLOR_FONDO = new Color(250, 245, 255);
-    private static final Color COLOR_BORDER = new Color(221, 214, 254);
-    private static final Color COLOR_TEAL_BG = new Color(240, 253, 250);
-    private static final Color COLOR_DIVIDER = new Color(203, 213, 225);
+    private static final Color COLOR_HEADER = new Color(50, 50, 50);
+    private static final Color COLOR_CERTIFICA = new Color(40, 40, 40);
+    private static final Color COLOR_NOMBRE = new Color(30, 41, 59);
+    private static final Color COLOR_CUERPO = new Color(70, 70, 70);
+    private static final Color COLOR_GRIS_CLARO = new Color(130, 130, 130);
 
-    public byte[] export(Usuario estudiante, CertificadoEstadoDTO estado, Entidad entSsObj,
+    public byte[] export(Usuario estudiante, CertificadoEstadoDTO estado, Entidad entSsObj, String nombrePlaza,
                          String representanteSs, String coordinadorEdu, String generadoPor) {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            Document document = new Document(PageSize.A4);
+            // Horizontal layout A4 landscape
+            Document document = new Document(PageSize.A4.rotate(), 40f, 40f, 25f, 25f);
             setupWriter(document, out);
             document.open();
 
-            addLogo(document);
-            addHeaderTitles(document);
-
+            String entSS = entSsObj != null ? entSsObj.getNombre() : "ENTIDAD DE SERVICIO SOCIAL";
             Entidad entEduObj = estudiante.getEntidadEducativa();
-            String entSS = entSsObj != null ? entSsObj.getNombre() : "No registrada";
-            String entEdu = entEduObj != null ? entEduObj.getNombre() : "Universidad Mariana";
+            String entEdu = entEduObj != null ? entEduObj.getNombre() : "INSTITUCIÓN EDUCATIVA";
 
-            addStudentInfo(document, estudiante);
-            addDataTable(document, estudiante, estado, entSS, entEdu);
+            addHeaderLogos(document, entSsObj);
+            addHeaderTitle(document, entSS, nombrePlaza);
+            addCertificaTitle(document);
+            addStudentName(document, estudiante);
+            addCertificationBody(document, estudiante, estado, entSS, entEdu, nombrePlaza);
+            addFooterNotice(document, entSsObj);
             addSignatures(document, entSS, entEdu, representanteSs, coordinadorEdu);
-            addFooterNotice(document, generadoPor);
 
             document.close();
             return out.toByteArray();
@@ -83,124 +81,178 @@ public class CertificadoPdfExporter {
                 PdfContentByte cb = w.getDirectContent();
                 String fechaHora = LocalDateTime.now().format(DATE_TIME_FORMATTER);
                 Phrase footer = new Phrase(
-                        "Documento generado el " + fechaHora + " · Sistema ServiSocial - Universidad Mariana",
-                        FontFactory.getFont(FontFactory.HELVETICA, 8, new Color(150, 150, 150)));
+                        "Certificado Oficial - Documento digital generado el " + fechaHora + " · Sistema ServiSocial",
+                        FontFactory.getFont(FontFactory.HELVETICA, 8, COLOR_GRIS_CLARO));
                 ColumnText.showTextAligned(cb, Element.ALIGN_CENTER, footer,
-                        (doc.left() + doc.right()) / 2, doc.bottom() - 10, 0);
+                        (doc.left() + doc.right()) / 2, doc.bottom() - 12, 0);
             }
         });
     }
 
-    private void addLogo(Document document) {
-        try {
-            Image logo = Image.getInstance(LOGO_PATH);
-            logo.scaleToFit(160, 70);
-            logo.setAlignment(Element.ALIGN_CENTER);
-            logo.setSpacingAfter(10f);
-            document.add(logo);
-        } catch (Exception ignored) {
+    private void addHeaderLogos(Document document, Entidad entSsObj) throws DocumentException {
+        PdfPTable table = new PdfPTable(new float[]{1f, 2f, 1f});
+        table.setWidthPercentage(100f);
+        table.setSpacingAfter(10f);
+
+        // 1. Escudo de Colombia (Superior Izquierda)
+        PdfPCell leftCell = new PdfPCell();
+        leftCell.setBorder(Rectangle.NO_BORDER);
+        leftCell.setHorizontalAlignment(Element.ALIGN_LEFT);
+        leftCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        Image escColombia = cargarImagenClasspath("images/escudo_colombia.png");
+        if (escColombia != null) {
+            escColombia.scaleToFit(65, 65);
+            leftCell.addElement(escColombia);
         }
+
+        // 2. Escudo / Imagen de la Entidad (Centro)
+        PdfPCell centerCell = new PdfPCell();
+        centerCell.setBorder(Rectangle.NO_BORDER);
+        centerCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+        centerCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        Image imgEntidad = cargarImagenEntidad(entSsObj != null ? entSsObj.getImage() : null);
+        if (imgEntidad != null) {
+            imgEntidad.scaleToFit(110, 60);
+            imgEntidad.setAlignment(Element.ALIGN_CENTER);
+            centerCell.addElement(imgEntidad);
+        }
+
+        // 3. Logo Servisocial (Superior Derecha)
+        PdfPCell rightCell = new PdfPCell();
+        rightCell.setBorder(Rectangle.NO_BORDER);
+        rightCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
+        rightCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        Image imgServisocial = cargarImagenClasspath("images/servisocial_logo.png");
+        if (imgServisocial != null) {
+            imgServisocial.scaleToFit(120, 55);
+            imgServisocial.setAlignment(Element.ALIGN_RIGHT);
+            rightCell.addElement(imgServisocial);
+        }
+
+        table.addCell(leftCell);
+        table.addCell(centerCell);
+        table.addCell(rightCell);
+        document.add(table);
     }
 
-    private void addHeaderTitles(Document document) throws DocumentException {
-        addParrafo(document, "CERTIFICADO DE CUMPLIMIENTO",
-                FontFactory.getFont(FontFactory.HELVETICA_BOLD, 20, COLOR_PRIMARIO),
-                Element.ALIGN_CENTER, 4f, 2f);
+    private void addHeaderTitle(Document document, String entSS, String nombrePlaza) throws DocumentException {
+        String anio = LocalDate.now().format(YEAR_FORMATTER);
 
-        addParrafo(document, "Servicio Social Estudiantil — Universidad Mariana",
-                FontFactory.getFont(FontFactory.HELVETICA, 12, COLOR_SECUNDARIO),
-                Element.ALIGN_CENTER, 0f, 20f);
+        addParrafo(document, entSS.toUpperCase(),
+                FontFactory.getFont(FontFactory.HELVETICA_BOLD, 15, COLOR_HEADER),
+                Element.ALIGN_CENTER, 0f, 2f);
 
-        addSeparador(document, COLOR_PRIMARIO);
+        if (nombrePlaza != null && !nombrePlaza.isBlank()) {
+            String textoPlaza = nombrePlaza.toLowerCase().startsWith("programa") ? nombrePlaza : "Programa " + nombrePlaza;
+            addParrafo(document, textoPlaza,
+                    FontFactory.getFont(FontFactory.HELVETICA, 11, COLOR_CUERPO),
+                    Element.ALIGN_CENTER, 0f, 2f);
+        }
+
+        addParrafo(document, "Servicio Social Estudiantil Obligatorio " + anio,
+                FontFactory.getFont(FontFactory.HELVETICA, 11, COLOR_CUERPO),
+                Element.ALIGN_CENTER, 0f, 15f);
     }
 
-    private void addStudentInfo(Document document, Usuario estudiante) throws DocumentException {
-        String nombreCompleto = estudiante.getNombres() + " " + estudiante.getApellidos();
-        String tipoId = estudiante.getTipoIdentificacion() != null
-                ? estudiante.getTipoIdentificacion().getTipo() : "Identificación";
+    private void addCertificaTitle(Document document) throws DocumentException {
+        addParrafo(document, "C E R T I F I C A",
+                FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, COLOR_CERTIFICA),
+                Element.ALIGN_CENTER, 0f, 12f);
+    }
 
-        addParrafo(document,
-                "La Universidad Mariana, a través de su sistema de gestión ServiSocial, certifica que el(la) estudiante:",
-                FontFactory.getFont(FontFactory.HELVETICA, 12, COLOR_TEXTO),
-                Element.ALIGN_JUSTIFIED, 10f, 6f);
+    private void addStudentName(Document document, Usuario estudiante) throws DocumentException {
+        String nombreCompleto = (estudiante.getNombres() + " " + estudiante.getApellidos()).trim();
 
         addParrafo(document, nombreCompleto,
-                FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, COLOR_PRIMARIO),
-                Element.ALIGN_CENTER, 0f, 6f);
-
-        addParrafo(document, tipoId + ": " + estudiante.getIdentificacion(),
-                FontFactory.getFont(FontFactory.HELVETICA, 12, COLOR_GRIS),
-                Element.ALIGN_CENTER, 0f, 16f);
-
-        addParrafo(document,
-                "ha cumplido satisfactoriamente con la totalidad de las horas requeridas " +
-                "de Servicio Social Estudiantil, de acuerdo con los lineamientos " +
-                "institucionales vigentes.",
-                FontFactory.getFont(FontFactory.HELVETICA, 12, COLOR_TEXTO),
-                Element.ALIGN_JUSTIFIED, 0f, 16f);
+                FontFactory.getFont(FontFactory.HELVETICA_BOLDOBLIQUE, 22, COLOR_NOMBRE),
+                Element.ALIGN_CENTER, 0f, 14f);
     }
 
-    private void addDataTable(Document document, Usuario estudiante, CertificadoEstadoDTO estado,
-                             String entSS, String entEdu) throws DocumentException {
-        String grado = estudiante.getGrado() != null
-                ? estudiante.getGrado().getNombre() : "No especificado";
+    private void addCertificationBody(Document document, Usuario estudiante, CertificadoEstadoDTO estado,
+                                       String entSS, String entEdu, String nombrePlaza) throws DocumentException {
+        int horasTotales = (int) estado.horasRequeridas();
+        String anio = LocalDate.now().format(YEAR_FORMATTER);
 
-        PdfPTable tabla = new PdfPTable(new float[]{2.5f, 4f});
-        tabla.setWidthPercentage(80f);
-        tabla.setHorizontalAlignment(Element.ALIGN_CENTER);
-        tabla.setSpacingBefore(10f);
-        tabla.setSpacingAfter(20f);
+        Paragraph p = new Paragraph();
+        p.setAlignment(Element.ALIGN_CENTER);
+        p.setLeading(18f);
+        p.setSpacingBefore(0f);
+        p.setSpacingAfter(14f);
 
-        agregarFilaTabla(tabla, "Entidad de Servicio Social", entSS, COLOR_FONDO, COLOR_TEXTO, COLOR_PRIMARIO);
-        agregarFilaTabla(tabla, "Institución Educativa", entEdu, Color.WHITE, COLOR_TEXTO, COLOR_PRIMARIO);
-        agregarFilaTabla(tabla, "Grado / Programa", grado, COLOR_FONDO, COLOR_TEXTO, COLOR_PRIMARIO);
-        agregarFilaTabla(tabla, "Horas Validadas",
-                (int) estado.horasValidadas() + " de " + (int) estado.horasRequeridas() + " horas",
-                Color.WHITE, COLOR_TEXTO, COLOR_PRIMARIO);
-        agregarFilaTabla(tabla, "Fecha de Certificación",
-                LocalDateTime.now().format(DATE_SPANISH_FORMATTER),
-                COLOR_FONDO, COLOR_TEXTO, COLOR_PRIMARIO);
+        Font fontNormal = FontFactory.getFont(FontFactory.HELVETICA, 11, COLOR_CUERPO);
+        Font fontBold = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, COLOR_CUERPO);
 
-        document.add(tabla);
+        String plazaTexto = (nombrePlaza != null && !nombrePlaza.isBlank()) ? nombrePlaza : "Servicio Social Estudiantil";
+
+        p.add(new Phrase("Realizó las actividades planeadas según programa: ", fontNormal));
+        p.add(new Phrase(plazaTexto, fontBold));
+        p.add(new Phrase(", con validez para la aprobación de un total de ", fontNormal));
+        p.add(new Phrase(horasTotales + " horas", fontBold));
+        p.add(new Phrase(", de conformidad con la ley 115 de 1994, realizado en la ", fontNormal));
+        p.add(new Phrase(entSS.toUpperCase(), fontBold));
+        p.add(new Phrase(" en convenio con la ", fontNormal));
+        p.add(new Phrase(entEdu.toUpperCase(), fontBold));
+        p.add(new Phrase(", durante el año lectivo " + anio + ".", fontNormal));
+
+        document.add(p);
+    }
+
+    private void addFooterNotice(Document document, Entidad entSsObj) throws DocumentException {
+        LocalDate hoy = LocalDate.now();
+        String anio = hoy.format(YEAR_FORMATTER);
+
+        String municipio = (entSsObj != null && entSsObj.getMunicipio() != null)
+                ? entSsObj.getMunicipio().getNombre()
+                : "Cartagena de Indias";
+
+        String fechaExpedicionStr = "Se expide en " + municipio + " a los " + hoy.getDayOfMonth()
+                + " días del mes de " + obtenerMesEspanol(hoy.getMonthValue()) + " del año " + anio + ".";
+
+        addParrafo(document, "El programa fue registrado en el Comité de Profesores Coordinadores del Servicio S.S.E.O. de la institución.",
+                FontFactory.getFont(FontFactory.HELVETICA, 9.5f, COLOR_GRIS_CLARO),
+                Element.ALIGN_CENTER, 0f, 3f);
+
+        addParrafo(document, fechaExpedicionStr,
+                FontFactory.getFont(FontFactory.HELVETICA, 9.5f, COLOR_GRIS_CLARO),
+                Element.ALIGN_CENTER, 0f, 35f);
     }
 
     private void addSignatures(Document document, String entSS, String entEdu,
                               String representanteSs, String coordinadorEdu) throws DocumentException {
-        addSeparador(document, COLOR_PRIMARIO);
-
-        addParrafo(document, "Firmas Digitales de Certificación",
-                FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, COLOR_PRIMARIO),
-                Element.ALIGN_CENTER, 16f, 10f);
-
         PdfPTable firmas = new PdfPTable(2);
-        firmas.setWidthPercentage(90f);
-        firmas.setSpacingAfter(10f);
+        firmas.setWidthPercentage(80f);
+        firmas.setHorizontalAlignment(Element.ALIGN_CENTER);
 
-        agregarBloqueGrafico(firmas,
-                "Firma Digital — Entidad de Servicio Social",
-                representanteSs != null ? representanteSs : "Representante de la Entidad",
-                "Responsable del programa de Servicio Social",
-                entSS,
-                COLOR_PRIMARIO, COLOR_FONDO);
+        String repNombre = representanteSs != null && !representanteSs.isBlank() ? representanteSs : "Encargado de la Entidad";
+        String coordNombre = coordinadorEdu != null && !coordinadorEdu.isBlank() ? coordinadorEdu : "Coordinador(a) S.S.E.O.";
 
-        agregarBloqueGrafico(firmas,
-                "Firma Digital — Institución Educativa",
-                coordinadorEdu != null ? coordinadorEdu : "Coordinación Institucional",
-                "Coordinador(a) de Servicio Social",
-                entEdu,
-                COLOR_SECUNDARIO, COLOR_TEAL_BG);
+        agregarFirmaColumna(firmas, repNombre, "Encargado de la Entidad");
+        agregarFirmaColumna(firmas, coordNombre, "Coordinador(a) S.S.E.O.");
 
         document.add(firmas);
     }
 
-    private void addFooterNotice(Document document, String generadoPor) throws DocumentException {
-        addSeparador(document, COLOR_DIVIDER);
+    private void agregarFirmaColumna(PdfPTable tabla, String nombre, String cargo) {
+        PdfPCell cell = new PdfPCell();
+        cell.setBorder(Rectangle.NO_BORDER);
+        cell.setHorizontalAlignment(Element.ALIGN_CENTER);
+        cell.setVerticalAlignment(Element.ALIGN_BOTTOM);
 
-        addParrafo(document,
-                "Este documento ha sido generado electrónicamente por el Sistema ServiSocial " +
-                "y tiene plena validez institucional. Generado por: " + generadoPor,
-                FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 9, COLOR_GRIS),
-                Element.ALIGN_CENTER, 8f, 0f);
+        Paragraph p = new Paragraph();
+        p.setAlignment(Element.ALIGN_CENTER);
+        p.setLeading(14f);
+
+        if (nombre != null && !nombre.isBlank()) {
+            p.add(new Phrase(nombre + "\n", FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, COLOR_NOMBRE)));
+        } else {
+            p.add(new Phrase("\n", FontFactory.getFont(FontFactory.HELVETICA, 10)));
+        }
+
+        p.add(new Phrase("___________________________\n", FontFactory.getFont(FontFactory.HELVETICA, 9, COLOR_GRIS_CLARO)));
+        p.add(new Phrase(cargo, FontFactory.getFont(FontFactory.HELVETICA, 9, COLOR_CUERPO)));
+
+        cell.addElement(p);
+        tabla.addCell(cell);
     }
 
     private void addParrafo(Document doc, String texto, Font font, int alignment,
@@ -212,69 +264,60 @@ public class CertificadoPdfExporter {
         doc.add(p);
     }
 
-    private void addSeparador(Document doc, Color color) throws DocumentException {
-        PdfPTable sep = new PdfPTable(1);
-        sep.setWidthPercentage(100f);
-        sep.setSpacingBefore(6f);
-        sep.setSpacingAfter(6f);
-        PdfPCell cell = new PdfPCell();
-        cell.setBackgroundColor(color);
-        cell.setFixedHeight(2f);
-        cell.setBorder(Rectangle.NO_BORDER);
-        sep.addCell(cell);
-        doc.add(sep);
+    private Image cargarImagenClasspath(String path) {
+        try {
+            ClassPathResource res = new ClassPathResource(path);
+            if (res.exists()) {
+                return Image.getInstance(res.getURL());
+            }
+        } catch (Exception e) {
+            log.warn("[Certificado] No se pudo cargar imagen desde classpath path='{}': {}", path, e.getMessage());
+        }
+        return null;
     }
 
-    private void agregarFilaTabla(PdfPTable tabla, String etiqueta, String valor,
-                                  Color bgColor, Color textColor, Color labelColor) {
-        Font fLabel = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, labelColor);
-        Font fValue = FontFactory.getFont(FontFactory.HELVETICA, 10, textColor);
+    private Image cargarImagenEntidad(String pathOrUrl) {
+        if (pathOrUrl == null || pathOrUrl.isBlank()) return null;
+        try {
+            if (pathOrUrl.startsWith("http://") || pathOrUrl.startsWith("https://")) {
+                return Image.getInstance(pathOrUrl);
+            }
+            String cleanName = pathOrUrl.replace("/api/images/", "").replace("\\", "/");
+            if (cleanName.startsWith("/")) {
+                cleanName = cleanName.substring(1);
+            }
 
-        PdfPCell cLabel = new PdfPCell(new Phrase(etiqueta, fLabel));
-        cLabel.setBackgroundColor(bgColor);
-        cLabel.setPadding(7f);
-        cLabel.setBorderColor(COLOR_BORDER);
-        tabla.addCell(cLabel);
+            File fileDirect = new File(pathOrUrl);
+            if (fileDirect.exists()) {
+                return Image.getInstance(fileDirect.getAbsolutePath());
+            }
 
-        PdfPCell cValue = new PdfPCell(new Phrase(valor, fValue));
-        cValue.setBackgroundColor(bgColor);
-        cValue.setPadding(7f);
-        cValue.setBorderColor(COLOR_BORDER);
-        tabla.addCell(cValue);
+            File fileUploadsImages = new File("./uploads/images/" + cleanName);
+            if (fileUploadsImages.exists()) {
+                return Image.getInstance(fileUploadsImages.getAbsolutePath());
+            }
+
+            File fileUploads = new File("./uploads/" + cleanName);
+            if (fileUploads.exists()) {
+                return Image.getInstance(fileUploads.getAbsolutePath());
+            }
+
+            File fileDocs = new File("./uploads/documentos/" + cleanName);
+            if (fileDocs.exists()) {
+                return Image.getInstance(fileDocs.getAbsolutePath());
+            }
+        } catch (Exception e) {
+            log.warn("[Certificado] No se pudo cargar logo de la entidad desde: {}", pathOrUrl, e.getMessage());
+        }
+        return null;
     }
 
-    private void agregarBloqueGrafico(PdfPTable tabla, String titulo, String nombrePersona,
-                                      String cargo, String entidad, Color colorTitulo, Color bgColor) {
-        PdfPCell cell = new PdfPCell();
-        cell.setBackgroundColor(bgColor);
-        cell.setPadding(12f);
-        cell.setBorderColor(COLOR_BORDER);
-        cell.setBorderWidth(0.8f);
-
-        Paragraph p = new Paragraph();
-        p.add(new Chunk(titulo + "\n\n",
-                FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, colorTitulo)));
-
-        if (nombrePersona != null && !nombrePersona.isBlank()) {
-            p.add(new Chunk(nombrePersona + "\n",
-                    FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, new Color(30, 41, 59))));
+    private String obtenerMesEspanol(int mes) {
+        String[] meses = {"enero", "febrero", "marzo", "abril", "mayo", "junio",
+                "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"};
+        if (mes >= 1 && mes <= 12) {
+            return meses[mes - 1];
         }
-
-        p.add(new Chunk("_________________________________\n",
-                FontFactory.getFont(FontFactory.HELVETICA, 10, new Color(100, 116, 139))));
-
-        if (cargo != null && !cargo.isBlank()) {
-            p.add(new Chunk(cargo + "\n",
-                    FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 9, new Color(71, 85, 105))));
-        }
-
-        if (entidad != null && !entidad.isBlank()) {
-            p.add(new Chunk(entidad,
-                    FontFactory.getFont(FontFactory.HELVETICA, 9, new Color(100, 116, 139))));
-        }
-
-        p.setAlignment(Element.ALIGN_CENTER);
-        cell.addElement(p);
-        tabla.addCell(cell);
+        return "noviembre";
     }
 }

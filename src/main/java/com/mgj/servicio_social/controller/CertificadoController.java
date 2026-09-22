@@ -72,6 +72,40 @@ public class CertificadoController {
                 .body(pdfBytes);
     }
 
+    @GetMapping("/estudiante/{estudianteId}/descargar")
+    @PreAuthorize("hasAnyRole('Coordinador', 'Entidad', 'Estudiante')")
+    @Operation(
+        summary = "Descargar certificado PDF de estudiante",
+        description = "Genera el PDF del certificado del estudiante especificado si ya cumplió la meta de horas de servicio social."
+    )
+    public ResponseEntity<byte[]> descargarEstudiante(
+            @Parameter(description = "UUID del estudiante") @PathVariable UUID estudianteId,
+            @AuthenticationPrincipal Jwt jwt) {
+        String generadoPor = currentUserService.getUsername(jwt);
+        log.info("[Certificado] Solicitud de descarga de certificado para estudianteId={} por usuario={}",
+                estudianteId, generadoPor);
+        byte[] pdfBytes = certificadoService.generarCertificadoPdf(estudianteId, generadoPor);
+        String nombreArchivo = "certificado_servicio_social_" + estudianteId + ".pdf";
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + nombreArchivo + "\"")
+                .header(HttpHeaders.CACHE_CONTROL, "no-cache, no-store, must-revalidate")
+                .body(pdfBytes);
+    }
+
+    @GetMapping("/estudiante/{estudianteId}/estado")
+    @PreAuthorize("hasAnyRole('Coordinador', 'Entidad', 'Estudiante')")
+    @Operation(
+        summary = "Obtener estado del certificado de un estudiante",
+        description = "Verifica si el estudiante especificado cumplió la meta de horas de servicio social."
+    )
+    public CertificadoEstadoDTO getEstadoEstudiante(
+            @Parameter(description = "UUID del estudiante") @PathVariable UUID estudianteId) {
+        log.info("[Certificado] /estudiante/{}/estado consultado", estudianteId);
+        return certificadoService.getEstado(estudianteId);
+    }
+
     @GetMapping("/trazabilidad")
     @Operation(
         summary = "Historial de trazabilidad del certificado",

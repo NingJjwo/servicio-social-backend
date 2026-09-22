@@ -131,10 +131,25 @@ public class CertificadoService {
 
     private byte[] generarPdf(Usuario estudiante, CertificadoEstadoDTO estado, String generadoPor) {
         Entidad entSsObj = resolverEntidadSs(estudiante);
+        String nombrePlaza = resolverNombrePlaza(estudiante);
         String representanteSs = obtenerNombreRepresentanteSs(entSsObj);
         String coordinadorEdu = obtenerNombreCoordinadorEdu(estudiante.getEntidadEducativa(), generadoPor);
         return certificadoPdfExporter.export(
-                estudiante, estado, entSsObj, representanteSs, coordinadorEdu, generadoPor);
+                estudiante, estado, entSsObj, nombrePlaza, representanteSs, coordinadorEdu, generadoPor);
+    }
+
+    private String resolverNombrePlaza(Usuario estudiante) {
+        List<PostulacionEstudiante> postulaciones = postulacionRepository.findByEstudianteId(estudiante.getId());
+        return postulaciones.stream()
+                .filter(p -> p.getOfertaEntidad() != null && p.getOfertaEntidad().getNombre() != null)
+                .filter(p -> Boolean.TRUE.equals(p.getEstado()) || p.getFechaAceptado() != null)
+                .map(p -> p.getOfertaEntidad().getNombre())
+                .findFirst()
+                .or(() -> postulaciones.stream()
+                        .filter(p -> p.getOfertaEntidad() != null && p.getOfertaEntidad().getNombre() != null)
+                        .map(p -> p.getOfertaEntidad().getNombre())
+                        .findFirst())
+                .orElse("Servicio Social Estudiantil");
     }
 
     private String generarNombreArchivo(Usuario estudiante) {
