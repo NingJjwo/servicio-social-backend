@@ -1,6 +1,7 @@
 package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.dto.RegisterRequestDTO;
+import com.mgj.servicio_social.dto.usuarioDTO.AdminUserCreateRequestDTO;
 import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Entidad;
@@ -62,6 +63,35 @@ public class AuthService {
 
     @Transactional
     public void registrarEstudiante(RegisterRequestDTO request) {
+        registrarUsuario(request, true);
+    }
+
+    @Transactional
+    public void registrarUsuario(RegisterRequestDTO request) {
+        registrarUsuario(request, true);
+    }
+
+    @Transactional
+    public void registrarUsuario(AdminUserCreateRequestDTO request) {
+        registrarUsuario(new RegisterRequestDTO(
+                request.identificacion(),
+                request.idTipoIdentificacion(),
+                request.nombres(),
+                request.apellidos(),
+                request.telefono(),
+                request.direccion(),
+                request.correo(),
+                request.clave(),
+                request.genero(),
+                request.idGrado(),
+                request.idEntidadEducativa(),
+                request.idEntidadSs(),
+                request.fechaNacimiento(),
+                false,
+                null), false);
+    }
+
+    private void registrarUsuario(RegisterRequestDTO request, boolean asignarRolPredeterminado) {
         if (usuarioRepository.existsByCorreo(request.correo())) {
             throw new BadRequestException("Ya existe un usuario registrado con el correo: " + request.correo());
         }
@@ -78,7 +108,7 @@ public class AuthService {
                 .orElse(null);
 
         UUID officialId = UUID.randomUUID();
-        createUserInKeycloak(request, officialId);
+        createUserInKeycloak(request, officialId, asignarRolPredeterminado);
 
         usuarioRepository.save(buildUsuario(request, tipoIdentificacion, entidadEducativa, entidadSs, grado, officialId));
         registrarConsentimientoSiAcepta(officialId, request);
@@ -133,7 +163,7 @@ public class AuthService {
         tokenRepository.delete(resetToken);
     }
 
-    private void createUserInKeycloak(RegisterRequestDTO request, UUID dbId) {
+    private void createUserInKeycloak(RegisterRequestDTO request, UUID dbId, boolean asignarRolPredeterminado) {
         UserRepresentation userRepresentation = buildUserRepresentation(request, dbId);
         UsersResource usersResource = keycloakAdminClient.realm(realm).users();
 
@@ -144,7 +174,9 @@ public class AuthService {
 
                 configureUserAttributes(userResource, request, dbId);
                 setUserPasswordCredential(userResource, request.clave());
-                assignDefaultRole(userResource, request);
+                if (asignarRolPredeterminado) {
+                    assignDefaultRole(userResource, request);
+                }
             } else if (response.getStatus() == 409) {
                 throw new BadRequestException("El correo ya existe en el sistema de autenticación.");
             } else {
