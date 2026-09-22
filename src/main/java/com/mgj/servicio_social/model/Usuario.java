@@ -43,7 +43,7 @@ public class Usuario implements ModeloGenerico {
     @Column(name = "direccion", nullable = false)
     private String direccion;
 
-    @Column(name = "genero", length = 20)
+    @Column(name = "genero", nullable = false, length = 20)
     private String genero;
 
 
