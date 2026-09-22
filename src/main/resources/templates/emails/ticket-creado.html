@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"></head>
+<body>
+    <h2>Ticket de Soporte Creado</h2>
+    <p>Hola, <span th:text="${nombre}">usuario</span>.</p>
+    <p>Tu ticket de soporte ha sido registrado exitosamente.</p>
+    <ul>
+        <li><strong>Número de seguimiento:</strong> <span th:text="${numero}"></span></li>
+        <li><strong>Tipo de problema:</strong> <span th:text="${tipo}"></span></li>
+        <li><strong>Prioridad:</strong> <span th:text="${prioridad}"></span></li>
+        <li><strong>Tiempo estimado de respuesta:</strong> <span th:text="${tiempo}"></span></li>
+    </ul>
+    <p>Nuestro equipo de soporte atenderá tu solicitud a la brevedad.</p>
+</body>
+</html>

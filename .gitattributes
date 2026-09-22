@@ -1,3 +1,13 @@
-/gradlew text eol=lf
+# Normalize line endings to LF for all text files
+* text=auto eol=lf
+
+# Explicit overrides
 *.bat text eol=crlf
 *.jar binary
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+
+# Gradle wrapper must be LF on all platforms
+gradlew text eol=lf

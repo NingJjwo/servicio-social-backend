@@ -1,0 +1,44 @@
+package com.mgj.servicio_social.controller;
+
+import com.mgj.servicio_social.dto.dashboard.DashboardEntidadDTO;
+import com.mgj.servicio_social.exception.BadRequestException;
+import com.mgj.servicio_social.service.CurrentUserService;
+import com.mgj.servicio_social.service.DashboardEntidadService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Optional;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/dashboard/entidad")
+@RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('Entidad', 'Admin', 'Coordinador')")
+@Tag(name = "Dashboard Entidad", description = "Métricas y resumen de actividades y progreso estudiantil para entidades receptoras")
+public class DashboardEntidadController {
+
+    private final DashboardEntidadService dashboardEntidadService;
+    private final CurrentUserService currentUserService;
+
+    @GetMapping("/resumen")
+    @Operation(summary = "Resumen de actividades y colegios para el dashboard de la entidad")
+    public ResponseEntity<DashboardEntidadDTO> getResumen(
+            JwtAuthenticationToken token,
+            @RequestParam(required = false) UUID entidadId) {
+
+        UUID idEntidad = Optional.ofNullable(entidadId)
+                .or(() -> Optional.ofNullable(token).map(currentUserService::getEntidadReceptoraId))
+                .orElseThrow(() -> new BadRequestException("No se pudo identificar la entidad receptora."));
+
+        DashboardEntidadDTO resumen = dashboardEntidadService.getResumen(idEntidad);
+        return ResponseEntity.ok(resumen);
+    }
+}

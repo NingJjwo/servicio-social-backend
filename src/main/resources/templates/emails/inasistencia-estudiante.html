@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"></head>
+<body>
+    <h2>Alerta de Inasistencia</h2>
+    <p>Hola, <span th:text="${estudiante}">Estudiante</span>.</p>
+    <p>Se ha registrado una inasistencia injustificada para la actividad: <strong><span th:text="${actividad}"></span></strong>.</p>
+    <p>Fecha: <span th:text="${fecha}"></span></p>
+    <p>Por favor, comunícate con tu entidad receptora para justificar tu ausencia.</p>
+</body>
+</html>

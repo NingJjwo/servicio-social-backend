@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #334155;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 40px;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            background-color: #ffffff;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #581c87;
+            margin: 0;
+            font-size: 24px;
+        }
+        .content {
+            margin-bottom: 30px;
+        }
+        .credentials {
+            background-color: #f8fafc;
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid #7c3aed;
+            margin: 20px 0;
+        }
+        .credentials p {
+            margin: 8px 0;
+            font-family: monospace;
+        }
+        .law-box {
+            font-size: 11px;
+            color: #94a3b8;
+            padding: 20px;
+            border-top: 1px solid #f1f5f9;
+            margin-top: 30px;
+            font-style: italic;
+        }
+        .footer {
+            text-align: center;
+            font-size: 12px;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Bienvenido al Sistema de Servicio Social</h1>
+        </div>
+        
+        <div class="content">
+            <p>Hola, <strong th:text="${nombres}">Estudiante</strong>,</p>
+            <p>Tu cuenta ha sido creada exitosamente por el Coordinador de Servicio Social. A continuación encontrarás tus credenciales de acceso:</p>
+            
+            <div class="credentials">
+                <p><strong>Usuario:</strong> <span th:text="${email}">usuario@correo.com</span></p>
+                <p><strong>Contraseña:</strong> <span th:text="${password}">********</span></p>
+            </div>
+            
+            <p>Te recomendamos cambiar tu contraseña una vez ingreses al sistema por primera vez.</p>
+        </div>
+
+        <div class="law-box">
+            <strong>Protección de Datos Personales (Ley 1581 de 2012):</strong><br>
+            La Universidad Mariana, en cumplimiento de la Ley 1581 de 2012 y el Decreto 1377 de 2013, le informa que sus datos personales serán tratados con la única finalidad de gestionar su proceso de Servicio Social. Usted podrá ejercer sus derechos de conocimiento, actualización, rectificación y supresión de sus datos mediante los canales institucionales.
+        </div>
+
+        <div class="footer">
+            <p>&copy; 2024 Universidad Mariana - Sistema de Gestión de Servicio Social</p>
+        </div>
+    </div>
+</body>
+</html>

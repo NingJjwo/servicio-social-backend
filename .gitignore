@@ -35,3 +35,21 @@ out/
 
 ### VS Code ###
 .vscode/
+
+#ENVIRONMENT VARIABLES
+.env
+
+### Editor swap files ###
+*.swp
+*.swo
+
+### Database Dumps ###
+# Binary dumps are regenerated from source - never commit sensitive data
+db/
+
+### Local tooling ###
+graphify-out/
+
+.agents/
+skills-lock.json
+opencode.json
