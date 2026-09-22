@@ -27,7 +27,7 @@ public record AdminUserCreateRequestDTO(
         @NotBlank(message = "La contraseña es obligatoria")
         @Size(min = 6, message = "La contraseña debe tener al menos 6 caracteres") String clave,
 
-        String genero,
+        @NotBlank(message = "El género es obligatorio") String genero,
         UUID idGrado,
         UUID idEntidadEducativa,
         UUID idEntidadSs,
