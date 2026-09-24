@@ -174,7 +174,7 @@ public class DashboardEntidadService {
                 .getOrDefault(p.getEstudiante().getId(), List.of());
 
         int pendientes = (int) actsEntidad.stream()
-                .filter(a -> Boolean.FALSE.equals(a.getAsistencia()) && a.getArchivoEvidencia() != null)
+                .filter(ActividadEstudiante::estaPendienteAprobacion)
                 .count();
 
         double horasValidadas = sumarHorasValidadas(actsEntidad);
@@ -188,7 +188,7 @@ public class DashboardEntidadService {
 
     private double sumarHorasValidadas(List<ActividadEstudiante> actsEntidad) {
         return actsEntidad.stream()
-                .filter(a -> Boolean.TRUE.equals(a.getAsistencia()))
+                .filter(ActividadEstudiante::esValidada)
                 .mapToDouble(a -> a.getActividad().getValorHoras() != null
                         ? a.getActividad().getValorHoras().doubleValue() : 0.0)
                 .sum();
