@@ -12,6 +12,7 @@ import com.mgj.servicio_social.repository.OfertaEntidadRepository;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.model.OfertaEntidad;
+import com.mgj.servicio_social.model.enums.EstadoPostulacion;
 import com.mgj.servicio_social.util.SecurityUtils;
 
 import lombok.RequiredArgsConstructor;
@@ -73,7 +74,7 @@ public class PostulacionEstudianteService {
     public PostulacionResponseDTO rechazarPostulacion(UUID id) {
         PostulacionEstudiante existing = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Postulación no encontrada con ID: " + id));
-        existing.setRechazado(true);
+        existing.rechazar();
         PostulacionEstudiante saved = repository.save(existing);
         PostulacionResponseDTO result = mapToResponseDTO(saved);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
@@ -140,7 +141,7 @@ public class PostulacionEstudianteService {
 
     private boolean esPostulacionActivaAOferta(PostulacionEstudiante postulacion, UUID ofertaId) {
         return postulacion.getOfertaEntidad().getId().equals(ofertaId)
-                && !Boolean.TRUE.equals(postulacion.getRechazado());
+                && postulacion.estadoActual() != EstadoPostulacion.RECHAZADA;
     }
 
     private void decrementarCupo(OfertaEntidad oferta) {
@@ -161,8 +162,7 @@ public class PostulacionEstudianteService {
         repository.findByEstudianteId(estudiante.getId()).stream()
                 .filter(p -> !p.getId().equals(idAceptada))
                 .forEach(p -> {
-                    p.setRechazado(true);
-                    p.setEstado(false);
+                    p.rechazar();
                     repository.save(p);
                 });
     }
