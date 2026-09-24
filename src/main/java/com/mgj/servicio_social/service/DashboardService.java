@@ -229,7 +229,7 @@ public class DashboardService {
                         ae.getActividad().getHoraInicio().format(DateTimeFormatter.ISO_DATE),
                         ae.getActividad().getTitulo(),
                         ae.getHorasValidadas() != null ? ae.getHorasValidadas().doubleValue() : 0.0,
-                        ae.getAsistencia() ? "Validado" : "Inasistencia"
+                        ae.esValidada() ? "Validado" : "Inasistencia"
                 ))
                 .toList();
     }
