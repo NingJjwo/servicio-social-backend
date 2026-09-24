@@ -31,6 +31,8 @@ import java.util.UUID;
 @Builder
 public class ActividadEstudiante implements ModeloGenerico {
 
+    private static final BigDecimal MIN_APPROVAL_GRADE = new BigDecimal("3.0");
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", updatable = false, nullable = false)
@@ -100,5 +102,28 @@ public class ActividadEstudiante implements ModeloGenerico {
 
     public boolean estaPendienteAprobacion() {
         return estadoAsistencia() == EstadoAsistencia.PENDIENTE;
+    }
+
+    public void calificar(BigDecimal calificacion, String observacion, String retroalimentacionEnt) {
+        this.calificacion = calificacion;
+        this.observacion = observacion;
+        this.retroalimentacionEnt = retroalimentacionEnt;
+        this.asistencia = true;
+    }
+
+    public boolean estaRechazada() {
+        return calificacionInsuficiente() || tieneObservacion();
+    }
+
+    public String motivoRechazo() {
+        return tieneObservacion() ? observacion : "Calificación no satisfactoria";
+    }
+
+    private boolean calificacionInsuficiente() {
+        return calificacion != null && calificacion.compareTo(MIN_APPROVAL_GRADE) < 0;
+    }
+
+    private boolean tieneObservacion() {
+        return observacion != null && !observacion.isBlank();
     }
 }
