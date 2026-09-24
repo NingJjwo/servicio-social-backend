@@ -9,6 +9,7 @@ import com.mgj.servicio_social.model.Convenio;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.PostulacionEstudiante;
 import com.mgj.servicio_social.model.Usuario;
+import com.mgj.servicio_social.model.enums.EstadoPostulacion;
 import com.mgj.servicio_social.repository.ActividadEstudianteRepository;
 import com.mgj.servicio_social.repository.CertificadoTrazabilidadRepository;
 import com.mgj.servicio_social.repository.ConfiguracionRepository;
@@ -190,7 +191,7 @@ public class CertificadoService {
 
     private Optional<Entidad> buscarEntidadAceptada(List<PostulacionEstudiante> postulaciones) {
         return postulaciones.stream()
-                .filter(p -> Boolean.TRUE.equals(p.getEstado()))
+                .filter(p -> p.estadoActual() == EstadoPostulacion.ACEPTADA)
                 .filter(this::tieneEntidadAsignada)
                 .map(p -> p.getOfertaEntidad().getEntidad())
                 .findFirst();
