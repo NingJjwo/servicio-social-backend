@@ -1,5 +1,6 @@
 package com.mgj.servicio_social.model;
 
+import com.mgj.servicio_social.model.enums.EstadoPostulacion;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.*;
@@ -42,4 +43,25 @@ public class PostulacionEstudiante {
     @JoinColumn(name = "id_oferta_ent_ss", nullable = false)
     @ToString.Exclude
     private OfertaEntidad ofertaEntidad;
+
+    public EstadoPostulacion estadoActual() {
+        boolean estaAceptada = (estado != null && estado) || fechaAceptado != null;
+        boolean estaInactiva = estado != null && !estado;
+
+        if (rechazado != null && rechazado) {
+            return EstadoPostulacion.RECHAZADA;
+        }
+        if (estaAceptada && estaInactiva) {
+            return EstadoPostulacion.FINALIZADA;
+        }
+        if (estaAceptada) {
+            return EstadoPostulacion.ACEPTADA;
+        }
+        return EstadoPostulacion.PENDIENTE;
+    }
+
+    public void rechazar() {
+        this.rechazado = true;
+        this.estado = false;
+    }
 }

@@ -1,5 +1,7 @@
 package com.mgj.servicio_social.model;
 
+import com.mgj.servicio_social.model.enums.EstadoAsistencia;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -72,12 +74,31 @@ public class ActividadEstudiante implements ModeloGenerico {
     }
 
     public boolean validarHoras() {
-        if (!Boolean.TRUE.equals(this.asistencia)) {
+        if (!esValidada()) {
             return false;
         }
         if (this.actividad != null) {
             this.horasValidadas = this.actividad.getValorHoras();
         }
         return true;
+    }
+
+    public EstadoAsistencia estadoAsistencia() {
+        boolean validada = asistencia != null && asistencia;
+        if (validada) {
+            return EstadoAsistencia.VALIDADA;
+        }
+        if (archivoEvidencia != null) {
+            return EstadoAsistencia.PENDIENTE;
+        }
+        return EstadoAsistencia.AUSENCIA;
+    }
+
+    public boolean esValidada() {
+        return estadoAsistencia() == EstadoAsistencia.VALIDADA;
+    }
+
+    public boolean estaPendienteAprobacion() {
+        return estadoAsistencia() == EstadoAsistencia.PENDIENTE;
     }
 }

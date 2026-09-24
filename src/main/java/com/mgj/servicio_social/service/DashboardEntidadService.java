@@ -6,6 +6,7 @@ import com.mgj.servicio_social.model.ActividadEstudiante;
 import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.model.PostulacionEstudiante;
 import com.mgj.servicio_social.model.Usuario;
+import com.mgj.servicio_social.model.enums.EstadoPostulacion;
 import com.mgj.servicio_social.repository.ActividadEstudianteRepository;
 import com.mgj.servicio_social.repository.OfertaEntidadRepository;
 import com.mgj.servicio_social.repository.PostulacionEstudianteRepository;
@@ -15,7 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -174,7 +174,7 @@ public class DashboardEntidadService {
                 .getOrDefault(p.getEstudiante().getId(), List.of());
 
         int pendientes = (int) actsEntidad.stream()
-                .filter(a -> Boolean.FALSE.equals(a.getAsistencia()) && a.getArchivoEvidencia() != null)
+                .filter(ActividadEstudiante::estaPendienteAprobacion)
                 .count();
 
         double horasValidadas = sumarHorasValidadas(actsEntidad);
@@ -182,13 +182,13 @@ public class DashboardEntidadService {
         return new EstudianteResumen(
                 pendientes,
                 horasValidadas,
-                isFinalizado(horasValidadas, p.getEstado(), p.getFechaAceptado())
+                isFinalizado(horasValidadas, p)
         );
     }
 
     private double sumarHorasValidadas(List<ActividadEstudiante> actsEntidad) {
         return actsEntidad.stream()
-                .filter(a -> Boolean.TRUE.equals(a.getAsistencia()))
+                .filter(ActividadEstudiante::esValidada)
                 .mapToDouble(a -> a.getActividad().getValorHoras() != null
                         ? a.getActividad().getValorHoras().doubleValue() : 0.0)
                 .sum();
@@ -228,16 +228,17 @@ public class DashboardEntidadService {
         return new TotalesEntidad(actividadesPorAprobar, estudiantesEnCurso, estudiantesFinalizados);
     }
 
-    private boolean isFinalizado(double horasValidadas, Boolean estado, Timestamp fechaAceptado) {
-        return horasValidadas >= 80.0 || (Boolean.FALSE.equals(estado) && fechaAceptado != null);
+    private boolean isFinalizado(double horasValidadas, PostulacionEstudiante p) {
+        return horasValidadas >= 80.0 || p.estadoActual() == EstadoPostulacion.FINALIZADA;
     }
 
     private boolean isPendiente(PostulacionEstudiante p) {
-        return Boolean.FALSE.equals(p.getEstado()) && Boolean.FALSE.equals(p.getRechazado()) && p.getFechaAceptado() == null;
+        return p.estadoActual() == EstadoPostulacion.PENDIENTE;
     }
 
     private boolean isAceptada(PostulacionEstudiante p) {
-        return Boolean.TRUE.equals(p.getEstado()) || (p.getFechaAceptado() != null && !Boolean.TRUE.equals(p.getRechazado()));
+        return p.estadoActual() == EstadoPostulacion.ACEPTADA
+                || p.estadoActual() == EstadoPostulacion.FINALIZADA;
     }
 
     private boolean perteneceAEntidad(ActividadEstudiante a, UUID entidadId) {

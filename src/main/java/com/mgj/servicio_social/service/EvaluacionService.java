@@ -8,6 +8,7 @@ import com.mgj.servicio_social.exception.ConflictException;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.EvaluacionRetroalimentacion;
 import com.mgj.servicio_social.model.PostulacionEstudiante;
+import com.mgj.servicio_social.model.enums.EstadoPostulacion;
 import com.mgj.servicio_social.model.enums.TipoEvaluador;
 import com.mgj.servicio_social.repository.EvaluacionRetroalimentacionRepository;
 import com.mgj.servicio_social.repository.PostulacionEstudianteRepository;
@@ -101,7 +102,7 @@ public class EvaluacionService {
     }
 
     private void validarEvaluacionNueva(PostulacionEstudiante postulacion, TipoEvaluador tipo) {
-        if (Boolean.TRUE.equals(postulacion.getRechazado())) {
+        if (postulacion.estadoActual() == EstadoPostulacion.RECHAZADA) {
             throw new BadRequestException(
                     "La postulación fue rechazada; no es posible registrar una evaluación.");
         }
