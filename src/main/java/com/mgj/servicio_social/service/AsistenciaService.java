@@ -126,8 +126,7 @@ public class AsistenciaService {
     }
 
     private void validateSchedule(Actividad actividad) {
-        LocalDateTime now = LocalDateTime.now();
-        if (now.isBefore(actividad.getHoraInicio()) || now.isAfter(actividad.getHoraFin())) {
+        if (!actividad.estaDentroDelHorario(LocalDateTime.now())) {
             throw new BadRequestException("No se puede registrar asistencia fuera del rango horario de la actividad");
         }
     }
