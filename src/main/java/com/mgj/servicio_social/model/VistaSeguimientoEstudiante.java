@@ -53,4 +53,24 @@ public class VistaSeguimientoEstudiante {
 
     @Column(name = "ultima_actividad")
     private LocalDateTime ultimaActividad;
+
+    public double porcentajeProgreso() {
+        return (horasTotales != null && horasTotales > 0 && horasValidadas != null)
+                ? (horasValidadas * 100.0) / horasTotales
+                : 0.0;
+    }
+
+    public boolean tieneAlertaCritica(LocalDateTime fechaLimite) {
+        return ultimaActividad == null || ultimaActividad.isBefore(fechaLimite);
+    }
+
+    public boolean coincideConBusqueda(String criterioBusqueda) {
+        if (criterioBusqueda == null || criterioBusqueda.isBlank()) {
+            return true;
+        }
+        String criterioNormalizado = criterioBusqueda.trim().toLowerCase();
+        boolean coincideNombre = nombreCompleto != null && nombreCompleto.toLowerCase().contains(criterioNormalizado);
+        boolean coincideDocumento = identificacion != null && identificacion.contains(criterioBusqueda.trim());
+        return coincideNombre || coincideDocumento;
+    }
 }
