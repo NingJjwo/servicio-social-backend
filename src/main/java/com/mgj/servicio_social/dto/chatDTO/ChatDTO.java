@@ -31,4 +31,10 @@ public class ChatDTO {
             String entidadNombre,
             Timestamp fechaCreacion
     ) {}
+
+    public record SalaCreationResult(
+            SalaResponseDTO dto,
+            boolean created
+    ) {}
 }
+
