@@ -53,6 +53,14 @@ public class PostulacionEstudiante {
         return actual == EstadoPostulacion.ACEPTADA || actual == EstadoPostulacion.FINALIZADA;
     }
 
+    public boolean esPendiente() {
+        return estadoActual() == EstadoPostulacion.PENDIENTE;
+    }
+
+    public boolean esFinalizada() {
+        return estadoActual() == EstadoPostulacion.FINALIZADA;
+    }
+
     public Entidad entidadAsignada() {
         return ofertaEntidad != null ? ofertaEntidad.getEntidad() : null;
     }

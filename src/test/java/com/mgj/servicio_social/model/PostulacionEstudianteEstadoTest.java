@@ -77,5 +77,10 @@ class PostulacionEstudianteEstadoTest {
         assertThat(finalizada.esAceptadaOFinalizada()).isTrue();
         assertThat(pendiente.esAceptadaOFinalizada()).isFalse();
         assertThat(rechazada.esAceptadaOFinalizada()).isFalse();
+
+        assertThat(pendiente.esPendiente()).isTrue();
+        assertThat(aceptada.esPendiente()).isFalse();
+        assertThat(finalizada.esFinalizada()).isTrue();
+        assertThat(aceptada.esFinalizada()).isFalse();
     }
 }
