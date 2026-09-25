@@ -147,6 +147,19 @@ public class Usuario implements ModeloGenerico {
         return (nombresProps + " " + apellidosProps).trim();
     }
 
+    public boolean perteneceAEntidad(UUID entidadId) {
+        if (entidadId == null) {
+            return false;
+        }
+        boolean esEdu = entidadEducativa != null && entidadId.equals(entidadEducativa.getId());
+        boolean esSs = entidadSs != null && entidadId.equals(entidadSs.getId());
+        return esEdu || esSs;
+    }
+
+    public boolean perteneceAEntidadEducativa(UUID entidadId) {
+        return entidadId != null && entidadEducativa != null && entidadId.equals(entidadEducativa.getId());
+    }
+
     private static String tipoDe(TipoIdentificacion tipo) {
         return tipo == null ? null : tipo.getTipo();
     }
