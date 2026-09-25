@@ -141,6 +141,12 @@ public class Usuario implements ModeloGenerico {
         return Boolean.TRUE.equals(activo) && grado == null && entidadSs == null && entidadEducativa != null;
     }
 
+    public String nombreCompleto() {
+        String nombresProps = nombres != null ? nombres : "";
+        String apellidosProps = apellidos != null ? apellidos : "";
+        return (nombresProps + " " + apellidosProps).trim();
+    }
+
     private static String tipoDe(TipoIdentificacion tipo) {
         return tipo == null ? null : tipo.getTipo();
     }
