@@ -9,7 +9,6 @@ import com.mgj.servicio_social.model.Convenio;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.PostulacionEstudiante;
 import com.mgj.servicio_social.model.Usuario;
-import com.mgj.servicio_social.model.enums.EstadoPostulacion;
 import com.mgj.servicio_social.repository.ActividadEstudianteRepository;
 import com.mgj.servicio_social.repository.CertificadoTrazabilidadRepository;
 import com.mgj.servicio_social.repository.ConfiguracionRepository;
@@ -29,6 +28,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -59,8 +59,8 @@ public class CertificadoService {
     public CertificadoEstadoDTO getEstado(UUID estudianteId) {
         double meta = obtenerMetaHoras();
         double validadas = obtenerHorasValidadas(estudianteId);
-        double porcentaje = Math.min(100.0, Math.round((validadas / meta * 100.0) * 10.0) / 10.0);
-        boolean habilitado = validadas >= meta;
+        double porcentaje = calcularPorcentaje(validadas, meta);
+        boolean habilitado = meta > 0 && validadas >= meta;
 
         String mensaje = habilitado
                 ? "Has completado " + (int) validadas + " horas. ¡Puedes descargar tu certificado!"
@@ -76,7 +76,7 @@ public class CertificadoService {
     public byte[] generarCertificadoPdf(UUID estudianteId, String generadoPor) {
         CertificadoEstadoDTO estado = getEstado(estudianteId);
         if (!estado.habilitado()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "No puedes descargar el certificado aún. " + estado.mensaje());
         }
 
@@ -95,7 +95,7 @@ public class CertificadoService {
     }
 
     @Transactional
-    public void validarCertificado(UUID estudianteId, String coordinadorId) {
+    public void validarCertificado(UUID estudianteId, String generadoPor) {
         List<PostulacionEstudiante> postulaciones = postulacionRepository
                 .findByEstudiante_IdAndEstado(estudianteId, true);
 
@@ -107,13 +107,13 @@ public class CertificadoService {
         postulaciones.forEach(PostulacionEstudiante::finalizar);
         postulacionRepository.saveAll(postulaciones);
 
-        registrarTrazabilidad(estudianteId, EVENTO_VALIDADO, coordinadorId, null);
+        registrarTrazabilidad(estudianteId, EVENTO_VALIDADO, generadoPor, null);
 
         Usuario estudiante = usuarioRepository.findById(estudianteId).orElse(null);
         if (estudiante == null) {
             return;
         }
-        publicarEventoDisponible(estudiante, EVENTO_VALIDADO, coordinadorId);
+        publicarEventoDisponible(estudiante, EVENTO_VALIDADO, generadoPor);
     }
 
     @Transactional(readOnly = true)
@@ -126,6 +126,8 @@ public class CertificadoService {
                         t.getEvento(),
                         t.getFechaEvento(),
                         t.getGeneradoPor(),
+
+
                         t.getArchivoNombre()))
                 .toList();
     }
@@ -161,7 +163,7 @@ public class CertificadoService {
     }
 
     private double obtenerMetaHoras() {
-        return configuracionRepository.findByClave(CLAVE_META_HORAS)
+        double meta = configuracionRepository.findByClave(CLAVE_META_HORAS)
                 .map(c -> {
                     try {
                         return Double.parseDouble(c.getValor());
@@ -172,6 +174,19 @@ public class CertificadoService {
                     }
                 })
                 .orElse(META_HORAS_DEFAULT);
+        if (meta <= 0) {
+            log.warn("[Certificado] META_HORAS_SS debe ser mayor a 0, se usará el valor por defecto {}", META_HORAS_DEFAULT);
+            return META_HORAS_DEFAULT;
+        }
+        return meta;
+    }
+
+    private double calcularPorcentaje(double validadas, double meta) {
+        if (meta <= 0) {
+            return 0.0;
+        }
+        double porcentajeBruto = validadas / meta * 100.0;
+        return Math.min(100.0, Math.round(porcentajeBruto * 10.0) / 10.0);
     }
 
     private double obtenerHorasValidadas(UUID estudianteId) {
@@ -191,21 +206,17 @@ public class CertificadoService {
 
     private Optional<Entidad> buscarEntidadAceptada(List<PostulacionEstudiante> postulaciones) {
         return postulaciones.stream()
-                .filter(p -> p.estadoActual() == EstadoPostulacion.ACEPTADA)
-                .filter(this::tieneEntidadAsignada)
-                .map(p -> p.getOfertaEntidad().getEntidad())
+                .filter(PostulacionEstudiante::esAceptada)
+                .map(PostulacionEstudiante::entidadAsignada)
+                .filter(Objects::nonNull)
                 .findFirst();
     }
 
     private Optional<Entidad> buscarPrimeraEntidadDePostulaciones(List<PostulacionEstudiante> postulaciones) {
         return postulaciones.stream()
-                .filter(this::tieneEntidadAsignada)
-                .map(p -> p.getOfertaEntidad().getEntidad())
+                .map(PostulacionEstudiante::entidadAsignada)
+                .filter(Objects::nonNull)
                 .findFirst();
-    }
-
-    private boolean tieneEntidadAsignada(PostulacionEstudiante p) {
-        return p.getOfertaEntidad() != null && p.getOfertaEntidad().getEntidad() != null;
     }
 
     private String obtenerNombreRepresentanteSs(Entidad entidadSs) {
@@ -223,7 +234,7 @@ public class CertificadoService {
                 .map(Entidad::getId)
                 .flatMap(id -> usuarioRepository.findByEntidadSs_Id(id).stream()
                         .filter(u -> Boolean.TRUE.equals(u.getActivo()))
-                        .map(this::buildNombreCompleto)
+                        .map(Usuario::nombreCompleto)
                         .filter(Predicate.not(String::isBlank))
                         .findFirst());
     }
@@ -251,7 +262,7 @@ public class CertificadoService {
                 .map(Entidad::getId)
                 .flatMap(id -> usuarioRepository.findByEntidadEducativa_Id(id).stream()
                         .filter(Usuario::esCoordinadorEdu)
-                        .map(this::buildNombreCompleto)
+                        .map(Usuario::nombreCompleto)
                         .filter(Predicate.not(String::isBlank))
                         .findFirst());
     }
@@ -269,21 +280,15 @@ public class CertificadoService {
                 .flatMap(email -> usuarioRepository.findByCorreo(email)
                         .or(() -> usuarioRepository.findByCorreoIgnoreCase(email)))
                 .filter(u -> u.getGrado() == null)
-                .map(this::buildNombreCompleto)
+                .map(Usuario::nombreCompleto)
                 .filter(Predicate.not(String::isBlank));
     }
 
     private Optional<String> buscarCualquierCoordinador() {
         return usuarioRepository.findByActivo(true).stream()
                 .filter(u -> u.getEntidadEducativa() != null && u.esCoordinadorEdu())
-                .map(this::buildNombreCompleto)
+                .map(Usuario::nombreCompleto)
                 .filter(Predicate.not(String::isBlank))
                 .findFirst();
-    }
-
-    private String buildNombreCompleto(Usuario u) {
-        String nombres = u.getNombres() != null ? u.getNombres() : "";
-        String apellidos = u.getApellidos() != null ? u.getApellidos() : "";
-        return (nombres + " " + apellidos).trim();
     }
 }
