@@ -285,10 +285,10 @@ public class AuthService {
     }
 
     private String resolveRoleName(RegisterRequestDTO request) {
+        boolean isCoordinator = request.idGrado() == null && request.idEntidadEducativa() != null;
         if (request.idEntidadSs() != null) {
             return "Entidad";
         }
-        boolean isCoordinator = request.idGrado() == null && request.idEntidadEducativa() != null;
         if (isCoordinator) {
             return "Coordinador";
         }
