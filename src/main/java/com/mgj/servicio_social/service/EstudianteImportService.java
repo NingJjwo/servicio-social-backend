@@ -24,6 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.security.SecureRandom;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -184,7 +185,7 @@ public class EstudianteImportService {
         for (TipoIdentificacion tipo : tipoIdentificacionRepository.findAll()) {
             String nombre = tipo.getTipo().trim().toUpperCase();
             mapa.put(nombre, tipo.getId());
-            String sinTildes = java.text.Normalizer.normalize(nombre, java.text.Normalizer.Form.NFD)
+            String sinTildes = Normalizer.normalize(nombre, Normalizer.Form.NFD)
                     .replaceAll("\\p{M}", "");
             mapa.put(sinTildes, tipo.getId());
 
@@ -204,7 +205,7 @@ public class EstudianteImportService {
         for (Grado grado : gradoRepository.findByEntidadEducativaId(entidadEduId)) {
             String nombre = grado.getNombre().trim().toUpperCase();
             mapa.put(nombre, grado.getId());
-            String sinTildes = java.text.Normalizer.normalize(nombre, java.text.Normalizer.Form.NFD)
+            String sinTildes = Normalizer.normalize(nombre, Normalizer.Form.NFD)
                     .replaceAll("\\p{M}", "");
             mapa.put(sinTildes, grado.getId());
         }
