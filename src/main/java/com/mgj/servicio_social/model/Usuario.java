@@ -10,6 +10,7 @@ import lombok.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -158,6 +159,18 @@ public class Usuario implements ModeloGenerico {
 
     public boolean perteneceAEntidadEducativa(UUID entidadId) {
         return entidadId != null && entidadEducativa != null && entidadId.equals(entidadEducativa.getId());
+    }
+
+    public boolean esActivo() {
+        return Boolean.TRUE.equals(activo);
+    }
+
+    public Optional<UUID> idEntidadSs() {
+        return Optional.ofNullable(entidadSs).map(Entidad::getId);
+    }
+
+    public Optional<UUID> idEntidadEducativa() {
+        return Optional.ofNullable(entidadEducativa).map(Entidad::getId);
     }
 
     private static String tipoDe(TipoIdentificacion tipo) {
