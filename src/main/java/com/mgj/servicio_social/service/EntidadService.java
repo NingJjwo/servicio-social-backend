@@ -125,6 +125,7 @@ public class EntidadService {
         return saved;
     }
 
+
     @Transactional
     public Entidad aprobar(UUID id) {
         return cambiarEstado(id, EstadoEntidad.ACTIVA, true,
