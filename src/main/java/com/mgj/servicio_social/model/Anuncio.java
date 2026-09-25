@@ -71,4 +71,12 @@ public class Anuncio implements ModeloGenerico {
         this.urgente = urgente;
         this.audiencia = audiencia;
     }
+
+    public boolean esUrgente() {
+        return Boolean.TRUE.equals(this.urgente);
+    }
+
+    public boolean esArchivado() {
+        return Boolean.TRUE.equals(this.archivado);
+    }
 }
