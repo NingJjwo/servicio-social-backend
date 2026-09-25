@@ -250,7 +250,7 @@ public class CertificadoService {
         return Optional.ofNullable(entidadEdu)
                 .map(Entidad::getId)
                 .flatMap(id -> usuarioRepository.findByEntidadEducativa_Id(id).stream()
-                        .filter(this::isCoordinadorEdu)
+                        .filter(Usuario::esCoordinadorEdu)
                         .map(this::buildNombreCompleto)
                         .filter(Predicate.not(String::isBlank))
                         .findFirst());
@@ -275,14 +275,10 @@ public class CertificadoService {
 
     private Optional<String> buscarCualquierCoordinador() {
         return usuarioRepository.findByActivo(true).stream()
-                .filter(u -> u.getEntidadEducativa() != null && isCoordinadorEdu(u))
+                .filter(u -> u.getEntidadEducativa() != null && u.esCoordinadorEdu())
                 .map(this::buildNombreCompleto)
                 .filter(Predicate.not(String::isBlank))
                 .findFirst();
-    }
-
-    private boolean isCoordinadorEdu(Usuario u) {
-        return Boolean.TRUE.equals(u.getActivo()) && u.getGrado() == null && u.getEntidadSs() == null;
     }
 
     private String buildNombreCompleto(Usuario u) {

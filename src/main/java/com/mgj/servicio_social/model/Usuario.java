@@ -137,6 +137,10 @@ public class Usuario implements ModeloGenerico {
         setter.accept(valorNuevo);
     }
 
+    public boolean esCoordinadorEdu() {
+        return Boolean.TRUE.equals(activo) && grado == null && entidadSs == null;
+    }
+
     private static String tipoDe(TipoIdentificacion tipo) {
         return tipo == null ? null : tipo.getTipo();
     }
