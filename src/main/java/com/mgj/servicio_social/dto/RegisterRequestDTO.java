@@ -36,4 +36,26 @@ public record RegisterRequestDTO(
         String acudienteNombre
 
 ) {
+    public String correoNormalizado() {
+        return correo.trim().toLowerCase();
+    }
+
+    public boolean aceptaConsentimiento() {
+        return Boolean.TRUE.equals(aceptaTerminos);
+    }
+
+    public boolean esMenor() {
+        return fechaNacimiento() != null
+                && fechaNacimiento().plusYears(18).isAfter(LocalDate.now());
+    }
+
+    public String rolPredeterminado() {
+        if (idEntidadSs() != null) {
+            return "Entidad";
+        }
+        if (idGrado() == null && idEntidadEducativa() != null) {
+            return "Coordinador";
+        }
+        return "Estudiante";
+    }
 }
