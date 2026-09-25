@@ -86,14 +86,21 @@ public class ActividadEstudiante implements ModeloGenerico {
     }
 
     public EstadoAsistencia estadoAsistencia() {
-        boolean validada = asistencia != null && asistencia;
-        if (validada) {
+        if (asistio()) {
             return EstadoAsistencia.VALIDADA;
         }
         if (archivoEvidencia != null) {
             return EstadoAsistencia.PENDIENTE;
         }
         return EstadoAsistencia.AUSENCIA;
+    }
+
+    public boolean asistio() {
+        return Boolean.TRUE.equals(this.asistencia);
+    }
+
+    public boolean esAusencia() {
+        return Boolean.FALSE.equals(this.asistencia);
     }
 
     public boolean esValidada() {
