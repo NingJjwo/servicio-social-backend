@@ -144,13 +144,13 @@ public class CertificadoService {
     private String resolverNombrePlaza(Usuario estudiante) {
         List<PostulacionEstudiante> postulaciones = postulacionRepository.findByEstudianteId(estudiante.getId());
         return postulaciones.stream()
-                .filter(p -> p.getOfertaEntidad() != null && p.getOfertaEntidad().getNombre() != null)
-                .filter(p -> Boolean.TRUE.equals(p.getEstado()) || p.getFechaAceptado() != null)
-                .map(p -> p.getOfertaEntidad().getNombre())
+                .filter(PostulacionEstudiante::esAceptadaOFinalizada)
+                .map(PostulacionEstudiante::nombreOferta)
+                .filter(Objects::nonNull)
                 .findFirst()
                 .or(() -> postulaciones.stream()
-                        .filter(p -> p.getOfertaEntidad() != null && p.getOfertaEntidad().getNombre() != null)
-                        .map(p -> p.getOfertaEntidad().getNombre())
+                        .map(PostulacionEstudiante::nombreOferta)
+                        .filter(Objects::nonNull)
                         .findFirst())
                 .orElse("Servicio Social Estudiantil");
     }
@@ -248,7 +248,7 @@ public class CertificadoService {
         return Optional.ofNullable(entidadSs)
                 .map(Entidad::getId)
                 .flatMap(id -> usuarioRepository.findByEntidadSs_Id(id).stream()
-                        .filter(u -> Boolean.TRUE.equals(u.getActivo()))
+                        .filter(Usuario::esActivo)
                         .map(Usuario::nombreCompleto)
                         .filter(Predicate.not(String::isBlank))
                         .findFirst());

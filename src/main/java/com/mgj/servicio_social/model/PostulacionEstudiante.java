@@ -48,8 +48,17 @@ public class PostulacionEstudiante {
         return estadoActual() == EstadoPostulacion.ACEPTADA;
     }
 
+    public boolean esAceptadaOFinalizada() {
+        EstadoPostulacion actual = estadoActual();
+        return actual == EstadoPostulacion.ACEPTADA || actual == EstadoPostulacion.FINALIZADA;
+    }
+
     public Entidad entidadAsignada() {
         return ofertaEntidad != null ? ofertaEntidad.getEntidad() : null;
+    }
+
+    public String nombreOferta() {
+        return ofertaEntidad != null ? ofertaEntidad.getNombre() : null;
     }
 
     public EstadoPostulacion estadoActual() {
