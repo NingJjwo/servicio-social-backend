@@ -31,6 +31,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ConvenioService {
 
+    public static final int RENEWAL_NOTICE_DAYS = 30;
+
     private final ConvenioMapper convenioMapper;
     private final IFileStorageService fileStorageService;
     private final OfertaEntidadService ofertaEntidadService;
@@ -46,13 +48,7 @@ public class ConvenioService {
     public List<ConvenioResumenDTO> findAllConResumen() {
         return repository.findAll().stream()
                 .map(convenioMapper::toResumenDTO)
-                .filter(Objects::nonNull)
                 .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public List<Convenio> findAll() {
-        return repository.findAll();
     }
 
     @Transactional(readOnly = true)
@@ -72,7 +68,6 @@ public class ConvenioService {
     public List<ConvenioResumenDTO> findByEntidadEducativaId(UUID entidadEducativaId) {
         return repository.findByEntidadEducativa_Id(entidadEducativaId).stream()
                 .map(convenioMapper::toResumenDTO)
-                .filter(Objects::nonNull)
                 .toList();
     }
 
@@ -80,21 +75,20 @@ public class ConvenioService {
     public List<ConvenioResumenDTO> findByEntidadSsId(UUID entidadSsId) {
         return repository.findByEntidadSs_Id(entidadSsId).stream()
                 .map(convenioMapper::toResumenDTO)
-                .filter(Objects::nonNull)
                 .toList();
     }
 
     @Transactional
     public ConvenioResumenDTO registrar(ConvenioRequestDTO dto, MultipartFile archivo) {
         validarFechas(dto);
-        EntidadesConvenio entidades = resolverEntidades(dto);
+        validarCruceDeFechas(dto.idEntEdu(), dto.idEntSs(), dto.fechaInicio(), dto.fechaFin(), null);
+        Entidad entidadEdu = resolverEntidad(dto.idEntEdu(), "Entidad educativa");
+        Entidad entidadSs = resolverEntidad(dto.idEntSs(), "Entidad receptora");
 
         String numContrato = resolverNumeroContrato(dto.contrato());
         String urlDocumento = guardarDocumento(archivo, numContrato, dto.urlDocumento());
 
-        validarSolapamiento(dto);
-
-        Convenio convenio = buildConvenio(dto, entidades, numContrato, urlDocumento);
+        Convenio convenio = buildConvenio(dto, entidadEdu, entidadSs, numContrato, urlDocumento);
 
         ConvenioResumenDTO result = convenioMapper.toResumenDTO(repository.save(convenio));
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
@@ -105,28 +99,24 @@ public class ConvenioService {
 
     @Transactional
     public ConvenioResumenDTO update(ConvenioId id, ConvenioRequestDTO dto) {
-        if (dto.fechaFin().isBefore(dto.fechaInicio())) {
-            throw new BadRequestException("La fecha de fin no puede ser anterior a la fecha de inicio");
-        }
+        validarFechas(dto);
         Convenio existing = findById(id);
-        if (dto.contrato() != null && !dto.contrato().isBlank()) {
-            existing.setContrato(dto.contrato().trim());
-        }
-        existing.setFechaInicio(dto.fechaInicio());
-        existing.setFechaFin(dto.fechaFin());
-        existing.setUrlDocumento(dto.urlDocumento());
-        existing.setResponsable(dto.responsable());
-        existing.setCorreoResponsable(dto.correoResponsable());
-        existing.setTelefonoResponsable(dto.telefonoResponsable());
+        validarCruceDeFechas(existing.getId().getIdEntEdu(), existing.getId().getIdEntSs(),
+                dto.fechaInicio(), dto.fechaFin(), id);
+
+        existing.applyUpdate(
+                dto.contrato(), dto.fechaInicio(), dto.fechaFin(), dto.urlDocumento(),
+                dto.responsable(), dto.correoResponsable(), dto.telefonoResponsable());
         ConvenioResumenDTO result = convenioMapper.toResumenDTO(repository.save(existing));
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
                 "Convenio actualizado: contrato=" + existing.getContrato()
-                + " | fechaFin: '" + id.getId() + "'");
+                + " | fechaFin: '" + existing.getFechaFin() + "'");
         return result;
     }
 
     @Transactional
     public void delete(ConvenioId id) {
+        findById(id);
         repository.deleteById(id);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
                 "Convenio eliminado id=" + id.getId());
@@ -145,7 +135,7 @@ public class ConvenioService {
 
     @Transactional
     public void vencerConvenio(Convenio convenio) {
-        convenio.setActivo(false);
+        convenio.expire();
         repository.save(convenio);
 
         UUID idEntSs = convenio.getId().getIdEntSs();
@@ -158,15 +148,12 @@ public class ConvenioService {
                 + " | " + plazasSuspendidas + " plazas suspendidas");
     }
 
-    private EntidadesConvenio resolverEntidades(ConvenioRequestDTO dto) {
-        Entidad entidadEdu = entidadRepository.findById(dto.idEntEdu())
-                .orElseThrow(() -> new ResourceNotFoundException("Entidad educativa no encontrada con ID: " + dto.idEntEdu()));
-        Entidad entidadSs = entidadRepository.findById(dto.idEntSs())
-                .orElseThrow(() -> new ResourceNotFoundException("Entidad receptora no encontrada con ID: " + dto.idEntSs()));
-        return new EntidadesConvenio(entidadEdu, entidadSs);
+    private Entidad resolverEntidad(UUID id, String tipoDescripcion) {
+        return entidadRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(tipoDescripcion + " no encontrada con ID: " + id));
     }
 
-    private Convenio buildConvenio(ConvenioRequestDTO dto, EntidadesConvenio entidades, String numContrato, String urlDocumento) {
+    private Convenio buildConvenio(ConvenioRequestDTO dto, Entidad entidadEdu, Entidad entidadSs, String numContrato, String urlDocumento) {
         return Convenio.builder()
                 .id(new ConvenioId(UUID.randomUUID(), dto.idEntEdu(), dto.idEntSs()))
                 .contrato(numContrato)
@@ -177,10 +164,11 @@ public class ConvenioService {
                 .responsable(dto.responsable())
                 .correoResponsable(dto.correoResponsable())
                 .telefonoResponsable(dto.telefonoResponsable())
-                .entidadEducativa(entidades.entidadEdu())
-                .entidadSs(entidades.entidadSs())
+                .entidadEducativa(entidadEdu)
+                .entidadSs(entidadSs)
                 .build();
     }
+
 
     private void validarFechas(ConvenioRequestDTO dto) {
         if (dto.fechaFin().isBefore(dto.fechaInicio())) {
@@ -204,19 +192,12 @@ public class ConvenioService {
         return "/api/documentos/" + storedFileName;
     }
 
-    private void validarSolapamiento(ConvenioRequestDTO dto) {
-        boolean existeSolapamiento = repository.findActivosByEntidadSs(dto.idEntSs()).stream()
-                .anyMatch(c -> solapaCon(c, dto));
-        if (existeSolapamiento) {
-            throw new ConflictException("Ya existe un convenio activo entre estas entidades con fechas solapadas");
+    private void validarCruceDeFechas(UUID idEntEdu, UUID idEntSs, LocalDate inicio, LocalDate fin, ConvenioId idExcluido) {
+        boolean existeCruce = repository.findActivosByEntidadSs(idEntSs).stream()
+                .filter(c -> !c.getId().equals(idExcluido))
+                .anyMatch(c -> c.overlapsWith(idEntEdu, inicio, fin));
+        if (existeCruce) {
+            throw new ConflictException("Ya existe un convenio activo entre estas entidades con cruce de fechas");
         }
-    }
-
-    private boolean solapaCon(Convenio convenio, ConvenioRequestDTO dto) {
-        return convenio.getId().getIdEntEdu().equals(dto.idEntEdu())
-                && !convenio.getFechaFin().isBefore(dto.fechaInicio());
-    }
-
-    private record EntidadesConvenio(Entidad entidadEdu, Entidad entidadSs) {
     }
 }
