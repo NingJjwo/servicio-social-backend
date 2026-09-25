@@ -54,11 +54,11 @@ public class DashboardEntidadService {
                 .findByOfertaEntidadIdIn(resolverOfertaIds(ofertas));
 
         long postulacionesPendientes = todasPostulaciones.stream()
-                .filter(this::isPendiente)
+                .filter(PostulacionEstudiante::esPendiente)
                 .count();
 
         List<PostulacionEstudiante> postulacionesAceptadas = todasPostulaciones.stream()
-                .filter(this::isAceptada)
+                .filter(PostulacionEstudiante::esAceptadaOFinalizada)
                 .toList();
 
         AgrupacionColegios agrupacion = agruparPorColegio(postulacionesAceptadas);
@@ -93,17 +93,17 @@ public class DashboardEntidadService {
         Map<UUID, String> nombresColegio = new HashMap<>();
         Set<UUID> estudianteIds = new HashSet<>();
 
-        for (PostulacionEstudiante p : postulacionesAceptadas) {
-            Usuario est = p.getEstudiante();
-            if (est == null) continue;
-            estudianteIds.add(est.getId());
-            if (est.getEntidadEducativa() != null) {
-                UUID colegioId = est.getEntidadEducativa().getId();
-                porColegio.computeIfAbsent(colegioId, k -> new ArrayList<>()).add(p);
-                nombresColegio.put(colegioId, est.getEntidadEducativa().getNombre());
+        for (PostulacionEstudiante postulacion : postulacionesAceptadas) {
+            Usuario estudiante = postulacion.getEstudiante();
+            if (estudiante == null) continue;
+            estudianteIds.add(estudiante.getId());
+            if (estudiante.getEntidadEducativa() != null) {
+                UUID colegioId = estudiante.getEntidadEducativa().getId();
+                porColegio.computeIfAbsent(colegioId, k -> new ArrayList<>()).add(postulacion);
+                nombresColegio.put(colegioId, estudiante.getEntidadEducativa().getNombre());
             } else {
                 UUID defaultId = UUID.fromString("00000000-0000-0000-0000-000000000000");
-                porColegio.computeIfAbsent(defaultId, k -> new ArrayList<>()).add(p);
+                porColegio.computeIfAbsent(defaultId, k -> new ArrayList<>()).add(postulacion);
                 nombresColegio.putIfAbsent(defaultId, "Institución no especificada");
             }
         }
@@ -116,8 +116,8 @@ public class DashboardEntidadService {
             return Map.of();
         }
         return actividadEstudianteRepository.findByEstudiante_IdIn(agrupacion.estudianteIds()).stream()
-                .filter(a -> perteneceAEntidad(a, entidadId))
-                .collect(Collectors.groupingBy(a -> a.getEstudiante().getId()));
+                .filter(actividadEstudiante -> actividadEstudiante.perteneceAEntidad(entidadId))
+                .collect(Collectors.groupingBy(actividadEstudiante -> actividadEstudiante.getEstudiante().getId()));
     }
 
     private List<ResumenColegioDTO> construirResumenColegios(
@@ -141,7 +141,7 @@ public class DashboardEntidadService {
         int cantEstudiantes = posts.size();
 
         List<EstudianteResumen> resumenes = posts.stream()
-                .map(p -> resumenEstudiante(p, actividadesPorEstudiante))
+                .map(postulacion -> resumenEstudiante(postulacion, actividadesPorEstudiante))
                 .toList();
 
         int actsPendientesColegio = resumenes.stream()
@@ -167,11 +167,11 @@ public class DashboardEntidadService {
     }
 
     private EstudianteResumen resumenEstudiante(
-            PostulacionEstudiante p,
+            PostulacionEstudiante postulacion,
             Map<UUID, List<ActividadEstudiante>> actividadesPorEstudiante
     ) {
         List<ActividadEstudiante> actsEntidad = actividadesPorEstudiante
-                .getOrDefault(p.getEstudiante().getId(), List.of());
+                .getOrDefault(postulacion.getEstudiante().getId(), List.of());
 
         int pendientes = (int) actsEntidad.stream()
                 .filter(ActividadEstudiante::estaPendienteAprobacion)
@@ -182,15 +182,15 @@ public class DashboardEntidadService {
         return new EstudianteResumen(
                 pendientes,
                 horasValidadas,
-                isFinalizado(horasValidadas, p)
+                isFinalizado(horasValidadas, postulacion)
         );
     }
 
     private double sumarHorasValidadas(List<ActividadEstudiante> actsEntidad) {
         return actsEntidad.stream()
                 .filter(ActividadEstudiante::esValidada)
-                .mapToDouble(a -> a.getActividad().getValorHoras() != null
-                        ? a.getActividad().getValorHoras().doubleValue() : 0.0)
+                .mapToDouble(actividadEstudiante -> actividadEstudiante.getActividad().getValorHoras() != null
+                        ? actividadEstudiante.getActividad().getValorHoras().doubleValue() : 0.0)
                 .sum();
     }
 
@@ -222,29 +222,14 @@ public class DashboardEntidadService {
                 .sum();
 
         long estudiantesEnCurso = resumenColegios.stream()
-                .mapToLong(c -> c.totalEstudiantes() - c.estudiantesFinalizados())
+                .mapToLong(colegio -> colegio.totalEstudiantes() - colegio.estudiantesFinalizados())
                 .sum();
 
         return new TotalesEntidad(actividadesPorAprobar, estudiantesEnCurso, estudiantesFinalizados);
     }
 
-    private boolean isFinalizado(double horasValidadas, PostulacionEstudiante p) {
-        return horasValidadas >= 80.0 || p.estadoActual() == EstadoPostulacion.FINALIZADA;
-    }
-
-    private boolean isPendiente(PostulacionEstudiante p) {
-        return p.estadoActual() == EstadoPostulacion.PENDIENTE;
-    }
-
-    private boolean isAceptada(PostulacionEstudiante p) {
-        return p.estadoActual() == EstadoPostulacion.ACEPTADA
-                || p.estadoActual() == EstadoPostulacion.FINALIZADA;
-    }
-
-    private boolean perteneceAEntidad(ActividadEstudiante a, UUID entidadId) {
-        return a.getActividad() != null && a.getActividad().getOfertaEntidad() != null
-                && a.getActividad().getOfertaEntidad().getEntidad() != null
-                && entidadId.equals(a.getActividad().getOfertaEntidad().getEntidad().getId());
+    private boolean isFinalizado(double horasValidadas, PostulacionEstudiante postulacion) {
+        return horasValidadas >= 80.0 || postulacion.esFinalizada();
     }
 
     private record AgrupacionColegios(
