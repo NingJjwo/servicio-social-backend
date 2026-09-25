@@ -115,7 +115,7 @@ public class CertificadoPdfExporter {
     }
 
     private void addStudentInfo(Document document, Usuario estudiante) throws DocumentException {
-        String nombreCompleto = estudiante.getNombres() + " " + estudiante.getApellidos();
+        String nombreCompleto = estudiante.nombreCompleto();
         String tipoId = estudiante.getTipoIdentificacion() != null
                 ? estudiante.getTipoIdentificacion().getTipo() : "Identificación";
 
