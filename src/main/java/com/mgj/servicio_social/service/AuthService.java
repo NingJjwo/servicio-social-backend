@@ -288,7 +288,8 @@ public class AuthService {
         if (request.idEntidadSs() != null) {
             return "Entidad";
         }
-        if (request.idGrado() == null && request.idEntidadEducativa() != null) {
+        boolean isCoordinator = request.idGrado() == null && request.idEntidadEducativa() != null;
+        if (isCoordinator) {
             return "Coordinador";
         }
         return "Estudiante";
