@@ -54,4 +54,14 @@ public class Actividad implements ModeloGenerico {
     public boolean estaDentroDelHorario(LocalDateTime momento) {
         return !momento.isBefore(horaInicio) && !momento.isAfter(horaFin);
     }
+
+    public void actualizar(String titulo, String descripcion, String tipo,
+                           BigDecimal valorHoras, LocalDateTime horaInicio, LocalDateTime horaFin) {
+        this.titulo = titulo;
+        this.descripcion = descripcion;
+        this.tipo = tipo;
+        this.valorHoras = valorHoras;
+        this.horaInicio = horaInicio;
+        this.horaFin = horaFin;
+    }
 }
