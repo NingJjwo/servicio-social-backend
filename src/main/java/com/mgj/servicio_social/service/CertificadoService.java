@@ -104,7 +104,7 @@ public class CertificadoService {
                     "No se encontró la postulación activa del estudiante.");
         }
 
-        postulaciones.forEach(p -> p.setEstado(false));
+        postulaciones.forEach(PostulacionEstudiante::finalizar);
         postulacionRepository.saveAll(postulaciones);
 
         registrarTrazabilidad(estudianteId, EVENTO_VALIDADO, coordinadorId, null);

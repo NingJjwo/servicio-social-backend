@@ -64,4 +64,8 @@ public class PostulacionEstudiante {
         this.rechazado = true;
         this.estado = false;
     }
+
+    public void finalizar() {
+        this.estado = false;
+    }
 }
