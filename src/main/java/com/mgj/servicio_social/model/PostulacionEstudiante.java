@@ -61,6 +61,10 @@ public class PostulacionEstudiante {
         return estadoActual() == EstadoPostulacion.FINALIZADA;
     }
 
+    public boolean esRechazada() {
+        return estadoActual() == EstadoPostulacion.RECHAZADA;
+    }
+
     public Entidad entidadAsignada() {
         return ofertaEntidad != null ? ofertaEntidad.getEntidad() : null;
     }
