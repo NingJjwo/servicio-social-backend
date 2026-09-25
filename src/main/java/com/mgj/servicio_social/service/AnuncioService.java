@@ -186,7 +186,7 @@ public class AnuncioService {
     }
 
     private void notificarSiUrgente(Anuncio anuncio) {
-        if (Boolean.TRUE.equals(anuncio.getUrgente())) {
+        if (anuncio.esUrgente()) {
             enviarNotificacionUrgente(anuncio);
         }
     }
