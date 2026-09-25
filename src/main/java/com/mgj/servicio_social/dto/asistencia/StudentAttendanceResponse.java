@@ -14,13 +14,14 @@ public record StudentAttendanceResponse(
         Boolean asistencia,
         String estadoValidation) implements ModeloGenerico {
 
-    public static StudentAttendanceResponse from(PostulacionEstudiante p, ActividadEstudiante ae) {
+    public static StudentAttendanceResponse from(PostulacionEstudiante postulacion,
+                                                 ActividadEstudiante registro) {
         return new StudentAttendanceResponse(
-                p.getEstudiante().getId(),
-                p.getEstudiante().getNombres(),
-                p.getEstudiante().getApellidos(),
-                p.getEstudiante().getIdentificacion(),
-                ae != null ? ae.getAsistencia() : false,
-                ae != null ? "REGISTRADA" : "PENDIENTE");
+                postulacion.getEstudiante().getId(),
+                postulacion.getEstudiante().getNombres(),
+                postulacion.getEstudiante().getApellidos(),
+                postulacion.getEstudiante().getIdentificacion(),
+                registro != null ? registro.asistio() : false,
+                registro != null ? "REGISTRADA" : "PENDIENTE");
     }
 }
