@@ -34,9 +34,9 @@ public class ConvenioScheduler {
     }
 
     private void notificarConveniosPorVencer() {
-        List<Convenio> porVencer = convenioService.findPorVencerEnDias(30);
+        List<Convenio> porVencer = convenioService.findPorVencerEnDias(ConvenioService.RENEWAL_NOTICE_DAYS);
         if (porVencer.isEmpty()) {
-            log.info("[Convenios] Sin convenios próximos a vencer en 30 días.");
+            log.info("[Convenios] Sin convenios próximos a vencer en {} días.", ConvenioService.RENEWAL_NOTICE_DAYS);
             return;
         }
 

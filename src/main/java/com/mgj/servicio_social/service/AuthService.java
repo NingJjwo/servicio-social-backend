@@ -30,9 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -67,11 +65,6 @@ public class AuthService {
     }
 
     @Transactional
-    public void registrarUsuario(RegisterRequestDTO request) {
-        registrarUsuario(request, true);
-    }
-
-    @Transactional
     public void registrarUsuario(AdminUserCreateRequestDTO request) {
         registrarUsuario(new RegisterRequestDTO(
                 request.identificacion(),
@@ -92,8 +85,10 @@ public class AuthService {
     }
 
     private void registrarUsuario(RegisterRequestDTO request, boolean asignarRolPredeterminado) {
-        if (usuarioRepository.existsByCorreo(request.correo())) {
-            throw new BadRequestException("Ya existe un usuario registrado con el correo: " + request.correo());
+        String correoLimpio = request.correoNormalizado();
+
+        if (usuarioRepository.existsByCorreo(correoLimpio)) {
+            throw new BadRequestException("Ya existe un usuario registrado con el correo: " + correoLimpio);
         }
 
         TipoIdentificacion tipoIdentificacion = tipoIdentificacionRepository
@@ -108,12 +103,11 @@ public class AuthService {
                 .orElse(null);
 
         UUID officialId = UUID.randomUUID();
-        createUserInKeycloak(request, officialId, asignarRolPredeterminado);
-
-        usuarioRepository.save(buildUsuario(request, tipoIdentificacion, entidadEducativa, entidadSs, grado, officialId));
+        usuarioRepository.save(buildUsuario(request, correoLimpio, tipoIdentificacion, entidadEducativa, entidadSs, grado, officialId));
         registrarConsentimientoSiAcepta(officialId, request);
         auditoriaService.registrar(officialId, "CREACION",
-                "Usuario registrado: correo=" + request.correo() + ", id=" + officialId);
+                "Usuario registrado: correo=" + correoLimpio + ", id=" + officialId);
+        createUserInKeycloak(request, correoLimpio, officialId, asignarRolPredeterminado);
     }
 
     @Transactional
@@ -156,32 +150,43 @@ public class AuthService {
         List<UserRepresentation> users = usersResource.searchByEmail(resetToken.getCorreo(), true);
 
         if (users.isEmpty()) {
-            throw new RuntimeException("No se encontró el usuario en el sistema de autenticación.");
+            throw new BadRequestException("No se encontró el usuario en el sistema de autenticación.");
         }
 
         setUserPasswordCredential(usersResource.get(users.get(0).getId()), nuevaClave);
         tokenRepository.delete(resetToken);
     }
 
-    private void createUserInKeycloak(RegisterRequestDTO request, UUID dbId, boolean asignarRolPredeterminado) {
-        UserRepresentation userRepresentation = buildUserRepresentation(request, dbId);
+    private void createUserInKeycloak(RegisterRequestDTO request, String correo, UUID dbId, boolean asignarRolPredeterminado) {
+        UserRepresentation userRepresentation = buildUserRepresentation(request, correo, dbId);
         UsersResource usersResource = keycloakAdminClient.realm(realm).users();
 
         try (Response response = usersResource.create(userRepresentation)) {
-            if (response.getStatus() == 201) {
+            if (response.getStatus() == Response.Status.CREATED.getStatusCode()) {
                 String keycloakIdStr = extraerKeycloakId(response.getHeaderString("Location"));
                 UserResource userResource = usersResource.get(keycloakIdStr);
-
-                configureUserAttributes(userResource, request, dbId);
-                setUserPasswordCredential(userResource, request.clave());
-                if (asignarRolPredeterminado) {
-                    assignDefaultRole(userResource, request);
+                try {
+                    setUserPasswordCredential(userResource, request.clave());
+                    if (asignarRolPredeterminado) {
+                        assignDefaultRole(userResource, request);
+                    }
+                } catch (RuntimeException e) {
+                    removePartiallyCreatedKeycloakUser(keycloakIdStr, usersResource);
+                    throw e;
                 }
-            } else if (response.getStatus() == 409) {
+            } else if (response.getStatus() == Response.Status.CONFLICT.getStatusCode()) {
                 throw new BadRequestException("El correo ya existe en el sistema de autenticación.");
             } else {
                 throw new RuntimeException("Error al crear usuario en Keycloak. Status: " + response.getStatus());
             }
+        }
+    }
+
+    private void removePartiallyCreatedKeycloakUser(String keycloakId, UsersResource usersResource) {
+        try {
+            usersResource.get(keycloakId).remove();
+        } catch (RuntimeException e) {
+            log.error("No se pudo compensar el usuario de Keycloak parcialmente creado: {}", e.getMessage());
         }
     }
 
@@ -192,7 +197,7 @@ public class AuthService {
                 .orElse(null);
     }
 
-    private Usuario buildUsuario(RegisterRequestDTO request, TipoIdentificacion tipoIdentificacion,
+    private Usuario buildUsuario(RegisterRequestDTO request, String correo, TipoIdentificacion tipoIdentificacion,
             Entidad entidadEducativa, Entidad entidadSs, Grado grado, UUID officialId) {
         return Usuario.builder()
                 .id(officialId)
@@ -202,7 +207,7 @@ public class AuthService {
                 .apellidos(request.apellidos())
                 .telefono(request.telefono())
                 .direccion(request.direccion())
-                .correo(request.correo())
+                .correo(correo)
                 .genero(request.genero())
                 .grado(grado)
                 .entidadEducativa(entidadEducativa)
@@ -212,50 +217,22 @@ public class AuthService {
                 .build();
     }
 
-    private UserRepresentation buildUserRepresentation(RegisterRequestDTO request, UUID dbId) {
+    private UserRepresentation buildUserRepresentation(RegisterRequestDTO request, String correo, UUID dbId) {
         UserRepresentation rep = new UserRepresentation();
-        rep.setUsername(request.correo());
+        rep.setUsername(correo);
         rep.setFirstName(request.nombres());
         rep.setLastName(request.apellidos());
-        rep.setEmail(request.correo());
+        rep.setEmail(correo);
         rep.setEnabled(true);
         rep.setEmailVerified(true);
 
-        setIdentityAttributes(rep, request, dbId);
-        setEntidadAttributes(rep, request);
+        setIdentityAttributes(rep, dbId);
 
         return rep;
     }
 
-    private void setIdentityAttributes(UserRepresentation rep, RegisterRequestDTO request, UUID dbId) {
-        rep.singleAttribute("identificacion", request.identificacion());
-        rep.singleAttribute("ID", dbId.toString());
+    private void setIdentityAttributes(UserRepresentation rep, UUID dbId) {
         rep.singleAttribute("id", dbId.toString());
-        rep.singleAttribute("ss-id", dbId.toString());
-    }
-
-    private void setEntidadAttributes(UserRepresentation rep, RegisterRequestDTO request) {
-        if (request.idEntidadEducativa() != null) {
-            rep.singleAttribute("id_ent_edu", request.idEntidadEducativa().toString());
-            rep.singleAttribute("ss-id-ent-edu", request.idEntidadEducativa().toString());
-        }
-
-        if (request.idEntidadSs() != null) {
-            rep.singleAttribute("id_ent_ss", request.idEntidadSs().toString());
-            rep.singleAttribute("ss-id-ent-ss", request.idEntidadSs().toString());
-        }
-    }
-
-    private void configureUserAttributes(UserResource userResource, RegisterRequestDTO request, UUID dbId) {
-        UserRepresentation createdUser = userResource.toRepresentation();
-        if (createdUser.getAttributes() == null) {
-            createdUser.setAttributes(new HashMap<>());
-        }
-        createdUser.singleAttribute("identificacion", request.identificacion());
-        createdUser.singleAttribute("ID", dbId.toString());
-        createdUser.singleAttribute("id", dbId.toString());
-        createdUser.singleAttribute("ss-id", dbId.toString());
-        userResource.update(createdUser);
     }
 
     private void setUserPasswordCredential(UserResource userResource, String password) {
@@ -268,8 +245,7 @@ public class AuthService {
 
     private void assignDefaultRole(UserResource userResource, RegisterRequestDTO request) {
         try {
-            String roleName = resolveRoleName(request);
-            RoleRepresentation userRole = keycloakAdminClient.realm(realm).roles().get(roleName).toRepresentation();
+            RoleRepresentation userRole = keycloakAdminClient.realm(realm).roles().get(request.rolPredeterminado()).toRepresentation();
             userResource.roles().realmLevel().add(List.of(userRole));
         } catch (Exception e) {
             log.error("Error al asignar rol predeterminado: {}", e.getMessage());
@@ -284,23 +260,11 @@ public class AuthService {
         return location.substring(location.lastIndexOf("/") + 1);
     }
 
-    private String resolveRoleName(RegisterRequestDTO request) {
-        if (request.idEntidadSs() != null) {
-            return "Entidad";
-        }
-        if (request.idGrado() == null && request.idEntidadEducativa() != null) {
-            return "Coordinador";
-        }
-        return "Estudiante";
-    }
-
     private void registrarConsentimientoSiAcepta(UUID officialId, RegisterRequestDTO request) {
-        if (!Boolean.TRUE.equals(request.aceptaTerminos())) {
+        if (!request.aceptaConsentimiento()) {
             return;
         }
         PoliticaPrivacidad actual = privacyService.getPoliticaActual();
-        boolean esMenor = request.fechaNacimiento() != null
-                && request.fechaNacimiento().plusYears(18).isAfter(LocalDate.now());
-        privacyService.registrarConsentimiento(officialId, actual.getId(), esMenor, request.acudienteNombre(), "REGISTRO_INICIAL");
+        privacyService.registrarConsentimiento(officialId, actual.getId(), request.esMenor(), request.acudienteNombre(), "REGISTRO_INICIAL");
     }
 }

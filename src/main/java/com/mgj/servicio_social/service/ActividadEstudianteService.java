@@ -22,15 +22,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class ActividadEstudianteService {
-
-    private static final BigDecimal MIN_APPROVAL_GRADE = new BigDecimal("3.0");
 
     private final AuditoriaService auditoriaService;
     private final ApplicationEventPublisher eventPublisher;
@@ -94,22 +91,16 @@ public class ActividadEstudianteService {
         ActividadEstudiante entity = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Registro de actividad no encontrado con ID: " + id));
 
-        BigDecimal calificacion = dto.calificacion();
-        String observacion = dto.observacion();
-
-        entity.setCalificacion(calificacion);
-        entity.setObservacion(observacion);
-        entity.setRetroalimentacionEnt(dto.retroalimentacionEnt());
-        entity.setAsistencia(true);
+        entity.calificar(dto.calificacion(), dto.observacion(), dto.retroalimentacionEnt());
 
         ActividadEstudiante saved = repository.save(entity);
         ActividadEstudianteResponseDTO result = ActividadEstudianteResponseDTO.from(saved);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
                 "ActividadEstudiante calificada id=" + id
-                + " | calificacion=" + calificacion);
+                + " | calificacion=" + dto.calificacion());
 
-        if (isRejected(calificacion, observacion)) {
-            eventPublisher.publishEvent(new BitacoraRechazadaEvent(this, saved, rejectionReason(observacion)));
+        if (entity.estaRechazada()) {
+            eventPublisher.publishEvent(new BitacoraRechazadaEvent(this, saved, entity.motivoRechazo()));
         }
 
         return result;
@@ -163,16 +154,6 @@ public class ActividadEstudianteService {
         } catch (RuntimeException e) {
             throw new BadRequestException("Error al guardar el archivo de evidencia", e);
         }
-    }
-
-    private boolean isRejected(BigDecimal calificacion, String observacion) {
-        boolean failingGrade = calificacion != null && calificacion.compareTo(MIN_APPROVAL_GRADE) < 0;
-        boolean hasObservation = observacion != null && !observacion.isBlank();
-        return failingGrade || hasObservation;
-    }
-
-    private String rejectionReason(String observacion) {
-        return observacion != null && !observacion.isBlank() ? observacion : "Calificación no satisfactoria";
     }
 
     private String toCamelCase(String text) {

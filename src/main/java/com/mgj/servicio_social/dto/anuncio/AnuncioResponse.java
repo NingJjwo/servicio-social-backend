@@ -25,9 +25,9 @@ public record AnuncioResponse(
                 a.getContenido(),
                 a.getFechaPublicacion(),
                 a.getFechaExpiracion(),
-                Boolean.TRUE.equals(a.getUrgente()),
+                a.esUrgente(),
                 a.getAudiencia() != null ? a.getAudiencia() : Audiencia.TODOS,
-                Boolean.TRUE.equals(a.getArchivado()),
+                a.esArchivado(),
                 leido,
                 totalLecturas);
     }

@@ -24,7 +24,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.Map;
-import java.util.HashMap;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -46,12 +45,12 @@ public class AsistenciaService {
 
         List<ActividadEstudiante> actividadEstudiantes = actividadEstudianteRepository.findByActividad_Id(idActividad);
         Map<UUID, ActividadEstudiante> actividadEstudianteMap = actividadEstudiantes.stream()
-                .collect(Collectors.toMap(ae -> ae.getEstudiante().getId(), ae -> ae));
+                .collect(Collectors.toMap(registro -> registro.getEstudiante().getId(), registro -> registro));
 
         return postulacionRepository.findByOfertaEntidad_Entidad_IdAndEstadoTrueAndRechazadoFalse(entidadId).stream()
-                .map(p -> {
-                    ActividadEstudiante ae = actividadEstudianteMap.get(p.getEstudiante().getId());
-                    return StudentAttendanceResponse.from(p, ae);
+                .map(postulacion -> {
+                    ActividadEstudiante registro = actividadEstudianteMap.get(postulacion.getEstudiante().getId());
+                    return StudentAttendanceResponse.from(postulacion, registro);
                 })
                 .toList();
     }
@@ -69,7 +68,7 @@ public class AsistenciaService {
 
         actividadEstudianteRepository.saveAll(registros);
 
-        publishAbsenceEvents(request.idActividad(), request.idEstudiantes(), request.asistencia());
+        publishAbsenceEvents(registros);
 
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
                 "Asistencia masiva registrada: actividad=" + request.idActividad()
@@ -79,33 +78,32 @@ public class AsistenciaService {
 
     @Transactional
     public void validarActividad(UUID idActividadEstudiante) {
-        ActividadEstudiante ae = actividadEstudianteRepository.findById(idActividadEstudiante)
+        ActividadEstudiante registro = actividadEstudianteRepository.findById(idActividadEstudiante)
                 .orElseThrow(() -> new ResourceNotFoundException("Registro de actividad no encontrado"));
 
-        if (!ae.validarHoras()) {
+        if (!registro.validarHoras()) {
             throw new BadRequestException("No se pudieron validar las horas de la actividad");
         }
 
-        actividadEstudianteRepository.save(ae);
+        actividadEstudianteRepository.save(registro);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CAMBIO_ESTADO",
                 "Actividad validada id=" + idActividadEstudiante
-                        + ", horas=" + ae.getActividad().getValorHoras());
+                        + ", horas=" + registro.getActividad().getValorHoras());
     }
 
     private ActividadEstudiante registrarAsistenciaEstudiante(Actividad actividad, UUID estudianteId, Boolean asistencia) {
-        ActividadEstudiante ae = actividadEstudianteRepository.findByActividad_IdAndEstudiante_Id(actividad.getId(), estudianteId)
+        ActividadEstudiante registro = actividadEstudianteRepository.findByActividad_IdAndEstudiante_Id(actividad.getId(), estudianteId)
                 .orElseGet(() -> newActividadEstudiante(actividad, estudianteId));
-        ae.registrarAsistencia(asistencia);
-        return ae;
+        registro.registrarAsistencia(asistencia);
+        return registro;
     }
 
-    private void publishAbsenceEvents(UUID actividadId, List<UUID> studentIds, Boolean asistencia) {
-        boolean esAusencia = Boolean.FALSE.equals(asistencia);
-        if (!esAusencia) {
-            return;
-        }
-        studentIds.forEach(estudianteId ->
-                eventPublisher.publishEvent(new AsistenciaInjustificadaEvent(this, estudianteId, actividadId)));
+    private void publishAbsenceEvents(List<ActividadEstudiante> registros) {
+        registros.stream()
+                .filter(ActividadEstudiante::esAusencia)
+                .forEach(registro ->
+                        eventPublisher.publishEvent(new AsistenciaInjustificadaEvent(
+                                this, registro.getEstudiante().getId(), registro.getActividad().getId())));
     }
 
     private UUID resolveEntidadSsId() {
@@ -126,8 +124,7 @@ public class AsistenciaService {
     }
 
     private void validateSchedule(Actividad actividad) {
-        LocalDateTime now = LocalDateTime.now();
-        if (now.isBefore(actividad.getHoraInicio()) || now.isAfter(actividad.getHoraFin())) {
+        if (!actividad.estaDentroDelHorario(LocalDateTime.now())) {
             throw new BadRequestException("No se puede registrar asistencia fuera del rango horario de la actividad");
         }
     }

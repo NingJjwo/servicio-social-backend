@@ -32,6 +32,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AuditoriaService {
 
+    private static final UUID SISTEMA_UUID = UUID.fromString("00000000-0000-0000-0000-000000000000");
+
     private final AuditoriaPdfExporter pdfExporter;
     private final AuditoriaExcelExporter excelExporter;
 
@@ -40,7 +42,7 @@ public class AuditoriaService {
     @Transactional
     public void registrar(UUID idUsuario, String tipoCambio, String cambio) {
         try {
-            UUID uid = idUsuario != null ? idUsuario : UUID.fromString("00000000-0000-0000-0000-000000000000");
+            UUID uid = resolverUsuario(idUsuario);
             String cambioTruncado = truncar(cambio, 255);
 
             Auditoria auditoria = Auditoria.builder()
@@ -98,7 +100,7 @@ public class AuditoriaService {
                 auditoriaId, original.getTipoCambio(), original.getCambio());
 
         Auditoria reversion = Auditoria.builder()
-                .idUsuario(adminId != null ? adminId : UUID.fromString("00000000-0000-0000-0000-000000000000"))
+                .idUsuario(resolverUsuario(adminId))
                 .tipoCambio("REVERSION")
                 .cambio(truncar(detalle, 255))
                 .fecha(LocalDateTime.now())
@@ -131,6 +133,10 @@ public class AuditoriaService {
             return valor;
         }
         return valor.substring(0, limite - 3) + "...";
+    }
+
+    private UUID resolverUsuario(UUID idUsuario) {
+        return idUsuario != null ? idUsuario : SISTEMA_UUID;
     }
 
     private Specification<Auditoria> buildSpec(AuditoriaFilterDTO filtros) {

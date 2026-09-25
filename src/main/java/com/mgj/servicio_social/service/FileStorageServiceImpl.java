@@ -1,5 +1,7 @@
 package com.mgj.servicio_social.service;
 
+import com.mgj.servicio_social.exception.ResourceNotFoundException;
+
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
@@ -41,11 +43,14 @@ public class FileStorageServiceImpl implements IFileStorageService {
             if (resource.exists() && resource.isReadable()) {
                 return resource;
             }
-            throw new RuntimeException("No se encontró o no se puede leer el archivo: " + fileName);
+            throw new ResourceNotFoundException("No se encontró o no se puede leer el archivo: " + fileName);
+        } catch (ResourceNotFoundException ex) {
+            throw ex;
         } catch (Exception ex) {
-            throw new RuntimeException("No se pudo cargar el archivo: " + fileName, ex);
+            throw new ResourceNotFoundException("No se encontró el archivo: " + fileName);
         }
     }
+
 
     @Override
     public void deleteFile(String uploadDir, String fileName) {

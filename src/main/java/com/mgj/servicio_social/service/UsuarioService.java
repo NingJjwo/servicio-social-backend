@@ -1,7 +1,9 @@
 package com.mgj.servicio_social.service;
 
+import com.mgj.servicio_social.dto.usuarioDTO.CambioAplicado;
 import com.mgj.servicio_social.dto.usuarioDTO.UsuarioResponseDTO;
 import com.mgj.servicio_social.dto.usuarioDTO.UsuarioUpdateRequest;
+import com.mgj.servicio_social.dto.usuarioDTO.UsuarioUpdateValues;
 import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Entidad;
@@ -18,12 +20,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 @Service
@@ -36,19 +35,6 @@ public class UsuarioService {
     private final GradoRepository gradoRepository;
     private final UsuarioRepository repository;
     private final TipoIdentificacionRepository tipoIdentificacionRepository;
-
-    private final List<FieldRule<?>> RULES = List.of(
-            new FieldRule<String>("identificacion", Usuario::getIdentificacion, UsuarioUpdateRequest::identificacion, Function.identity(), Usuario::setIdentificacion),
-            new FieldRule<TipoIdentificacion>("tipoIdentificacion", Usuario::getTipoIdentificacion, u -> resolveTipoIdentificacion(u.tipoIdentificacion()), TipoIdentificacion::getTipo, Usuario::setTipoIdentificacion),
-            new FieldRule<String>("nombres", Usuario::getNombres, UsuarioUpdateRequest::nombres, Function.identity(), Usuario::setNombres),
-            new FieldRule<String>("apellidos", Usuario::getApellidos, UsuarioUpdateRequest::apellidos, Function.identity(), Usuario::setApellidos),
-            new FieldRule<String>("correo", Usuario::getCorreo, UsuarioUpdateRequest::correo, Function.identity(), Usuario::setCorreo),
-            new FieldRule<String>("telefono", Usuario::getTelefono, UsuarioUpdateRequest::telefono, Function.identity(), Usuario::setTelefono),
-            new FieldRule<String>("direccion", Usuario::getDireccion, UsuarioUpdateRequest::direccion, Function.identity(), Usuario::setDireccion),
-            new FieldRule<Entidad>("entidadEducativa", Usuario::getEntidadEducativa, u -> resolveEntidad(u.entidadEducativa()), Entidad::getNombre, Usuario::setEntidadEducativa),
-            new FieldRule<Entidad>("entidadSs", Usuario::getEntidadSs, u -> resolveEntidad(u.entidadSs()), Entidad::getNombre, Usuario::setEntidadSs),
-            new FieldRule<Grado>("grado", Usuario::getGrado, u -> resolveGrado(u.grado()), Grado::getNombre, Usuario::setGrado),
-            new FieldRule<Boolean>("activo", Usuario::getActivo, UsuarioUpdateRequest::activo, String::valueOf, Usuario::setActivo));
 
     @Transactional(readOnly = true)
     public UsuarioResponseDTO findById(UUID id) {
@@ -115,15 +101,30 @@ public class UsuarioService {
             throw new BadRequestException("El correo ya está registrado: " + request.correo());
         }
 
-        List<String> changes = applyChanges(existing, request);
+        UsuarioUpdateValues valores = new UsuarioUpdateValues(
+                request.identificacion(),
+                resolveTipoIdentificacion(request.tipoIdentificacion()),
+                request.nombres(),
+                request.apellidos(),
+                request.correo(),
+                request.telefono(),
+                request.direccion(),
+                resolveEntidad(request.entidadEducativa()),
+                resolveEntidad(request.entidadSs()),
+                resolveGrado(request.grado()),
+                request.activo());
 
-        if (changes.isEmpty()) {
+        List<CambioAplicado> cambios = existing.aplicarCambios(valores);
+
+        if (cambios.isEmpty()) {
             return UsuarioResponseDTO.from(existing);
         }
 
         UsuarioResponseDTO result = UsuarioResponseDTO.from(repository.save(existing));
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
-                "Usuario actualizado id=" + id + String.join("", changes));
+                "Usuario actualizado id=" + id + String.join("", cambios.stream()
+                        .map(c -> " | " + c.label() + ": '" + c.valorAnterior() + "'->'" + c.valorNuevo() + "'")
+                        .toList()));
         return result;
     }
 
@@ -140,33 +141,6 @@ public class UsuarioService {
         return requestedCorreo != null
                 && !requestedCorreo.equalsIgnoreCase(currentCorreo)
                 && repository.existsByCorreo(requestedCorreo);
-    }
-
-    private List<String> applyChanges(Usuario existing, UsuarioUpdateRequest request) {
-        List<String> changes = new ArrayList<>();
-        for (FieldRule<?> rule : RULES) {
-            applyRule(existing, request, rule, changes);
-        }
-        return changes;
-    }
-
-    private <T> void applyRule(Usuario existing, UsuarioUpdateRequest request, FieldRule<T> rule, List<String> changes) {
-        T currentValue = rule.current().apply(existing);
-        T desiredValue = rule.desired().apply(request);
-        if (desiredValue == null) {
-            return;
-        }
-        String currentDescription = describe(rule, currentValue);
-        String desiredDescription = describe(rule, desiredValue);
-        if (Objects.equals(currentDescription, desiredDescription)) {
-            return;
-        }
-        changes.add(" | " + rule.label() + ": '" + currentDescription + "'->'" + desiredDescription + "'");
-        rule.setter().accept(existing, desiredValue);
-    }
-
-    private <T> String describe(FieldRule<T> rule, T value) {
-        return value == null ? null : rule.display().apply(value);
     }
 
     private TipoIdentificacion resolveTipoIdentificacion(UUID id) {
@@ -187,12 +161,5 @@ public class UsuarioService {
         }
         return finder.apply(id)
                 .orElseThrow(() -> new ResourceNotFoundException(errorPrefix + id));
-    }
-
-    private record FieldRule<T>(String label,
-            Function<Usuario, T> current,
-            Function<UsuarioUpdateRequest, T> desired,
-            Function<T, String> display,
-            BiConsumer<Usuario, T> setter) {
     }
 }

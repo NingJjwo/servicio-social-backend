@@ -26,7 +26,7 @@ public class ConvenioMapper {
         if (c.getFechaFin().isBefore(hoy)) {
             return EstadoConvenio.VENCIDO;
         }
-        if (c.getFechaFin().isBefore(hoy.plusDays(30))) {
+        if (c.getFechaFin().isBefore(hoy.plusDays(ConvenioService.RENEWAL_NOTICE_DAYS))) {
             return EstadoConvenio.POR_RENOVAR;
         }
         return EstadoConvenio.ACTIVO;
@@ -42,7 +42,7 @@ public class ConvenioMapper {
                 c.getId().getId(),
                 c.getId().getIdEntEdu(),
                 c.getId().getIdEntSs(),
-                Optional.ofNullable(c.getContrato()).filter(s -> !s.isBlank()).orElse("S/N"),
+                contractLabel(c),
                 c.getFechaInicio(),
                 c.getFechaFin(),
                 Boolean.TRUE.equals(c.getActivo()),
@@ -50,7 +50,7 @@ public class ConvenioMapper {
                 nombreEntidad(ss),
                 nombreEntidad(c.getEntidadEducativa()),
                 municipioEntidad(ss),
-                tipoEntidad(ss),
+                campoEntidad(ss, Entidad::getTipo),
                 imagenEntidad(ss),
                 ofertaEntidadService.contarCuposDisponibles(c.getId().getIdEntSs())
         );
@@ -62,7 +62,7 @@ public class ConvenioMapper {
                 c.getId().getId(),
                 c.getId().getIdEntEdu(),
                 c.getId().getIdEntSs(),
-                c.getContrato(),
+                contractLabel(c),
                 c.getFechaInicio(),
                 c.getFechaFin(),
                 Boolean.TRUE.equals(c.getActivo()),
@@ -72,7 +72,7 @@ public class ConvenioMapper {
                 campoEntidad(ss, Entidad::getNit),
                 campoEntidad(ss, Entidad::getDireccion),
                 campoEntidad(ss, Entidad::getTelefono),
-                tipoEntidad(ss),
+                campoEntidad(ss, Entidad::getTipo),
                 municipioEntidad(ss),
                 campoEntidad(ss, Entidad::getRepresentanteLegal),
                 imagenEntidad(ss),
@@ -84,12 +84,12 @@ public class ConvenioMapper {
         );
     }
 
-    private String nombreEntidad(Entidad entidad) {
-        return Optional.ofNullable(entidad).map(Entidad::getNombre).orElse("N/A");
+    private String contractLabel(Convenio c) {
+        return Optional.ofNullable(c.getContrato()).filter(s -> !s.isBlank()).orElse("S/N");
     }
 
-    private String tipoEntidad(Entidad entidad) {
-        return Optional.ofNullable(entidad).map(Entidad::getTipo).orElse("N/A");
+    private String nombreEntidad(Entidad entidad) {
+        return Optional.ofNullable(entidad).map(Entidad::getNombre).orElse("N/A");
     }
 
     private String municipioEntidad(Entidad entidad) {
@@ -110,3 +110,4 @@ public class ConvenioMapper {
         return Optional.ofNullable(entidad).map(extractor).orElse("N/A");
     }
 }
+

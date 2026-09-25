@@ -50,4 +50,8 @@ public class Actividad implements ModeloGenerico {
     @OneToMany(mappedBy = "actividad", cascade = CascadeType.ALL, orphanRemoval = true)
     @ToString.Exclude
     private java.util.List<ActividadEstudiante> actividadEstudiante;
+
+    public boolean estaDentroDelHorario(LocalDateTime momento) {
+        return !momento.isBefore(horaInicio) && !momento.isAfter(horaFin);
+    }
 }

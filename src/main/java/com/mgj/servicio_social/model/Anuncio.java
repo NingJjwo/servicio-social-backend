@@ -53,4 +53,30 @@ public class Anuncio implements ModeloGenerico {
     @Column(name = "fecha_creacion", nullable = false)
     @Builder.Default
     private LocalDateTime fechaCreacion = LocalDateTime.now();
+
+    public void archivar() {
+        this.archivado = true;
+    }
+
+    public void desarchivar() {
+        this.archivado = false;
+    }
+
+    public void actualizar(String titulo, String contenido, LocalDateTime fechaPublicacion,
+                           LocalDateTime fechaExpiracion, boolean urgente, Audiencia audiencia) {
+        this.titulo = titulo;
+        this.contenido = contenido;
+        this.fechaPublicacion = fechaPublicacion;
+        this.fechaExpiracion = fechaExpiracion;
+        this.urgente = urgente;
+        this.audiencia = audiencia;
+    }
+
+    public boolean esUrgente() {
+        return Boolean.TRUE.equals(this.urgente);
+    }
+
+    public boolean esArchivado() {
+        return Boolean.TRUE.equals(this.archivado);
+    }
 }

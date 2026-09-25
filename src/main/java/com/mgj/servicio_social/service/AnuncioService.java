@@ -100,7 +100,7 @@ public class AnuncioService {
     public void archivarAnuncio(UUID id) {
         Anuncio anuncio = anuncioRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Anuncio no encontrado: " + id));
-        anuncio.setArchivado(true);
+        anuncio.archivar();
         anuncioRepository.save(anuncio);
         log.info("Anuncio archivado manualmente: {}", id);
     }
@@ -109,7 +109,7 @@ public class AnuncioService {
     public void desarchivarAnuncio(UUID id) {
         Anuncio anuncio = anuncioRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Anuncio no encontrado: " + id));
-        anuncio.setArchivado(false);
+        anuncio.desarchivar();
         anuncioRepository.save(anuncio);
         log.info("Anuncio desarchivado manualmente: {}", id);
     }
@@ -119,12 +119,8 @@ public class AnuncioService {
         Anuncio anuncio = anuncioRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Anuncio no encontrado: " + id));
 
-        anuncio.setTitulo(request.titulo());
-        anuncio.setContenido(request.contenido());
-        anuncio.setFechaPublicacion(request.fechaPublicacion());
-        anuncio.setFechaExpiracion(request.fechaExpiracion());
-        anuncio.setUrgente(request.urgente());
-        anuncio.setAudiencia(request.audiencia());
+        anuncio.actualizar(request.titulo(), request.contenido(), request.fechaPublicacion(),
+                request.fechaExpiracion(), request.urgente(), request.audiencia());
 
         Anuncio guardado = anuncioRepository.save(anuncio);
         log.info("Anuncio actualizado: {}", id);
@@ -190,7 +186,7 @@ public class AnuncioService {
     }
 
     private void notificarSiUrgente(Anuncio anuncio) {
-        if (Boolean.TRUE.equals(anuncio.getUrgente())) {
+        if (anuncio.esUrgente()) {
             enviarNotificacionUrgente(anuncio);
         }
     }

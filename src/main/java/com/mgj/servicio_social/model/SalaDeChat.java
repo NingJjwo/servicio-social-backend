@@ -54,10 +54,24 @@ public class SalaDeChat {
     @Column(name = "fecha_creacion", nullable = false)
     private Timestamp fechaCreacion;
     
+    public boolean esEstudiante(UUID usuarioId) {
+        return usuarioId != null && estudiante != null && usuarioId.equals(estudiante.getId());
+    }
+
+    public boolean pertenece(Usuario usuario) {
+        if (usuario == null) {
+            return false;
+        }
+        boolean esEstudiante = esEstudiante(usuario.getId());
+        boolean esEntidad = entidad != null && usuario.perteneceAEntidad(entidad.getId());
+        return esEstudiante || esEntidad;
+    }
+
     @PrePersist
     protected void onCreate() {
         if (fechaCreacion == null) {
             fechaCreacion = new Timestamp(System.currentTimeMillis());
         }
     }
+
 }

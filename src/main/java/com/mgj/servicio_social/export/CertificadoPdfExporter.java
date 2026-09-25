@@ -161,7 +161,7 @@ public class CertificadoPdfExporter {
     }
 
     private void addStudentName(Document document, Usuario estudiante) throws DocumentException {
-        String nombreCompleto = (estudiante.getNombres() + " " + estudiante.getApellidos()).trim();
+        String nombreCompleto = estudiante.nombreCompleto();
 
         addParrafo(document, nombreCompleto,
                 FontFactory.getFont(FontFactory.HELVETICA_BOLDOBLIQUE, 22, COLOR_NOMBRE),

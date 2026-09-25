@@ -64,33 +64,12 @@ public class CurrentUserService {
     }
 
     private Optional<UUID> resolveEntidadReceptoraId(JwtAuthenticationToken token) {
-        Optional<UUID> fromClaim = extractEntidadReceptoraClaim(token);
-        if (fromClaim.isPresent()) {
-            return fromClaim;
-        }
-
         UUID usuarioId = tokenPrincipalExtractor.extractUserId(token);
         Optional<UUID> fromUsuario = resolveEntidadReceptoraPorUsuarioId(usuarioId);
         if (fromUsuario.isPresent()) {
             return fromUsuario;
         }
-
         return resolveEntidadReceptoraPorEmail(token);
-    }
-
-    private Optional<UUID> extractEntidadReceptoraClaim(JwtAuthenticationToken token) {
-        Object entIdClaim = token.getTokenAttributes().get("id_ent_ss");
-        if (entIdClaim == null) {
-            entIdClaim = token.getTokenAttributes().get("ss-id-ent-edu");
-        }
-        if (entIdClaim == null) {
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(UUID.fromString(entIdClaim.toString()));
-        } catch (IllegalArgumentException e) {
-            return Optional.empty();
-        }
     }
 
     private Optional<UUID> resolveEntidadReceptoraPorUsuarioId(UUID usuarioId) {
