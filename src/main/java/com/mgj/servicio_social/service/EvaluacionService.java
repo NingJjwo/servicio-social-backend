@@ -102,7 +102,7 @@ public class EvaluacionService {
     }
 
     private void validarEvaluacionNueva(PostulacionEstudiante postulacion, TipoEvaluador tipo) {
-        if (postulacion.estadoActual() == EstadoPostulacion.RECHAZADA) {
+        if (postulacion.esRechazada()) {
             throw new BadRequestException(
                     "La postulación fue rechazada; no es posible registrar una evaluación.");
         }
@@ -120,15 +120,15 @@ public class EvaluacionService {
         return mapper;
     }
 
-    private EvaluacionResumenDTO toResumen(EvaluacionRetroalimentacion e) {
+    private EvaluacionResumenDTO toResumen(EvaluacionRetroalimentacion evaluacion) {
         return new EvaluacionResumenDTO(
-                e.getId(),
-                e.getTipoEvaluador().name(),
-                e.getCriterio1(),
-                e.getCriterio2(),
-                e.getCriterio3(),
-                e.getComentario(),
-                e.getFechaRegistro()
+                evaluacion.getId(),
+                evaluacion.getTipoEvaluador().name(),
+                evaluacion.getCriterio1(),
+                evaluacion.getCriterio2(),
+                evaluacion.getCriterio3(),
+                evaluacion.getComentario(),
+                evaluacion.getFechaRegistro()
         );
     }
 
