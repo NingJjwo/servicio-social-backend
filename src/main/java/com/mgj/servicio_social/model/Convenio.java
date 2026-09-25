@@ -15,6 +15,7 @@ import lombok.Setter;
 import lombok.ToString;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Entity
 @Table(name = "ss_convenio", schema = "ss")
@@ -62,4 +63,31 @@ public class Convenio implements ModeloGenerico {
     @JoinColumn(name = "id_ent_ss", insertable = false, updatable = false)
     @ToString.Exclude
     private Entidad entidadSs;
+
+    public void expire() {
+        this.activo = false;
+    }
+
+    public boolean overlapsWith(UUID eduEntityId, LocalDate start, LocalDate end) {
+        return id.getIdEntEdu().equals(eduEntityId)
+                && !fechaInicio.isAfter(end)
+                && !fechaFin.isBefore(start);
+    }
+
+    public void applyUpdate(String contrato, LocalDate fechaInicio, LocalDate fechaFin,
+                            String urlDocumento, String responsable,
+                            String correoResponsable, String telefonoResponsable) {
+        if (contrato != null && !contrato.isBlank()) {
+            this.contrato = contrato.trim();
+        }
+        this.fechaInicio = fechaInicio;
+        this.fechaFin = fechaFin;
+        if (urlDocumento != null && !urlDocumento.isBlank()) {
+            this.urlDocumento = urlDocumento;
+        }
+        this.responsable = responsable;
+        this.correoResponsable = correoResponsable;
+        this.telefonoResponsable = telefonoResponsable;
+    }
 }
+
