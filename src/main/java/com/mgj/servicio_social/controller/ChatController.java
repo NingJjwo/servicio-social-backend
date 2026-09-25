@@ -2,6 +2,7 @@ package com.mgj.servicio_social.controller;
 
 import com.mgj.servicio_social.dto.chatDTO.ChatDTO.MensajeRequestDTO;
 import com.mgj.servicio_social.dto.chatDTO.ChatDTO.MensajeResponseDTO;
+import com.mgj.servicio_social.dto.chatDTO.ChatDTO.SalaCreationResult;
 import com.mgj.servicio_social.dto.chatDTO.ChatDTO.SalaResponseDTO;
 import com.mgj.servicio_social.model.GenericListData;
 import com.mgj.servicio_social.service.ChatService;
@@ -54,11 +55,14 @@ public class ChatController {
     @PostMapping("/salas")
     @PreAuthorize("hasAnyRole('Estudiante', 'Entidad', 'Coordinador')")
     @Operation(summary = "Crear u obtener sala", description = "Crea o devuelve una sala existente entre el estudiante y la entidad dados.")
-    public SalaResponseDTO getOrCreateSala(
+    public ResponseEntity<SalaResponseDTO> getOrCreateSala(
             @RequestParam UUID estudianteId,
             @RequestParam UUID entidadId) {
-        return chatService.getOrCreateSala(estudianteId, entidadId);
+        SalaCreationResult result = chatService.getOrCreateSala(estudianteId, entidadId);
+        HttpStatus status = result.created() ? HttpStatus.CREATED : HttpStatus.OK;
+        return ResponseEntity.status(status).body(result.dto());
     }
+
 
     @GetMapping("/salas/{salaId}/mensajes")
     @PreAuthorize("hasAnyRole('Estudiante', 'Entidad', 'Coordinador')")
