@@ -65,4 +65,9 @@ public class Actividad implements ModeloGenerico {
         this.horaInicio = horaInicio;
         this.horaFin = horaFin;
     }
+
+    public boolean perteneceAEntidad(UUID entidadId) {
+        return ofertaEntidad != null && ofertaEntidad.getEntidad() != null
+                && entidadId != null && entidadId.equals(ofertaEntidad.getEntidad().getId());
+    }
 }
