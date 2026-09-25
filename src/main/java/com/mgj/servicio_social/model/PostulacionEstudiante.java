@@ -44,6 +44,14 @@ public class PostulacionEstudiante {
     @ToString.Exclude
     private OfertaEntidad ofertaEntidad;
 
+    public boolean esAceptada() {
+        return estadoActual() == EstadoPostulacion.ACEPTADA;
+    }
+
+    public Entidad entidadAsignada() {
+        return ofertaEntidad != null ? ofertaEntidad.getEntidad() : null;
+    }
+
     public EstadoPostulacion estadoActual() {
         boolean estaAceptada = (estado != null && estado) || fechaAceptado != null;
         boolean estaInactiva = estado != null && !estado;
