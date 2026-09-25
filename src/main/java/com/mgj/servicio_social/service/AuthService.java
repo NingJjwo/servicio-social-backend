@@ -168,7 +168,7 @@ public class AuthService {
         UsersResource usersResource = keycloakAdminClient.realm(realm).users();
 
         try (Response response = usersResource.create(userRepresentation)) {
-            if (response.getStatus() == 201) {
+            if (response.getStatus() == Response.Status.CREATED.getStatusCode()) {
                 String keycloakIdStr = extraerKeycloakId(response.getHeaderString("Location"));
                 UserResource userResource = usersResource.get(keycloakIdStr);
 
@@ -177,7 +177,7 @@ public class AuthService {
                 if (asignarRolPredeterminado) {
                     assignDefaultRole(userResource, request);
                 }
-            } else if (response.getStatus() == 409) {
+            } else if (response.getStatus() == Response.Status.CONFLICT.getStatusCode()) {
                 throw new BadRequestException("El correo ya existe en el sistema de autenticación.");
             } else {
                 throw new RuntimeException("Error al crear usuario en Keycloak. Status: " + response.getStatus());
