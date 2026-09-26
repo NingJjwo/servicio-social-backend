@@ -67,8 +67,7 @@ public class EntidadService {
 
     @Transactional
     public Entidad save(Entidad entity) {
-        entity.setEstado(EstadoEntidad.PENDIENTE_VALIDACION);
-        entity.setActivo(false);
+        entity.iniciarRegistro();
         Entidad saved = repository.save(entity);
         saveTrazabilidad(saved, null, EstadoEntidad.PENDIENTE_VALIDACION, "Registro inicial");
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
@@ -84,20 +83,7 @@ public class EntidadService {
                 .append("'");
         cambios.append(" | activo: '").append(existing.getActivo()).append("'->'").append(entity.getActivo())
                 .append("'");
-        existing.setNit(entity.getNit());
-        existing.setNombre(entity.getNombre());
-        existing.setDireccion(entity.getDireccion());
-        existing.setTelefono(entity.getTelefono());
-        existing.setCaracter(entity.getCaracter());
-        existing.setTipo(entity.getTipo());
-        existing.setActivo(entity.getActivo());
-        existing.setMunicipio(entity.getMunicipio());
-        existing.setRepresentanteLegal(entity.getRepresentanteLegal());
-        existing.setUrlConvenio(entity.getUrlConvenio());
-        existing.setUrlCertificados(entity.getUrlCertificados());
-        if (entity.getImage() != null) {
-            existing.setImage(entity.getImage());
-        }
+        existing.aplicarCambios(entity);
         Entidad saved = repository.save(existing);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION", cambios.toString());
         return saved;
@@ -156,6 +142,9 @@ public class EntidadService {
 
     @Transactional
     public void delete(UUID id) {
+        if (!repository.existsById(id)) {
+            throw new ResourceNotFoundException("Entidad no encontrada con ID: " + id);
+        }
         repository.deleteById(id);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
                 "Entidad eliminada id=" + id);
@@ -166,8 +155,7 @@ public class EntidadService {
             String accionAuditoria) {
         Entidad entity = findById(id);
         EstadoEntidad anterior = entity.getEstado();
-        entity.setEstado(nuevoEstado);
-        entity.setActivo(activo);
+        entity.cambiarEstado(nuevoEstado, activo);
         Entidad saved = repository.save(entity);
 
         String auditor = SecurityUtils.getCurrentUserEmail();

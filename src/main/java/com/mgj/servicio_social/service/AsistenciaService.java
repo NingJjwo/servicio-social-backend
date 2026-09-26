@@ -111,8 +111,7 @@ public class AsistenciaService {
                 .orElseThrow(() -> new BadRequestException("Token inválido: falta claim ss-id"));
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new BadRequestException("Usuario no encontrado"));
-        return Optional.ofNullable(usuario.getEntidadSs())
-                .map(Entidad::getId)
+        return usuario.idEntidadSs()
                 .orElseThrow(() -> new BadRequestException("El usuario no pertenece a una entidad receptora"));
     }
 

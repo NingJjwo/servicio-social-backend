@@ -4,9 +4,10 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDateTime;
-import java.util.UUID;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name = "ss_actividad", schema = "ss")
@@ -49,9 +50,24 @@ public class Actividad implements ModeloGenerico {
     @JsonIgnore
     @OneToMany(mappedBy = "actividad", cascade = CascadeType.ALL, orphanRemoval = true)
     @ToString.Exclude
-    private java.util.List<ActividadEstudiante> actividadEstudiante;
+    private List<ActividadEstudiante> actividadEstudiante;
 
     public boolean estaDentroDelHorario(LocalDateTime momento) {
         return !momento.isBefore(horaInicio) && !momento.isAfter(horaFin);
+    }
+
+    public void actualizar(String titulo, String descripcion, String tipo,
+                           BigDecimal valorHoras, LocalDateTime horaInicio, LocalDateTime horaFin) {
+        this.titulo = titulo;
+        this.descripcion = descripcion;
+        this.tipo = tipo;
+        this.valorHoras = valorHoras;
+        this.horaInicio = horaInicio;
+        this.horaFin = horaFin;
+    }
+
+    public boolean perteneceAEntidad(UUID entidadId) {
+        return ofertaEntidad != null && ofertaEntidad.getEntidad() != null
+                && entidadId != null && entidadId.equals(ofertaEntidad.getEntidad().getId());
     }
 }

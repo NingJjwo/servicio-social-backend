@@ -22,14 +22,7 @@ public class ConvenioMapper {
     private final OfertaEntidadService ofertaEntidadService;
 
     public EstadoConvenio calcularEstado(Convenio c) {
-        LocalDate hoy = LocalDate.now();
-        if (c.getFechaFin().isBefore(hoy)) {
-            return EstadoConvenio.VENCIDO;
-        }
-        if (c.getFechaFin().isBefore(hoy.plusDays(ConvenioService.RENEWAL_NOTICE_DAYS))) {
-            return EstadoConvenio.POR_RENOVAR;
-        }
-        return EstadoConvenio.ACTIVO;
+        return c.calcularEstado(LocalDate.now(), ConvenioService.RENEWAL_NOTICE_DAYS);
     }
 
     public ConvenioResumenDTO toResumenDTO(Convenio c) {
@@ -45,7 +38,7 @@ public class ConvenioMapper {
                 contractLabel(c),
                 c.getFechaInicio(),
                 c.getFechaFin(),
-                Boolean.TRUE.equals(c.getActivo()),
+                c.esActivo(),
                 calcularEstado(c),
                 nombreEntidad(ss),
                 nombreEntidad(c.getEntidadEducativa()),
@@ -65,7 +58,7 @@ public class ConvenioMapper {
                 contractLabel(c),
                 c.getFechaInicio(),
                 c.getFechaFin(),
-                Boolean.TRUE.equals(c.getActivo()),
+                c.esActivo(),
                 calcularEstado(c),
                 c.getUrlDocumento(),
                 nombreEntidad(ss),

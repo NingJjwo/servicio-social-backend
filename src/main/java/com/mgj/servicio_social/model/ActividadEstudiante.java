@@ -133,4 +133,8 @@ public class ActividadEstudiante implements ModeloGenerico {
     private boolean tieneObservacion() {
         return observacion != null && !observacion.isBlank();
     }
+
+    public boolean perteneceAEntidad(UUID entidadId) {
+        return actividad != null && actividad.perteneceAEntidad(entidadId);
+    }
 }

@@ -11,12 +11,21 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
@@ -54,7 +63,7 @@ public class OfertaEntidadController {
     @Operation(summary = "Crear una nueva oferta", description = "Abre un nuevo conjunto de cupos detallando un flujo formativo con fechas definidas mediante la entidad emisora.")
     @PostMapping
     @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
-    public ResponseEntity<ModeloGenerico> create(@jakarta.validation.Valid @RequestBody OfertaRequestDTO dto) {
+    public ResponseEntity<ModeloGenerico> create(@Valid @RequestBody OfertaRequestDTO dto) {
         return new ResponseEntity<>(service.save(dto), HttpStatus.CREATED);
     }
 
@@ -63,7 +72,7 @@ public class OfertaEntidadController {
     @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
     public ResponseEntity<ModeloGenerico> update(
             @Parameter(description = "ID UUID referencial a reestructurar") @PathVariable UUID id,
-            @jakarta.validation.Valid @RequestBody OfertaRequestDTO dto) {
+            @Valid @RequestBody OfertaRequestDTO dto) {
         return ResponseEntity.ok(service.update(id, dto));
     }
 

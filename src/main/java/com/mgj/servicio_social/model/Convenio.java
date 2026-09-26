@@ -1,5 +1,7 @@
 package com.mgj.servicio_social.model;
 
+import com.mgj.servicio_social.model.enums.EstadoConvenio;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
@@ -88,6 +90,20 @@ public class Convenio implements ModeloGenerico {
         this.responsable = responsable;
         this.correoResponsable = correoResponsable;
         this.telefonoResponsable = telefonoResponsable;
+    }
+
+    public boolean esActivo() {
+        return Boolean.TRUE.equals(activo);
+    }
+
+    public EstadoConvenio calcularEstado(LocalDate hoy, int diasAvisoRenovacion) {
+        if (fechaFin.isBefore(hoy)) {
+            return EstadoConvenio.VENCIDO;
+        }
+        if (fechaFin.isBefore(hoy.plusDays(diasAvisoRenovacion))) {
+            return EstadoConvenio.POR_RENOVAR;
+        }
+        return EstadoConvenio.ACTIVO;
     }
 }
 

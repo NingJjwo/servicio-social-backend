@@ -7,9 +7,11 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -71,7 +73,7 @@ public class Usuario implements ModeloGenerico {
     private Grado grado;
 
     @Column(name = "fecha_nacimiento")
-    private java.time.LocalDate fechaNacimiento;
+    private LocalDate fechaNacimiento;
 
     @Column(name = "id_ultima_politica_aceptada")
     private UUID idUltimaPoliticaAceptada;
@@ -82,7 +84,7 @@ public class Usuario implements ModeloGenerico {
     @JsonIgnore
     @OneToMany(mappedBy = "estudiante", cascade = CascadeType.ALL, orphanRemoval = true)
     @ToString.Exclude
-    private java.util.List<ActividadEstudiante> actividades;
+    private List<ActividadEstudiante> actividades;
 
     public List<CambioAplicado> aplicarCambios(UsuarioUpdateValues valores) {
         List<CambioAplicado> cambios = new ArrayList<>();
@@ -158,6 +160,18 @@ public class Usuario implements ModeloGenerico {
 
     public boolean perteneceAEntidadEducativa(UUID entidadId) {
         return entidadId != null && entidadEducativa != null && entidadId.equals(entidadEducativa.getId());
+    }
+
+    public boolean esActivo() {
+        return Boolean.TRUE.equals(activo);
+    }
+
+    public Optional<UUID> idEntidadSs() {
+        return Optional.ofNullable(entidadSs).map(Entidad::getId);
+    }
+
+    public Optional<UUID> idEntidadEducativa() {
+        return Optional.ofNullable(entidadEducativa).map(Entidad::getId);
     }
 
     private static String tipoDe(TipoIdentificacion tipo) {

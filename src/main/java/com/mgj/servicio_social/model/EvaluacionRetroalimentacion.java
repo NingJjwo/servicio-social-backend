@@ -54,4 +54,8 @@ public class EvaluacionRetroalimentacion implements ModeloGenerico {
     @Column(name = "anonimizado", nullable = false)
     @Builder.Default
     private Boolean anonimizado = false;
+
+    public boolean esAnonimizado() {
+        return Boolean.TRUE.equals(this.anonimizado);
+    }
 }

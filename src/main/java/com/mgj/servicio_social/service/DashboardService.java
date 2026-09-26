@@ -61,16 +61,15 @@ public class DashboardService {
         final String fBusqueda = (busqueda != null && busqueda.trim().isEmpty()) ? null : busqueda;
         LocalDateTime ago = LocalDateTime.now().minusMonths(1);
 
-        String busquedaLower = fBusqueda != null ? fBusqueda.toLowerCase() : null;
         List<VistaSeguimientoEstudiante> estudiantes = obtenerEstudiantesSeguimiento(idEntEdu, coordinadorId).stream()
-                .filter(v -> fGrado == null || fGrado.equalsIgnoreCase(v.getGrado()))
-                .filter(v -> fBusqueda == null || matchesBusqueda(v, fBusqueda, busquedaLower))
+                .filter(seguimiento -> fGrado == null || fGrado.equalsIgnoreCase(seguimiento.getGrado()))
+                .filter(seguimiento -> seguimiento.coincideConBusqueda(fBusqueda))
                 .toList();
 
         Set<UUID> validados = estudiantesValidados(estudiantes);
 
         return estudiantes.stream()
-                .map(v -> mapToSeguimientoDTO(v, ago, validados))
+                .map(seguimiento -> mapToSeguimientoDTO(seguimiento, ago, validados))
                 .toList();
     }
 
@@ -86,13 +85,13 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public DetalleEstudianteDTO getDetalleEstudiante(UUID id) {
-        Usuario u = usuarioRepository.findById(id)
+        Usuario estudiante = usuarioRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado con ID: " + id));
         List<ActividadEstudiante> activities = actividadEstudianteRepository.findByEstudiante_Id(id);
 
-        DetalleEstudianteDTO.Perfil perfil = new DetalleEstudianteDTO.Perfil(u.getIdentificacion(), u.getCorreo(), u.getTelefono());
-        DetalleEstudianteDTO.EntidadInfo entidad = u.getEntidadSs() != null
-                ? new DetalleEstudianteDTO.EntidadInfo(u.getEntidadSs().getNombre(), "Pendiente")
+        DetalleEstudianteDTO.Perfil perfil = new DetalleEstudianteDTO.Perfil(estudiante.getIdentificacion(), estudiante.getCorreo(), estudiante.getTelefono());
+        DetalleEstudianteDTO.EntidadInfo entidad = estudiante.getEntidadSs() != null
+                ? new DetalleEstudianteDTO.EntidadInfo(estudiante.getEntidadSs().getNombre(), "Pendiente")
                 : null;
 
         return DetalleEstudianteDTO.builder()
@@ -166,23 +165,23 @@ public class DashboardService {
         return Math.round(((double) completados / total * 100.0) * 100.0) / 100.0;
     }
 
-    private SeguimientoEstudianteDTO mapToSeguimientoDTO(VistaSeguimientoEstudiante v, LocalDateTime ago, Set<UUID> validados) {
-        double progreso = v.getHorasTotales() > 0 ? (v.getHorasValidadas() * 100.0) / v.getHorasTotales() : 0;
-        boolean alertaCritica = v.getUltimaActividad() == null || v.getUltimaActividad().isBefore(ago);
-        boolean validado = validados.contains(v.getEstudianteId());
+    private SeguimientoEstudianteDTO mapToSeguimientoDTO(VistaSeguimientoEstudiante seguimiento, LocalDateTime fechaLimiteAlerta, Set<UUID> validados) {
+        double progreso = seguimiento.porcentajeProgreso();
+        boolean alertaCritica = seguimiento.tieneAlertaCritica(fechaLimiteAlerta);
+        boolean validado = validados.contains(seguimiento.getEstudianteId());
 
         return new SeguimientoEstudianteDTO(
-                v.getEstudianteId(),
-                v.getNombreCompleto(),
-                v.getGrado(),
-                v.getEntidadNombre() != null ? v.getEntidadNombre() : "Sin Asignar",
-                v.getHorasValidadas(),
-                v.getHorasTotales(),
+                seguimiento.getEstudianteId(),
+                seguimiento.getNombreCompleto(),
+                seguimiento.getGrado(),
+                seguimiento.getEntidadNombre() != null ? seguimiento.getEntidadNombre() : "Sin Asignar",
+                seguimiento.getHorasValidadas(),
+                seguimiento.getHorasTotales(),
                 progreso,
-                v.getEstado(),
+                seguimiento.getEstado(),
                 alertaCritica,
                 validado,
-                v.getUltimaActividad());
+                seguimiento.getUltimaActividad());
     }
 
     private Set<UUID> estudiantesValidados(List<VistaSeguimientoEstudiante> estudiantes) {
@@ -223,35 +222,21 @@ public class DashboardService {
 
     private List<DetalleEstudianteDTO.BitacoraItem> mapBitacora(List<ActividadEstudiante> activities) {
         return activities.stream()
-                .sorted((a, b) -> b.getActividad().getHoraInicio().compareTo(a.getActividad().getHoraInicio()))
+                .sorted((primera, segunda) -> segunda.getActividad().getHoraInicio().compareTo(primera.getActividad().getHoraInicio()))
                 .limit(10)
-                .map(ae -> new DetalleEstudianteDTO.BitacoraItem(
-                        ae.getActividad().getHoraInicio().format(DateTimeFormatter.ISO_DATE),
-                        ae.getActividad().getTitulo(),
-                        ae.getHorasValidadas() != null ? ae.getHorasValidadas().doubleValue() : 0.0,
-                        ae.esValidada() ? "Validado" : "Inasistencia"
+                .map(actividadEstudiante -> new DetalleEstudianteDTO.BitacoraItem(
+                        actividadEstudiante.getActividad().getHoraInicio().format(DateTimeFormatter.ISO_DATE),
+                        actividadEstudiante.getActividad().getTitulo(),
+                        actividadEstudiante.getHorasValidadas() != null ? actividadEstudiante.getHorasValidadas().doubleValue() : 0.0,
+                        actividadEstudiante.esValidada() ? "Validado" : "Inasistencia"
                 ))
                 .toList();
-    }
-
-    private boolean matchesBusqueda(VistaSeguimientoEstudiante v, String busquedaLower, String busquedaOriginal) {
-        return coincideNombre(v, busquedaLower) || coincideIdentificacion(v, busquedaOriginal);
-    }
-
-    private boolean coincideNombre(VistaSeguimientoEstudiante v, String busquedaLower) {
-        return v.getNombreCompleto() != null && v.getNombreCompleto().toLowerCase().contains(busquedaLower);
-    }
-
-    private boolean coincideIdentificacion(VistaSeguimientoEstudiante v, String busqueda) {
-        return v.getIdentificacion() != null && v.getIdentificacion().contains(busqueda);
     }
 
     private UUID getEntidadEduId(UUID coordinadorId) {
         Usuario usuario = usuarioRepository.findById(coordinadorId)
                 .orElseThrow(() -> new BadRequestException("Usuario no encontrado en base de datos"));
-        if (usuario.getEntidadEducativa() == null) {
-            throw new BadRequestException("El usuario no tiene una institución educativa asignada");
-        }
-        return usuario.getEntidadEducativa().getId();
+        return usuario.idEntidadEducativa()
+                .orElseThrow(() -> new BadRequestException("El usuario no tiene una institución educativa asignada"));
     }
 }

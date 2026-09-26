@@ -69,12 +69,12 @@ public class ChatService {
 
         return Stream.<List<SalaDeChat>>of(
                         salaRepository.findByEstudiante_Id(currentUserId),
-                        currentUser.getEntidadEducativa() != null
-                                ? salaRepository.findByEntidad_Id(currentUser.getEntidadEducativa().getId())
-                                : List.of(),
-                        currentUser.getEntidadSs() != null
-                                ? salaRepository.findByEntidad_Id(currentUser.getEntidadSs().getId())
-                                : List.of())
+                        currentUser.idEntidadEducativa()
+                                .map(salaRepository::findByEntidad_Id)
+                                .orElse(List.of()),
+                        currentUser.idEntidadSs()
+                                .map(salaRepository::findByEntidad_Id)
+                                .orElse(List.of()))
                 .flatMap(List::stream)
                 .distinct()
                 .map(this::mapSalaToDTO)

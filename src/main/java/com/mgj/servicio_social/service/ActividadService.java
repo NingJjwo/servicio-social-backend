@@ -72,12 +72,8 @@ public class ActividadService {
             existing.setOfertaEntidad(oferta);
         }
 
-        existing.setTitulo(dto.titulo());
-        existing.setDescripcion(dto.descripcion());
-        existing.setTipo(dto.tipo());
-        existing.setValorHoras(dto.valorHoras());
-        existing.setHoraInicio(dto.horaInicio());
-        existing.setHoraFin(dto.horaFin());
+        existing.actualizar(dto.titulo(), dto.descripcion(), dto.tipo(),
+                dto.valorHoras(), dto.horaInicio(), dto.horaFin());
 
         Actividad saved = repository.save(existing);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "EDICION",
