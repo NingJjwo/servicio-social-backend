@@ -97,8 +97,9 @@ public class UsuarioService {
         Usuario existing = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + id));
 
-        if (hasCorreoConflict(request.correo(), existing.getCorreo())) {
-            throw new BadRequestException("El correo ya está registrado: " + request.correo());
+        String correoNormalizado = request.correoNormalizado();
+        if (hasCorreoConflict(correoNormalizado, existing.getCorreo())) {
+            throw new BadRequestException("El correo ya está registrado: " + correoNormalizado);
         }
 
         UsuarioUpdateValues valores = new UsuarioUpdateValues(
@@ -106,7 +107,7 @@ public class UsuarioService {
                 resolveTipoIdentificacion(request.tipoIdentificacion()),
                 request.nombres(),
                 request.apellidos(),
-                request.correo(),
+                correoNormalizado,
                 request.telefono(),
                 request.direccion(),
                 resolveEntidad(request.entidadEducativa()),
