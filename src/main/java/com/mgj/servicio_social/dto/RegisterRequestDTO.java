@@ -3,6 +3,7 @@ package com.mgj.servicio_social.dto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 import java.util.Locale;
@@ -24,7 +25,8 @@ public record RegisterRequestDTO(
 
         @Email(message = "El correo no tiene un formato válido") @NotBlank(message = "El correo es obligatorio") String correo,
 
-        @NotBlank(message = "La contraseña es obligatoria") String clave,
+        @NotBlank(message = "La contraseña es obligatoria")
+        @Size(min = 6, message = "La contraseña debe tener al menos 6 caracteres") String clave,
 
         @NotBlank(message = "El género es obligatorio") String genero,
 
