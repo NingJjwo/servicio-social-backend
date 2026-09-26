@@ -32,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -112,7 +113,7 @@ public class AuthService {
 
     @Transactional
     public void forgotPassword(String correo) {
-        String correoLimpio = correo.trim().toLowerCase();
+        String correoLimpio = correo.trim().toLowerCase(Locale.ROOT);
         log.info("Iniciando recuperación de contraseña en Keycloak para: {}", correoLimpio);
 
         UsersResource usersResource = keycloakAdminClient.realm(realm).users();
@@ -136,13 +137,12 @@ public class AuthService {
         emailService.enviarCodigoRecuperacion(correoLimpio, codigo);
     }
 
-    @Transactional
     public void resetPassword(String token, String nuevaClave) {
         PasswordResetToken resetToken = tokenRepository.findByToken(token)
                 .orElseThrow(() -> new BadRequestException("Código de verificación inválido o expirado."));
 
         if (resetToken.estaExpirado()) {
-            tokenRepository.delete(resetToken);
+            tokenRepository.deleteById(resetToken.getId());
             throw new BadRequestException("El código de verificación ha expirado.");
         }
 
@@ -154,7 +154,7 @@ public class AuthService {
         }
 
         setUserPasswordCredential(usersResource.get(users.getFirst().getId()), nuevaClave);
-        tokenRepository.delete(resetToken);
+        tokenRepository.deleteById(resetToken.getId());
     }
 
     private void createUserInKeycloak(RegisterRequestDTO request, String correo, UUID dbId, boolean asignarRolPredeterminado) {
