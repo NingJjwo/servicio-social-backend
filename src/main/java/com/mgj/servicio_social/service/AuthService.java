@@ -34,6 +34,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 
 @Slf4j
 @Service
@@ -95,12 +96,11 @@ public class AuthService {
                 .findById(request.idTipoIdentificacion())
                 .orElseThrow(() -> new ResourceNotFoundException("Tipo de identificación no encontrado"));
 
-        Entidad entidadEducativa = resolveEntidad(request.idEntidadEducativa(), "Entidad educativa no encontrada");
-        Entidad entidadSs = resolveEntidad(request.idEntidadSs(), "Entidad de servicio social no encontrada");
-        Grado grado = Optional.ofNullable(request.idGrado())
-                .map(id -> gradoRepository.findById(id)
-                        .orElseThrow(() -> new ResourceNotFoundException("Grado no encontrado")))
-                .orElse(null);
+        Entidad entidadEducativa = resolve(request.idEntidadEducativa(),
+                entidadRepository::findById, "Entidad educativa no encontrada");
+        Entidad entidadSs = resolve(request.idEntidadSs(),
+                entidadRepository::findById, "Entidad de servicio social no encontrada");
+        Grado grado = resolve(request.idGrado(), gradoRepository::findById, "Grado no encontrado");
 
         UUID officialId = UUID.randomUUID();
         usuarioRepository.save(buildUsuario(request, correoLimpio, tipoIdentificacion, entidadEducativa, entidadSs, grado, officialId));
@@ -123,7 +123,7 @@ public class AuthService {
             return;
         }
 
-        UserRepresentation user = users.get(0);
+        UserRepresentation user = users.getFirst();
         log.info("Usuario encontrado en Keycloak: {} (ID: {})", user.getUsername(), user.getId());
 
         String codigo = String.format("%06d", RANDOM.nextInt(1_000_000));
@@ -153,7 +153,7 @@ public class AuthService {
             throw new BadRequestException("No se encontró el usuario en el sistema de autenticación.");
         }
 
-        setUserPasswordCredential(usersResource.get(users.get(0).getId()), nuevaClave);
+        setUserPasswordCredential(usersResource.get(users.getFirst().getId()), nuevaClave);
         tokenRepository.delete(resetToken);
     }
 
@@ -190,11 +190,12 @@ public class AuthService {
         }
     }
 
-    private Entidad resolveEntidad(UUID id, String errorMessage) {
-        return Optional.ofNullable(id)
-                .map(i -> entidadRepository.findById(i)
-                        .orElseThrow(() -> new ResourceNotFoundException(errorMessage)))
-                .orElse(null);
+    private <T> T resolve(UUID id, Function<UUID, Optional<T>> finder, String errorMessage) {
+        if (id == null) {
+            return null;
+        }
+        return finder.apply(id)
+                .orElseThrow(() -> new ResourceNotFoundException(errorMessage));
     }
 
     private Usuario buildUsuario(RegisterRequestDTO request, String correo, TipoIdentificacion tipoIdentificacion,
@@ -225,14 +226,9 @@ public class AuthService {
         rep.setEmail(correo);
         rep.setEnabled(true);
         rep.setEmailVerified(true);
-
-        setIdentityAttributes(rep, dbId);
+        rep.singleAttribute("id", dbId.toString());
 
         return rep;
-    }
-
-    private void setIdentityAttributes(UserRepresentation rep, UUID dbId) {
-        rep.singleAttribute("id", dbId.toString());
     }
 
     private void setUserPasswordCredential(UserResource userResource, String password) {
@@ -253,8 +249,9 @@ public class AuthService {
         }
     }
 
-    private String extraerKeycloakId(String location) {
-        if (location == null || !location.contains("/")) {
+    private static String extraerKeycloakId(String location) {
+        boolean locationInvalido = location == null || !location.contains("/");
+        if (locationInvalido) {
             throw new RuntimeException("Respuesta de Keycloak no contiene un Location válido");
         }
         return location.substring(location.lastIndexOf("/") + 1);
