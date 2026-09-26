@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.UUID;
 
 public record RegisterRequestDTO(
@@ -37,7 +38,7 @@ public record RegisterRequestDTO(
 
 ) {
     public String correoNormalizado() {
-        return correo.trim().toLowerCase();
+        return correo.trim().toLowerCase(Locale.ROOT);
     }
 
     public boolean aceptaConsentimiento() {
