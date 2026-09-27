@@ -1,0 +1,1 @@
+org.springframework.boot.env.EnvironmentPostProcessor=com.mgj.servicio_social.config.DotenvEnvironmentPostProcessor
