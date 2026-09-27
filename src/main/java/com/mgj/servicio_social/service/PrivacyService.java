@@ -62,7 +62,7 @@ public class PrivacyService {
     public boolean necesitaReaceptacion(UUID usuarioId) {
         return usuarioRepository.findById(usuarioId)
                 .flatMap(usuario -> politicaRepository.findFirstByActivoTrueOrderByVersionDesc()
-                        .filter(actual -> !aceptoPolitica(usuario, actual)))
+                        .filter(actual -> !usuario.aceptoPolitica(actual.getId())))
                 .isPresent();
     }
 
@@ -84,7 +84,7 @@ public class PrivacyService {
 
         trazabilidadRepository.save(traza);
 
-        if ("ELIMINACION".equals(accion) || "RECTIFICACION".equals(accion)) {
+        if (esAccionARCO(accion)) {
             emailService.enviarNotificacionDPO(usuario.getCorreo(), accion, detalle);
         }
 
@@ -120,15 +120,7 @@ public class PrivacyService {
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
 
-        String dummy = "ANONIMO_" + usuarioId.toString().substring(0, 8);
-
-        usuario.setNombres("Usuario");
-        usuario.setApellidos("Anonimizado");
-        usuario.setIdentificacion("00000000");
-        usuario.setCorreo(dummy + "@anonimo.com");
-        usuario.setTelefono("0000000000");
-        usuario.setDireccion("N/A");
-        usuario.setActivo(false);
+        usuario.anonimizar();
 
         usuarioRepository.save(usuario);
 
@@ -138,9 +130,8 @@ public class PrivacyService {
         log.info("[Privacy] Usuario {} anonimizado correctamente", usuarioId);
     }
 
-    private boolean aceptoPolitica(Usuario usuario, PoliticaPrivacidad politica) {
-        UUID ultimaAceptada = usuario.getIdUltimaPoliticaAceptada();
-        return ultimaAceptada != null && ultimaAceptada.equals(politica.getId());
+    private boolean esAccionARCO(String accion) {
+        return "ELIMINACION".equals(accion) || "RECTIFICACION".equals(accion);
     }
 
     private void guardarConsentimiento(Usuario usuario, PoliticaPrivacidad politica, Boolean esMenor,
@@ -155,7 +146,7 @@ public class PrivacyService {
 
         consentimientoRepository.save(consentimiento);
 
-        usuario.setIdUltimaPoliticaAceptada(politica.getId());
+        usuario.registrarAceptacion(politica.getId());
         usuarioRepository.save(usuario);
 
         auditoriaService.registrar(usuario.getId(), "CREACION",
