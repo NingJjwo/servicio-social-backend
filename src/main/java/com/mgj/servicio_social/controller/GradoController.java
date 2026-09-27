@@ -1,5 +1,6 @@
 package com.mgj.servicio_social.controller;
 
+import com.mgj.servicio_social.dto.usuarioDTO.GradoRequestDTO;
 import com.mgj.servicio_social.model.GenericListData;
 import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.Grado;
@@ -9,6 +10,8 @@ import com.mgj.servicio_social.service.GradoService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
+import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
 
@@ -40,20 +43,24 @@ public class GradoController {
 
     @Operation(summary = "Registrar nuevo grado", description = "Crea un grado (ej: 10-A, 11-B) para la institución.")
     @PostMapping
-    public ResponseEntity<ModeloGenerico> create(JwtAuthenticationToken token, @RequestBody Grado grado) {
-        return new ResponseEntity<>(gradoService.save(grado, currentUserService.getEntidadEducativaId(token)), HttpStatus.CREATED);
+    public ResponseEntity<ModeloGenerico> create(JwtAuthenticationToken token,
+            @Valid @RequestBody GradoRequestDTO request) {
+        return new ResponseEntity<>(
+                gradoService.save(request.nombre(), currentUserService.getEntidadEducativaId(token)),
+                HttpStatus.CREATED);
     }
 
     @Operation(summary = "Actualizar grado", description = "Modifica el nombre de un grado existente.")
     @PutMapping("/{id}")
-    public ResponseEntity<ModeloGenerico> update(@PathVariable UUID id, @RequestBody Grado grado) {
-        return ResponseEntity.ok(gradoService.update(id, grado));
+    public ResponseEntity<ModeloGenerico> update(JwtAuthenticationToken token, @PathVariable UUID id,
+            @Valid @RequestBody GradoRequestDTO request) {
+        return ResponseEntity.ok(gradoService.update(id, request.nombre(), token));
     }
 
     @Operation(summary = "Eliminar grado", description = "Elimina un grado del registro.")
     @DeleteMapping("/{id}")
-    public ResponseEntity<ModeloGenerico> delete(@PathVariable UUID id) {
-        gradoService.delete(id);
+    public ResponseEntity<ModeloGenerico> delete(JwtAuthenticationToken token, @PathVariable UUID id) {
+        gradoService.delete(id, token);
         return ResponseEntity.ok(GenericResponse.builder().mensaje("Grado eliminado exitosamente").build());
     }
 }
