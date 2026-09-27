@@ -20,11 +20,10 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
-import java.sql.Timestamp;
 
 @Service
 @RequiredArgsConstructor
@@ -47,14 +46,14 @@ public class PostulacionEstudianteService {
     public List<PostulacionResponseDTO> findByEstudianteId(UUID estudianteId) {
         return repository.findByEstudianteId(estudianteId).stream()
                 .map(this::mapToResponseDTO)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public List<PostulacionResponseDTO> findByOfertaEntidadId(UUID ofertaId) {
         return repository.findByOfertaEntidadId(ofertaId).stream()
                 .map(this::mapToResponseDTO)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Transactional
@@ -89,9 +88,7 @@ public class PostulacionEstudianteService {
         PostulacionEstudiante existing = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Postulación no encontrada con ID: " + id));
 
-        existing.setEstado(true);
-        existing.setRechazado(false);
-        existing.setFechaAceptado(new Timestamp(System.currentTimeMillis()));
+        existing.aceptar();
 
         OfertaEntidad oferta = existing.getOfertaEntidad();
         decrementarCupo(oferta);
@@ -145,12 +142,8 @@ public class PostulacionEstudianteService {
     }
 
     private void decrementarCupo(OfertaEntidad oferta) {
-        if (oferta == null || oferta.getCupos() <= 0) {
+        if (oferta == null || !oferta.descontarCupo()) {
             return;
-        }
-        oferta.setCupos(oferta.getCupos() - 1);
-        if (oferta.getCupos() == 0) {
-            oferta.setEstado("SIN_CUPOS");
         }
         ofertaEntidadRepository.save(oferta);
     }
@@ -159,12 +152,14 @@ public class PostulacionEstudianteService {
         if (estudiante == null) {
             return;
         }
-        repository.findByEstudianteId(estudiante.getId()).stream()
-                .filter(p -> !p.getId().equals(idAceptada))
-                .forEach(p -> {
-                    p.rechazar();
-                    repository.save(p);
-                });
+        List<PostulacionEstudiante> aRechazar = new ArrayList<>();
+        for (PostulacionEstudiante postulacion : repository.findByEstudianteId(estudiante.getId())) {
+            if (!postulacion.getId().equals(idAceptada)) {
+                postulacion.rechazar();
+                aRechazar.add(postulacion);
+            }
+        }
+        repository.saveAll(aRechazar);
     }
 
     private PostulacionResponseDTO mapToResponseDTO(PostulacionEstudiante entity) {
