@@ -3,8 +3,10 @@ package com.mgj.servicio_social.dto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.UUID;
 
 public record RegisterRequestDTO(
@@ -23,7 +25,8 @@ public record RegisterRequestDTO(
 
         @Email(message = "El correo no tiene un formato válido") @NotBlank(message = "El correo es obligatorio") String correo,
 
-        @NotBlank(message = "La contraseña es obligatoria") String clave,
+        @NotBlank(message = "La contraseña es obligatoria")
+        @Size(min = 6, message = "La contraseña debe tener al menos 6 caracteres") String clave,
 
         @NotBlank(message = "El género es obligatorio") String genero,
 
@@ -37,7 +40,7 @@ public record RegisterRequestDTO(
 
 ) {
     public String correoNormalizado() {
-        return correo.trim().toLowerCase();
+        return correo.trim().toLowerCase(Locale.ROOT);
     }
 
     public boolean aceptaConsentimiento() {
@@ -47,15 +50,5 @@ public record RegisterRequestDTO(
     public boolean esMenor() {
         return fechaNacimiento() != null
                 && fechaNacimiento().plusYears(18).isAfter(LocalDate.now());
-    }
-
-    public String rolPredeterminado() {
-        if (idEntidadSs() != null) {
-            return "Entidad";
-        }
-        if (idGrado() == null && idEntidadEducativa() != null) {
-            return "Coordinador";
-        }
-        return "Estudiante";
     }
 }

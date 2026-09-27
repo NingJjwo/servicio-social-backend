@@ -32,8 +32,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 
 @Slf4j
 @Service
@@ -41,6 +43,8 @@ import java.util.UUID;
 public class AuthService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
+
+    private static final String ROL_ESTUDIANTE = "Estudiante";
 
     private final EmailService emailService;
     private final PrivacyService privacyService;
@@ -61,7 +65,7 @@ public class AuthService {
 
     @Transactional
     public void registrarEstudiante(RegisterRequestDTO request) {
-        registrarUsuario(request, true);
+        registrarUsuario(request, ROL_ESTUDIANTE);
     }
 
     @Transactional
@@ -81,10 +85,10 @@ public class AuthService {
                 request.idEntidadSs(),
                 request.fechaNacimiento(),
                 false,
-                null), false);
+                null), null);
     }
 
-    private void registrarUsuario(RegisterRequestDTO request, boolean asignarRolPredeterminado) {
+    private void registrarUsuario(RegisterRequestDTO request, String rolKeycloak) {
         String correoLimpio = request.correoNormalizado();
 
         if (usuarioRepository.existsByCorreo(correoLimpio)) {
@@ -95,24 +99,23 @@ public class AuthService {
                 .findById(request.idTipoIdentificacion())
                 .orElseThrow(() -> new ResourceNotFoundException("Tipo de identificación no encontrado"));
 
-        Entidad entidadEducativa = resolveEntidad(request.idEntidadEducativa(), "Entidad educativa no encontrada");
-        Entidad entidadSs = resolveEntidad(request.idEntidadSs(), "Entidad de servicio social no encontrada");
-        Grado grado = Optional.ofNullable(request.idGrado())
-                .map(id -> gradoRepository.findById(id)
-                        .orElseThrow(() -> new ResourceNotFoundException("Grado no encontrado")))
-                .orElse(null);
+        Entidad entidadEducativa = resolve(request.idEntidadEducativa(),
+                entidadRepository::findById, "Entidad educativa no encontrada");
+        Entidad entidadSs = resolve(request.idEntidadSs(),
+                entidadRepository::findById, "Entidad de servicio social no encontrada");
+        Grado grado = resolve(request.idGrado(), gradoRepository::findById, "Grado no encontrado");
 
         UUID officialId = UUID.randomUUID();
         usuarioRepository.save(buildUsuario(request, correoLimpio, tipoIdentificacion, entidadEducativa, entidadSs, grado, officialId));
         registrarConsentimientoSiAcepta(officialId, request);
         auditoriaService.registrar(officialId, "CREACION",
                 "Usuario registrado: correo=" + correoLimpio + ", id=" + officialId);
-        createUserInKeycloak(request, correoLimpio, officialId, asignarRolPredeterminado);
+        createUserInKeycloak(request, correoLimpio, officialId, rolKeycloak);
     }
 
     @Transactional
     public void forgotPassword(String correo) {
-        String correoLimpio = correo.trim().toLowerCase();
+        String correoLimpio = correo.trim().toLowerCase(Locale.ROOT);
         log.info("Iniciando recuperación de contraseña en Keycloak para: {}", correoLimpio);
 
         UsersResource usersResource = keycloakAdminClient.realm(realm).users();
@@ -123,7 +126,7 @@ public class AuthService {
             return;
         }
 
-        UserRepresentation user = users.get(0);
+        UserRepresentation user = users.getFirst();
         log.info("Usuario encontrado en Keycloak: {} (ID: {})", user.getUsername(), user.getId());
 
         String codigo = String.format("%06d", RANDOM.nextInt(1_000_000));
@@ -136,13 +139,12 @@ public class AuthService {
         emailService.enviarCodigoRecuperacion(correoLimpio, codigo);
     }
 
-    @Transactional
     public void resetPassword(String token, String nuevaClave) {
         PasswordResetToken resetToken = tokenRepository.findByToken(token)
                 .orElseThrow(() -> new BadRequestException("Código de verificación inválido o expirado."));
 
         if (resetToken.estaExpirado()) {
-            tokenRepository.delete(resetToken);
+            tokenRepository.deleteById(resetToken.getId());
             throw new BadRequestException("El código de verificación ha expirado.");
         }
 
@@ -153,11 +155,11 @@ public class AuthService {
             throw new BadRequestException("No se encontró el usuario en el sistema de autenticación.");
         }
 
-        setUserPasswordCredential(usersResource.get(users.get(0).getId()), nuevaClave);
-        tokenRepository.delete(resetToken);
+        setUserPasswordCredential(usersResource.get(users.getFirst().getId()), nuevaClave);
+        tokenRepository.deleteById(resetToken.getId());
     }
 
-    private void createUserInKeycloak(RegisterRequestDTO request, String correo, UUID dbId, boolean asignarRolPredeterminado) {
+    private void createUserInKeycloak(RegisterRequestDTO request, String correo, UUID dbId, String rolKeycloak) {
         UserRepresentation userRepresentation = buildUserRepresentation(request, correo, dbId);
         UsersResource usersResource = keycloakAdminClient.realm(realm).users();
 
@@ -167,8 +169,8 @@ public class AuthService {
                 UserResource userResource = usersResource.get(keycloakIdStr);
                 try {
                     setUserPasswordCredential(userResource, request.clave());
-                    if (asignarRolPredeterminado) {
-                        assignDefaultRole(userResource, request);
+                    if (rolKeycloak != null) {
+                        assignRol(userResource, rolKeycloak);
                     }
                 } catch (RuntimeException e) {
                     removePartiallyCreatedKeycloakUser(keycloakIdStr, usersResource);
@@ -190,11 +192,12 @@ public class AuthService {
         }
     }
 
-    private Entidad resolveEntidad(UUID id, String errorMessage) {
-        return Optional.ofNullable(id)
-                .map(i -> entidadRepository.findById(i)
-                        .orElseThrow(() -> new ResourceNotFoundException(errorMessage)))
-                .orElse(null);
+    private <T> T resolve(UUID id, Function<UUID, Optional<T>> finder, String errorMessage) {
+        if (id == null) {
+            return null;
+        }
+        return finder.apply(id)
+                .orElseThrow(() -> new ResourceNotFoundException(errorMessage));
     }
 
     private Usuario buildUsuario(RegisterRequestDTO request, String correo, TipoIdentificacion tipoIdentificacion,
@@ -225,14 +228,9 @@ public class AuthService {
         rep.setEmail(correo);
         rep.setEnabled(true);
         rep.setEmailVerified(true);
-
-        setIdentityAttributes(rep, dbId);
+        rep.singleAttribute("id", dbId.toString());
 
         return rep;
-    }
-
-    private void setIdentityAttributes(UserRepresentation rep, UUID dbId) {
-        rep.singleAttribute("id", dbId.toString());
     }
 
     private void setUserPasswordCredential(UserResource userResource, String password) {
@@ -243,18 +241,19 @@ public class AuthService {
         userResource.resetPassword(credential);
     }
 
-    private void assignDefaultRole(UserResource userResource, RegisterRequestDTO request) {
+    private void assignRol(UserResource userResource, String rol) {
         try {
-            RoleRepresentation userRole = keycloakAdminClient.realm(realm).roles().get(request.rolPredeterminado()).toRepresentation();
+            RoleRepresentation userRole = keycloakAdminClient.realm(realm).roles().get(rol).toRepresentation();
             userResource.roles().realmLevel().add(List.of(userRole));
         } catch (Exception e) {
-            log.error("Error al asignar rol predeterminado: {}", e.getMessage());
-            throw new RuntimeException("No se pudo asignar el rol predeterminado al usuario", e);
+            log.error("Error al asignar el rol {}: {}", rol, e.getMessage());
+            throw new RuntimeException("No se pudo asignar el rol " + rol + " al usuario", e);
         }
     }
 
-    private String extraerKeycloakId(String location) {
-        if (location == null || !location.contains("/")) {
+    private static String extraerKeycloakId(String location) {
+        boolean locationInvalido = location == null || !location.contains("/");
+        if (locationInvalido) {
             throw new RuntimeException("Respuesta de Keycloak no contiene un Location válido");
         }
         return location.substring(location.lastIndexOf("/") + 1);

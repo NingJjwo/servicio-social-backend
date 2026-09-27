@@ -1,5 +1,6 @@
 package com.mgj.servicio_social.controller;
 
+import com.mgj.servicio_social.dto.tipoIdentificacion.TipoIdentificacionRequest;
 import com.mgj.servicio_social.model.GenericListData;
 import com.mgj.servicio_social.model.GenericResponse;
 import com.mgj.servicio_social.model.ModeloGenerico;
@@ -9,6 +10,8 @@ import com.mgj.servicio_social.service.TipoIdentificacionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
+import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,7 +30,7 @@ public class TipoIdentificacionController {
 
     private final TipoIdentificacionService service;
 
-    @Operation(summary = "Ver tipos de documentos", description = "Suministra todos los tipos de formato civil (ej., Cédula de Ciudadanía, Pasaporte, etc.) activos.")
+    @Operation(summary = "Ver tipos de documentos", description = "Suministra todos los tipos de formato civil (ej., Cédula de Ciudadanía, Pasaporte, etc.) registrados en el catálogo.")
     @GetMapping
     public ResponseEntity<ModeloGenerico> findAll() {
         return ResponseEntity.ok(GenericListData.<TipoIdentificacion>builder().data(service.findAll()).build());
@@ -42,17 +45,17 @@ public class TipoIdentificacionController {
     @Operation(summary = "Insertar nuevo tipo documental", description = "Añade a la lista paramétrica un nuevo tipo jurídico de documento de identidad.")
     @PostMapping
     @PreAuthorize("hasRole('Admin')")
-    public ResponseEntity<ModeloGenerico> create(@RequestBody TipoIdentificacion entity) {
-        return new ResponseEntity<>(service.save(entity), HttpStatus.CREATED);
+    public ResponseEntity<ModeloGenerico> create(@Valid @RequestBody TipoIdentificacionRequest request) {
+        return new ResponseEntity<>(service.save(request), HttpStatus.CREATED);
     }
 
     @Operation(summary = "Modificar tipo de documento", description = "Corrige la etiqueta descriptiva o metadatos de un formato ya existente.")
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('Admin')")
     public ResponseEntity<ModeloGenerico> update(
-            @Parameter(description = "UUID codificador del formato") @PathVariable UUID id, 
-            @RequestBody TipoIdentificacion entity) {
-        return ResponseEntity.ok(service.update(id, entity));
+            @Parameter(description = "UUID codificador del formato") @PathVariable UUID id,
+            @Valid @RequestBody TipoIdentificacionRequest request) {
+        return ResponseEntity.ok(service.update(id, request));
     }
 
     @Operation(summary = "Borrar formato configurado", description = "Suprime la categoría del documento permanentemente del diccionario paramétrico.")

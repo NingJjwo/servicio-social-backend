@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -147,7 +148,7 @@ public class EstudianteImportService {
 
         try {
             registrarEstudiante(fila, entidadEduId);
-            correosProcesados.add(fila.correo().toLowerCase());
+            correosProcesados.add(fila.correo().toLowerCase(Locale.ROOT));
             identificacionesProcesadas.add(fila.identificacion());
             return null;
         } catch (Exception e) {
@@ -183,7 +184,7 @@ public class EstudianteImportService {
     private Map<String, UUID> cargarTiposIdentificacion() {
         Map<String, UUID> mapa = new HashMap<>();
         for (TipoIdentificacion tipo : tipoIdentificacionRepository.findAll()) {
-            String nombre = tipo.getTipo().trim().toUpperCase();
+            String nombre = tipo.getTipo().trim().toUpperCase(Locale.ROOT);
             mapa.put(nombre, tipo.getId());
             String sinTildes = Normalizer.normalize(nombre, Normalizer.Form.NFD)
                     .replaceAll("\\p{M}", "");
@@ -203,7 +204,7 @@ public class EstudianteImportService {
     private Map<String, UUID> cargarGrados(UUID entidadEduId) {
         Map<String, UUID> mapa = new HashMap<>();
         for (Grado grado : gradoRepository.findByEntidadEducativaId(entidadEduId)) {
-            String nombre = grado.getNombre().trim().toUpperCase();
+            String nombre = grado.getNombre().trim().toUpperCase(Locale.ROOT);
             mapa.put(nombre, grado.getId());
             String sinTildes = Normalizer.normalize(nombre, Normalizer.Form.NFD)
                     .replaceAll("\\p{M}", "");
@@ -232,7 +233,7 @@ public class EstudianteImportService {
             Set<String> correosProcesados,
             Set<String> identificacionesProcesadas
     ) {
-        if (correosProcesados.contains(fila.correo().toLowerCase())
+        if (correosProcesados.contains(fila.correo().toLowerCase(Locale.ROOT))
                 || usuarioRepository.findByCorreoIgnoreCase(fila.correo()).isPresent()) {
             return "El correo '" + fila.correo() + "' ya está registrado";
         }
@@ -359,7 +360,7 @@ public class EstudianteImportService {
             if (valor.isEmpty()) {
                 throw new IllegalArgumentException("El campo " + campo + " es obligatorio");
             }
-            UUID matched = mapa.get(valor.toUpperCase());
+            UUID matched = mapa.get(valor.toUpperCase(Locale.ROOT));
             if (matched != null) {
                 return matched;
             }

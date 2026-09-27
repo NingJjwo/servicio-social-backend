@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -55,13 +56,14 @@ public class TicketService {
         Usuario reporter = resolveUser(tokenExtractor.extractUserId(token));
         TicketPriority priority = parsePriority(request.priority());
 
-        Ticket ticket = buildTicket(reporter, request, priority);
-        ticket = ticketRepository.save(ticket);
+        Ticket ticket = ticketRepository.save(buildTicket(reporter, request, priority));
 
         stateMachine.addInteraction(ticket, reporter,
                 "Ticket creado con prioridad " + priority + ". Tiempo estimado de respuesta: "
                         + priority.estimatedResponseTime() + ".",
                 TicketInteractionType.COMENTARIO, true);
+
+        escalarSiPrioridadAlta(ticket, reporter, priority);
 
         eventPublisher.publishEvent(new TicketCreatedEvent(this, ticket, "CREATE"));
         return GenericData.<TicketResponse>builder().data(ticketMapper.toResponse(ticket)).build();
@@ -72,7 +74,7 @@ public class TicketService {
         Ticket ticket = ticketRepository.findById(ticketId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket no encontrado"));
 
-        if (ticket.getState() == TicketState.CERRADO) {
+        if (ticket.estaCerrado()) {
             throw new BadRequestException("El ticket está cerrado y no admite más cambios");
         }
 
@@ -153,7 +155,7 @@ public class TicketService {
                                    String previousState) {
         if (request.state() == null || request.state().isBlank()) return;
         TicketState newState = parseState(request.state());
-        if (newState == ticket.getState()) return;
+        if (ticket.estaEnEstado(newState)) return;
         stateMachine.transition(ticket, author, newState, previousState);
     }
 
@@ -175,8 +177,15 @@ public class TicketService {
         stateMachine.close(ticket, author);
     }
 
+    private void escalarSiPrioridadAlta(Ticket ticket, Usuario reporter, TicketPriority priority) {
+        if (priority != TicketPriority.ALTA) {
+            return;
+        }
+        stateMachine.transition(ticket, reporter, TicketState.ESCALADO, TicketState.ABIERTO.name());
+    }
+
     private Ticket buildTicket(Usuario reporter, CreateTicketRequest request, TicketPriority priority) {
-        Ticket ticket = Ticket.builder()
+        return Ticket.builder()
                 .trackingNumber(trackingNumberGenerator.generate())
                 .problemType(request.problemType())
                 .description(request.description())
@@ -187,13 +196,6 @@ public class TicketService {
                 .estimatedResponseTime(priority.estimatedResponseTime())
                 .createdAt(LocalDateTime.now())
                 .build();
-
-        if (priority == TicketPriority.ALTA) {
-            ticket.setEscalatedToAdmin(true);
-            ticket.setState(TicketState.ESCALADO);
-        }
-
-        return ticket;
     }
 
     private Usuario resolveUser(UUID userId) {
@@ -215,7 +217,7 @@ public class TicketService {
 
     private <E extends Enum<E>> E parseEnum(Class<E> enumType, String value, String label) {
         try {
-            return Enum.valueOf(enumType, value.toUpperCase());
+            return Enum.valueOf(enumType, value.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new BadRequestException("Valor inválido para " + label + ": " + value);
         }

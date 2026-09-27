@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.UUID;
 
 @Component
@@ -19,7 +20,7 @@ public class TrackingNumberGenerator {
         String prefix = "TKT-" + LocalDateTime.now().format(FORMAT) + "-";
         String candidate;
         do {
-            String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase();
+            String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase(Locale.ROOT);
             candidate = prefix + suffix;
         } while (ticketRepository.existsByTrackingNumber(candidate));
         return candidate;

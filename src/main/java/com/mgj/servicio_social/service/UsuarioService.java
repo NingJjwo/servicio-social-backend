@@ -60,9 +60,7 @@ public class UsuarioService {
 
     @Transactional(readOnly = true)
     public UsuarioResponseDTO findByCorreoDto(String correo) {
-        return repository.findByCorreo(correo)
-                .map(UsuarioResponseDTO::from)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con correo: " + correo));
+        return UsuarioResponseDTO.from(findByCorreo(correo));
     }
 
     @Transactional(readOnly = true)
@@ -97,8 +95,9 @@ public class UsuarioService {
         Usuario existing = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + id));
 
-        if (hasCorreoConflict(request.correo(), existing.getCorreo())) {
-            throw new BadRequestException("El correo ya está registrado: " + request.correo());
+        String correoNormalizado = request.correoNormalizado();
+        if (hasCorreoConflict(existing, correoNormalizado)) {
+            throw new BadRequestException("El correo ya está registrado: " + correoNormalizado);
         }
 
         UsuarioUpdateValues valores = new UsuarioUpdateValues(
@@ -106,7 +105,7 @@ public class UsuarioService {
                 resolveTipoIdentificacion(request.tipoIdentificacion()),
                 request.nombres(),
                 request.apellidos(),
-                request.correo(),
+                correoNormalizado,
                 request.telefono(),
                 request.direccion(),
                 resolveEntidad(request.entidadEducativa()),
@@ -137,9 +136,8 @@ public class UsuarioService {
                 "Usuario eliminado id=" + id + " correo=" + existing.getCorreo());
     }
 
-    private boolean hasCorreoConflict(String requestedCorreo, String currentCorreo) {
-        return requestedCorreo != null
-                && !requestedCorreo.equalsIgnoreCase(currentCorreo)
+    private boolean hasCorreoConflict(Usuario usuario, String requestedCorreo) {
+        return usuario.correoDifiereDe(requestedCorreo)
                 && repository.existsByCorreo(requestedCorreo);
     }
 

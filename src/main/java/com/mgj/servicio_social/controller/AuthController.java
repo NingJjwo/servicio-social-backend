@@ -24,7 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-@PreAuthorize("permitAll()")
 @Tag(name = "Autenticación y Registro", description = "Gestión del ciclo de vida de usuarios: registro e integración con Keycloak")
 public class AuthController {
 
@@ -32,6 +31,7 @@ public class AuthController {
 
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/register")
+    @PreAuthorize("hasAnyRole('Coordinador', 'Admin')")
     @Operation(summary = "Registrar nuevo usuario", description = "Creacion de un nuevo usuario en la plataforma.")
     public GenericResponse register(@Valid @RequestBody RegisterRequestDTO request) {
         authService.registrarEstudiante(request);

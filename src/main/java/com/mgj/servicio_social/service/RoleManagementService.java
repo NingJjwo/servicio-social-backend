@@ -88,8 +88,7 @@ public class RoleManagementService {
             log.warn("Usuario sin cuenta de autenticación, solo se desactiva en DB: {}", correo);
         }
 
-        if (Boolean.TRUE.equals(usuario.getActivo())) {
-            usuario.setActivo(false);
+        if (usuario.desactivar()) {
             usuarioRepository.save(usuario);
         }
 

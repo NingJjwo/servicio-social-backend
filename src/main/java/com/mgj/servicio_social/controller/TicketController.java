@@ -13,6 +13,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
@@ -31,7 +32,7 @@ public class TicketController {
     @PostMapping
     public ResponseEntity<ModeloGenerico> create(@Valid @RequestBody CreateTicketRequest request,
                                                  JwtAuthenticationToken token) {
-        return ResponseEntity.ok(ticketService.create(request, token));
+        return ResponseEntity.status(HttpStatus.CREATED).body(ticketService.create(request, token));
     }
 
     @Operation(summary = "Listar mis tickets", description = "Devuelve los tickets de soporte creados por el usuario autenticado actualmente.")
