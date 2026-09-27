@@ -44,6 +44,8 @@ public class AuthService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    private static final String ROL_ESTUDIANTE = "Estudiante";
+
     private final EmailService emailService;
     private final PrivacyService privacyService;
     private final AuditoriaService auditoriaService;
@@ -63,7 +65,7 @@ public class AuthService {
 
     @Transactional
     public void registrarEstudiante(RegisterRequestDTO request) {
-        registrarUsuario(request, true);
+        registrarUsuario(request, ROL_ESTUDIANTE);
     }
 
     @Transactional
@@ -83,10 +85,10 @@ public class AuthService {
                 request.idEntidadSs(),
                 request.fechaNacimiento(),
                 false,
-                null), false);
+                null), null);
     }
 
-    private void registrarUsuario(RegisterRequestDTO request, boolean asignarRolPredeterminado) {
+    private void registrarUsuario(RegisterRequestDTO request, String rolKeycloak) {
         String correoLimpio = request.correoNormalizado();
 
         if (usuarioRepository.existsByCorreo(correoLimpio)) {
@@ -108,7 +110,7 @@ public class AuthService {
         registrarConsentimientoSiAcepta(officialId, request);
         auditoriaService.registrar(officialId, "CREACION",
                 "Usuario registrado: correo=" + correoLimpio + ", id=" + officialId);
-        createUserInKeycloak(request, correoLimpio, officialId, asignarRolPredeterminado);
+        createUserInKeycloak(request, correoLimpio, officialId, rolKeycloak);
     }
 
     @Transactional
@@ -157,7 +159,7 @@ public class AuthService {
         tokenRepository.deleteById(resetToken.getId());
     }
 
-    private void createUserInKeycloak(RegisterRequestDTO request, String correo, UUID dbId, boolean asignarRolPredeterminado) {
+    private void createUserInKeycloak(RegisterRequestDTO request, String correo, UUID dbId, String rolKeycloak) {
         UserRepresentation userRepresentation = buildUserRepresentation(request, correo, dbId);
         UsersResource usersResource = keycloakAdminClient.realm(realm).users();
 
@@ -167,8 +169,8 @@ public class AuthService {
                 UserResource userResource = usersResource.get(keycloakIdStr);
                 try {
                     setUserPasswordCredential(userResource, request.clave());
-                    if (asignarRolPredeterminado) {
-                        assignDefaultRole(userResource, request);
+                    if (rolKeycloak != null) {
+                        assignRol(userResource, rolKeycloak);
                     }
                 } catch (RuntimeException e) {
                     removePartiallyCreatedKeycloakUser(keycloakIdStr, usersResource);
@@ -239,13 +241,13 @@ public class AuthService {
         userResource.resetPassword(credential);
     }
 
-    private void assignDefaultRole(UserResource userResource, RegisterRequestDTO request) {
+    private void assignRol(UserResource userResource, String rol) {
         try {
-            RoleRepresentation userRole = keycloakAdminClient.realm(realm).roles().get(request.rolPredeterminado()).toRepresentation();
+            RoleRepresentation userRole = keycloakAdminClient.realm(realm).roles().get(rol).toRepresentation();
             userResource.roles().realmLevel().add(List.of(userRole));
         } catch (Exception e) {
-            log.error("Error al asignar rol predeterminado: {}", e.getMessage());
-            throw new RuntimeException("No se pudo asignar el rol predeterminado al usuario", e);
+            log.error("Error al asignar el rol {}: {}", rol, e.getMessage());
+            throw new RuntimeException("No se pudo asignar el rol " + rol + " al usuario", e);
         }
     }
 

@@ -51,14 +51,4 @@ public record RegisterRequestDTO(
         return fechaNacimiento() != null
                 && fechaNacimiento().plusYears(18).isAfter(LocalDate.now());
     }
-
-    public String rolPredeterminado() {
-        if (idEntidadSs() != null) {
-            return "Entidad";
-        }
-        if (idGrado() == null && idEntidadEducativa() != null) {
-            return "Coordinador";
-        }
-        return "Estudiante";
-    }
 }
