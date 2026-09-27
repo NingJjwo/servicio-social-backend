@@ -52,4 +52,15 @@ public class OfertaEntidad implements ModeloGenerico {
     @Column(name = "estado", nullable = false, columnDefinition = "varchar(255) default 'PENDIENTE'")
     @Builder.Default
     private String estado = "PENDIENTE";
+
+    public boolean descontarCupo() {
+        if (cupos == null || cupos <= 0) {
+            return false;
+        }
+        this.cupos = cupos - 1;
+        if (this.cupos == 0) {
+            this.estado = "SIN_CUPOS";
+        }
+        return true;
+    }
 }

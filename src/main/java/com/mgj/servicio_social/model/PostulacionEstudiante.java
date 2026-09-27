@@ -97,4 +97,10 @@ public class PostulacionEstudiante {
     public void finalizar() {
         this.estado = false;
     }
+
+    public void aceptar() {
+        this.estado = true;
+        this.rechazado = false;
+        this.fechaAceptado = new Timestamp(System.currentTimeMillis());
+    }
 }
