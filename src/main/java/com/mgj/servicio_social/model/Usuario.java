@@ -166,12 +166,39 @@ public class Usuario implements ModeloGenerico {
         return Boolean.TRUE.equals(activo);
     }
 
+    public boolean desactivar() {
+        if (!esActivo()) {
+            return false;
+        }
+        this.activo = false;
+        return true;
+    }
+
     public Optional<UUID> idEntidadSs() {
         return Optional.ofNullable(entidadSs).map(Entidad::getId);
     }
 
     public Optional<UUID> idEntidadEducativa() {
         return Optional.ofNullable(entidadEducativa).map(Entidad::getId);
+    }
+
+    public boolean aceptoPolitica(UUID politicaId) {
+        return idUltimaPoliticaAceptada != null && idUltimaPoliticaAceptada.equals(politicaId);
+    }
+
+    public void registrarAceptacion(UUID politicaId) {
+        this.idUltimaPoliticaAceptada = politicaId;
+    }
+
+    public void anonimizar() {
+        String correoAnonimo = "ANONIMO_" + id.toString().substring(0, 8) + "@anonimo.com";
+        this.nombres = "Usuario";
+        this.apellidos = "Anonimizado";
+        this.identificacion = "00000000";
+        this.correo = correoAnonimo;
+        this.telefono = "0000000000";
+        this.direccion = "N/A";
+        this.activo = false;
     }
 
     private static String tipoDe(TipoIdentificacion tipo) {
