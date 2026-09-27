@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -162,7 +163,7 @@ public class AnuncioService {
             return Audiencia.TODOS;
         }
         Set<String> authorities = auth.getAuthorities().stream()
-                .map(a -> a.getAuthority().toLowerCase())
+                .map(a -> a.getAuthority().toLowerCase(Locale.ROOT))
                 .collect(Collectors.toSet());
         if (authorities.contains("role_entidad")) {
             return Audiencia.ENTIDADES;
