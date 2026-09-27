@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -215,7 +216,7 @@ public class TicketService {
 
     private <E extends Enum<E>> E parseEnum(Class<E> enumType, String value, String label) {
         try {
-            return Enum.valueOf(enumType, value.toUpperCase());
+            return Enum.valueOf(enumType, value.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new BadRequestException("Valor inválido para " + label + ": " + value);
         }
