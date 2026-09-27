@@ -24,6 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.text.Normalizer;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -164,10 +165,10 @@ public class ActividadEstudianteService {
         }
 
         String[] words = normalized.split("\\s+");
-        StringBuilder result = new StringBuilder(words[0].toLowerCase());
+        StringBuilder result = new StringBuilder(words[0].toLowerCase(Locale.ROOT));
 
         for (int i = 1; i < words.length; i++) {
-            String word = words[i].toLowerCase();
+            String word = words[i].toLowerCase(Locale.ROOT);
             if (!word.isEmpty()) {
                 result.append(Character.toUpperCase(word.charAt(0)))
                         .append(word.substring(1));
