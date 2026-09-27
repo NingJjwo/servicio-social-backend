@@ -89,4 +89,12 @@ public class Ticket {
     @OneToMany(mappedBy = "ticket", cascade = CascadeType.ALL, orphanRemoval = true)
     @ToString.Exclude
     private List<TicketInteraction> interactions = new ArrayList<>();
+
+    public boolean estaCerrado() {
+        return state == TicketState.CERRADO;
+    }
+
+    public boolean estaEnEstado(TicketState estado) {
+        return state == estado;
+    }
 }
