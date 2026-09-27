@@ -166,6 +166,10 @@ public class Usuario implements ModeloGenerico {
         return Boolean.TRUE.equals(activo);
     }
 
+    public boolean correoDifiereDe(String correo) {
+        return correo != null && !correo.equalsIgnoreCase(this.correo);
+    }
+
     public boolean desactivar() {
         if (!esActivo()) {
             return false;
