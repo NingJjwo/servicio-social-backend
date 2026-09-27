@@ -138,12 +138,12 @@ public class CertificadoPdfExporter {
     private void addHeaderTitle(Document document, String entSS, String nombrePlaza) throws DocumentException {
         String anio = LocalDate.now().format(YEAR_FORMATTER);
 
-        addParrafo(document, entSS.toUpperCase(),
+        addParrafo(document, entSS.toUpperCase(Locale.ROOT),
                 FontFactory.getFont(FontFactory.HELVETICA_BOLD, 15, COLOR_HEADER),
                 Element.ALIGN_CENTER, 0f, 2f);
 
         if (nombrePlaza != null && !nombrePlaza.isBlank()) {
-            String textoPlaza = nombrePlaza.toLowerCase().startsWith("programa") ? nombrePlaza : "Programa " + nombrePlaza;
+            String textoPlaza = nombrePlaza.toLowerCase(Locale.ROOT).startsWith("programa") ? nombrePlaza : "Programa " + nombrePlaza;
             addParrafo(document, textoPlaza,
                     FontFactory.getFont(FontFactory.HELVETICA, 11, COLOR_CUERPO),
                     Element.ALIGN_CENTER, 0f, 2f);
@@ -189,9 +189,9 @@ public class CertificadoPdfExporter {
         p.add(new Phrase(", con validez para la aprobación de un total de ", fontNormal));
         p.add(new Phrase(horasTotales + " horas", fontBold));
         p.add(new Phrase(", de conformidad con la ley 115 de 1994, realizado en la ", fontNormal));
-        p.add(new Phrase(entSS.toUpperCase(), fontBold));
+        p.add(new Phrase(entSS.toUpperCase(Locale.ROOT), fontBold));
         p.add(new Phrase(" en convenio con la ", fontNormal));
-        p.add(new Phrase(entEdu.toUpperCase(), fontBold));
+        p.add(new Phrase(entEdu.toUpperCase(Locale.ROOT), fontBold));
         p.add(new Phrase(", durante el año lectivo " + anio + ".", fontNormal));
 
         document.add(p);
