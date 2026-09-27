@@ -10,6 +10,7 @@ import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.Subselect;
 
 import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.UUID;
 
 @Entity
@@ -68,8 +69,8 @@ public class VistaSeguimientoEstudiante {
         if (criterioBusqueda == null || criterioBusqueda.isBlank()) {
             return true;
         }
-        String criterioNormalizado = criterioBusqueda.trim().toLowerCase();
-        boolean coincideNombre = nombreCompleto != null && nombreCompleto.toLowerCase().contains(criterioNormalizado);
+        String criterioNormalizado = criterioBusqueda.trim().toLowerCase(Locale.ROOT);
+        boolean coincideNombre = nombreCompleto != null && nombreCompleto.toLowerCase(Locale.ROOT).contains(criterioNormalizado);
         boolean coincideDocumento = identificacion != null && identificacion.contains(criterioBusqueda.trim());
         return coincideNombre || coincideDocumento;
     }
