@@ -19,7 +19,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -83,10 +86,13 @@ public class OfertaEntidadService {
         if (idEntSs == null) {
             return 0;
         }
-        List<OfertaEntidad> ofertas = repository.findByEntidad_Id(idEntSs).stream()
-                .filter(o -> !"SUSPENDIDA".equals(o.getEstado()) && !"FINALIZADA".equals(o.getEstado()))
-                .peek(o -> o.setEstado("SUSPENDIDA"))
-                .toList();
+        List<OfertaEntidad> ofertas = new ArrayList<>();
+        for (OfertaEntidad oferta : repository.findByEntidad_Id(idEntSs)) {
+            if (!"SUSPENDIDA".equals(oferta.getEstado()) && !"FINALIZADA".equals(oferta.getEstado())) {
+                oferta.setEstado("SUSPENDIDA");
+                ofertas.add(oferta);
+            }
+        }
         repository.saveAll(ofertas);
         return ofertas.size();
     }
@@ -176,12 +182,16 @@ public class OfertaEntidadService {
                 municipioEntidad(entidad),
                 departamentoEntidad(entidad),
                 entity.getDescripcion(),
-                entity.getFechaInicio() != null ? Timestamp.valueOf(entity.getFechaInicio()) : null,
-                entity.getFechaFin() != null ? Timestamp.valueOf(entity.getFechaFin()) : null,
+                toTimestampOrNull(entity.getFechaInicio()),
+                toTimestampOrNull(entity.getFechaFin()),
                 entity.getCupos() != null ? entity.getCupos().intValue() : 0,
                 entity.getHorario(),
                 entity.getRequisitos(),
                 entity.getEstado());
+    }
+
+    private Timestamp toTimestampOrNull(LocalDateTime fecha) {
+        return fecha != null ? Timestamp.valueOf(fecha) : null;
     }
 
     private String nombreEntidad(Entidad entidad) {
@@ -212,6 +222,6 @@ public class OfertaEntidadService {
     }
 
     private boolean isOfertaActiva(String estado) {
-        return estado == null || estado.isBlank() || !ESTADOS_OFERTA_EXCLUIDOS.contains(estado.toUpperCase());
+        return estado == null || estado.isBlank() || !ESTADOS_OFERTA_EXCLUIDOS.contains(estado.toUpperCase(Locale.ROOT));
     }
 }
