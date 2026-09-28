@@ -77,7 +77,7 @@ public class UsuarioController {
         return GenericListData.<UsuarioResponseDTO>builder().data(service.findByEntidadSsId(entidadId)).build();
     }
 
-    @Operation(summary = "Sincronizar correcciones de perfil", description = "Actúa cambiando de golpe números de teléfono, correos de contacto o las respectivas contraseñas vinculadas.")
+    @Operation(summary = "Reemplazo total del perfil", description = "Reemplaza el estado completo del perfil: los campos obligatorios no pueden omitirse y los campos opcionales (entidadEducativa, entidadSs, grado) enviados como null se limpian.")
     @PutMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     public UsuarioResponseDTO update(
