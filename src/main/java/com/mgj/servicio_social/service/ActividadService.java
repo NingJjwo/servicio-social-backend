@@ -32,8 +32,15 @@ public class ActividadService {
     private final OfertaEntidadRepository ofertaEntidadRepository;
 
     @Transactional(readOnly = true)
-    public List<Actividad> findAll() {
-        return repository.findAll();
+    public List<Actividad> findAll(JwtAuthenticationToken token) {
+        if (tokenExtractor.isAdmin(token)) {
+            return repository.findAll();
+        }
+        UUID entidadId = receptoraEntityIdOf(token);
+        if (entidadId == null) {
+            throw new AccessDeniedException(SIN_PERMISOS);
+        }
+        return repository.findByOfertaEntidad_Entidad_Id(entidadId);
     }
 
     @Transactional(readOnly = true)

@@ -37,11 +37,11 @@ public class ActividadController {
 
     private final ActividadService service;
 
-    @Operation(summary = "Consultar todas las actividades", description = "Devuelve el catálogo completo de actividades sin filtros.")
+    @Operation(summary = "Consultar todas las actividades", description = "Devuelve las actividades visibles para el usuario autenticado: las de su entidad receptora cuando tiene una, o el catálogo completo para un Admin.")
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    public GenericListData<Actividad> findAll() {
-        return GenericListData.<Actividad>builder().data(service.findAll()).build();
+    public GenericListData<Actividad> findAll(JwtAuthenticationToken token) {
+        return GenericListData.<Actividad>builder().data(service.findAll(token)).build();
     }
 
     @Operation(summary = "Buscar actividad por ID", description = "Obtiene los detalles específicos de una actividad mediante su identificador único (UUID).")
