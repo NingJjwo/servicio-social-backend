@@ -7,8 +7,11 @@ import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.repository.ActividadRepository;
 import com.mgj.servicio_social.repository.OfertaEntidadRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
+import com.mgj.servicio_social.util.TokenPrincipalExtractor;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,7 +22,11 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ActividadService {
 
+    private static final String SIN_PERMISOS = "No tiene permisos sobre esta actividad";
+
     private final AuditoriaService auditoriaService;
+    private final CurrentUserService currentUserService;
+    private final TokenPrincipalExtractor tokenExtractor;
 
     private final ActividadRepository repository;
     private final OfertaEntidadRepository ofertaEntidadRepository;
@@ -62,13 +69,15 @@ public class ActividadService {
     }
 
     @Transactional
-    public Actividad update(UUID id, ActividadRequestDTO dto) {
+    public Actividad update(UUID id, ActividadRequestDTO dto, JwtAuthenticationToken token) {
         Actividad existing = findById(id);
+        validateOwnership(existing, token);
         String tituloAnterior = existing.getTitulo();
 
         if (dto.ofertaEntidad() != null) {
             OfertaEntidad oferta = ofertaEntidadRepository.findById(dto.ofertaEntidad())
                     .orElseThrow(() -> new ResourceNotFoundException("Oferta de entidad no encontrada con ID: " + dto.ofertaEntidad()));
+            validateOfertaOwnership(oferta, token);
             existing.setOfertaEntidad(oferta);
         }
 
@@ -82,12 +91,36 @@ public class ActividadService {
     }
 
     @Transactional
-    public void delete(UUID id) {
+    public void delete(UUID id, JwtAuthenticationToken token) {
         Actividad existing = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Actividad no encontrada con ID: " + id));
+        validateOwnership(existing, token);
         repository.delete(existing);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
                 "Actividad eliminada id=" + id + " titulo=" + existing.getTitulo());
+    }
+
+    private void validateOwnership(Actividad actividad, JwtAuthenticationToken token) {
+        if (tokenExtractor.isAdmin(token)) {
+            return;
+        }
+        if (!actividad.perteneceAEntidad(receptoraEntityIdOf(token))) {
+            throw new AccessDeniedException(SIN_PERMISOS);
+        }
+    }
+
+    private void validateOfertaOwnership(OfertaEntidad oferta, JwtAuthenticationToken token) {
+        if (tokenExtractor.isAdmin(token)) {
+            return;
+        }
+        if (!oferta.getEntidad().getId().equals(receptoraEntityIdOf(token))) {
+            throw new AccessDeniedException(SIN_PERMISOS);
+        }
+    }
+
+    private UUID receptoraEntityIdOf(JwtAuthenticationToken token) {
+        return currentUserService.findEntidadReceptoraId(currentUserService.getUserId(token))
+                .orElse(null);
     }
 }
 

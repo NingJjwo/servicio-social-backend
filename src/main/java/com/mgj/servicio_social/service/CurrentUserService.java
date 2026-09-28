@@ -54,6 +54,12 @@ public class CurrentUserService {
                 .orElseThrow(() -> new BadRequestException("No se pudo identificar la entidad receptora."));
     }
 
+    public Optional<UUID> findEntidadReceptoraId(UUID usuarioId) {
+        return usuarioRepository.findById(usuarioId)
+                .map(Usuario::getEntidadSs)
+                .map(Entidad::getId);
+    }
+
     private UUID getEntidadEducativaId(UUID usuarioId) {
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new BadRequestException("Usuario no encontrado en base de datos"));
@@ -65,17 +71,11 @@ public class CurrentUserService {
 
     private Optional<UUID> resolveEntidadReceptoraId(JwtAuthenticationToken token) {
         UUID usuarioId = tokenPrincipalExtractor.extractUserId(token);
-        Optional<UUID> fromUsuario = resolveEntidadReceptoraPorUsuarioId(usuarioId);
+        Optional<UUID> fromUsuario = findEntidadReceptoraId(usuarioId);
         if (fromUsuario.isPresent()) {
             return fromUsuario;
         }
         return resolveEntidadReceptoraPorEmail(token);
-    }
-
-    private Optional<UUID> resolveEntidadReceptoraPorUsuarioId(UUID usuarioId) {
-        return usuarioRepository.findById(usuarioId)
-                .map(Usuario::getEntidadSs)
-                .map(Entidad::getId);
     }
 
     private Optional<UUID> resolveEntidadReceptoraPorEmail(JwtAuthenticationToken token) {

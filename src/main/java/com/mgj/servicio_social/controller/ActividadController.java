@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -68,15 +69,16 @@ public class ActividadController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
     public Actividad update(@Parameter(description = "Identificador de la actividad a modificar") @PathVariable UUID id,
-            @Valid @RequestBody ActividadRequestDTO dto) {
-        return service.update(id, dto);
+            @Valid @RequestBody ActividadRequestDTO dto, JwtAuthenticationToken token) {
+        return service.update(id, dto, token);
     }
 
     @Operation(summary = "Eliminar actividad", description = "Elimina permanentemente una actividad del registro.")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
-    public GenericResponse delete(@Parameter(description = "Identificador de la actividad a eliminar") @PathVariable UUID id) {
-        service.delete(id);
+    public GenericResponse delete(@Parameter(description = "Identificador de la actividad a eliminar") @PathVariable UUID id,
+            JwtAuthenticationToken token) {
+        service.delete(id, token);
         return GenericResponse.builder().mensaje("Actividad eliminada exitosamente").build();
     }
 }
