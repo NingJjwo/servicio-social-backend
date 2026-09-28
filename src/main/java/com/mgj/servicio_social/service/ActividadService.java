@@ -44,9 +44,10 @@ public class ActividadService {
     }
 
     @Transactional(readOnly = true)
-    public Actividad findById(UUID id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Actividad no encontrada con ID: " + id));
+    public Actividad findById(UUID id, JwtAuthenticationToken token) {
+        Actividad actividad = loadActividad(id);
+        validateOwnership(actividad, token);
+        return actividad;
     }
 
     @Transactional(readOnly = true)
@@ -79,7 +80,7 @@ public class ActividadService {
 
     @Transactional
     public Actividad update(UUID id, ActividadRequestDTO dto, JwtAuthenticationToken token) {
-        Actividad existing = findById(id);
+        Actividad existing = loadActividad(id);
         validateOwnership(existing, token);
         String tituloAnterior = existing.getTitulo();
 
@@ -100,8 +101,7 @@ public class ActividadService {
 
     @Transactional
     public void delete(UUID id, JwtAuthenticationToken token) {
-        Actividad existing = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Actividad no encontrada con ID: " + id));
+        Actividad existing = loadActividad(id);
         validateOwnership(existing, token);
         repository.delete(existing);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
@@ -134,6 +134,11 @@ public class ActividadService {
     private OfertaEntidad loadOferta(UUID ofertaId) {
         return ofertaEntidadRepository.findById(ofertaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Oferta de entidad no encontrada con ID: " + ofertaId));
+    }
+
+    private Actividad loadActividad(UUID id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Actividad no encontrada con ID: " + id));
     }
 }
 

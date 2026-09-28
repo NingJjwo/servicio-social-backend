@@ -47,8 +47,8 @@ public class ActividadController {
     @Operation(summary = "Buscar actividad por ID", description = "Obtiene los detalles específicos de una actividad mediante su identificador único (UUID).")
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
-    public Actividad findById(@Parameter(description = "Identificador de la actividad") @PathVariable UUID id) {
-        return service.findById(id);
+    public Actividad findById(@Parameter(description = "Identificador de la actividad") @PathVariable UUID id, JwtAuthenticationToken token) {
+        return service.findById(id, token);
     }
 
     @Operation(summary = "Listar actividades por oferta", description = "Recupera todas las actividades asociadas a una Oferta de Servicio Social en particular.")
