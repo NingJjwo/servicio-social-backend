@@ -2,6 +2,7 @@ package com.mgj.servicio_social.dto.anuncio;
 
 import com.mgj.servicio_social.model.enums.Audiencia;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -20,4 +21,12 @@ public record AnuncioRequest(
         LocalDateTime fechaExpiracion,
         boolean urgente,
         Audiencia audiencia) {
+
+    @AssertTrue(message = "La fecha de expiración debe ser posterior a la fecha de publicación")
+    public boolean isVigenciaValida() {
+        if (fechaPublicacion == null || fechaExpiracion == null) {
+            return true;
+        }
+        return fechaExpiracion.isAfter(fechaPublicacion);
+    }
 }

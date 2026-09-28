@@ -8,6 +8,7 @@ import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Actividad;
 import com.mgj.servicio_social.model.ActividadEstudiante;
 import com.mgj.servicio_social.model.Entidad;
+import com.mgj.servicio_social.model.PostulacionEstudiante;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.repository.ActividadEstudianteRepository;
 import com.mgj.servicio_social.repository.ActividadRepository;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.Map;
 import java.util.Optional;
@@ -62,8 +64,10 @@ public class AsistenciaService {
 
         validateSchedule(actividad);
 
+        Set<UUID> estudiantesAsignados = estudiantesAceptadosEnOferta(actividad);
+
         List<ActividadEstudiante> registros = request.idEstudiantes().stream()
-                .map(estudianteId -> registrarAsistenciaEstudiante(actividad, estudianteId, request.asistencia()))
+                .map(estudianteId -> registrarAsistenciaEstudiante(actividad, estudianteId, request.asistencia(), estudiantesAsignados))
                 .toList();
 
         actividadEstudianteRepository.saveAll(registros);
@@ -91,11 +95,25 @@ public class AsistenciaService {
                         + ", horas=" + registro.getActividad().getValorHoras());
     }
 
-    private ActividadEstudiante registrarAsistenciaEstudiante(Actividad actividad, UUID estudianteId, Boolean asistencia) {
+    private ActividadEstudiante registrarAsistenciaEstudiante(Actividad actividad, UUID estudianteId,
+                                                             Boolean asistencia, Set<UUID> estudiantesAsignados) {
+        Usuario estudiante = usuarioRepository.findById(estudianteId)
+                .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado con ID: " + estudianteId));
+        if (!estudiantesAsignados.contains(estudianteId)) {
+            throw new BadRequestException("El estudiante no tiene una postulación aceptada en la oferta de la actividad: " + estudianteId);
+        }
+
         ActividadEstudiante registro = actividadEstudianteRepository.findByActividad_IdAndEstudiante_Id(actividad.getId(), estudianteId)
-                .orElseGet(() -> newActividadEstudiante(actividad, estudianteId));
+                .orElseGet(() -> newActividadEstudiante(actividad, estudiante));
         registro.registrarAsistencia(asistencia);
         return registro;
+    }
+
+    private Set<UUID> estudiantesAceptadosEnOferta(Actividad actividad) {
+        return postulacionRepository.findByOfertaEntidadId(actividad.getOfertaEntidad().getId()).stream()
+                .filter(PostulacionEstudiante::esAceptada)
+                .map(postulacion -> postulacion.getEstudiante().getId())
+                .collect(Collectors.toSet());
     }
 
     private void publishAbsenceEvents(List<ActividadEstudiante> registros) {
@@ -115,10 +133,10 @@ public class AsistenciaService {
                 .orElseThrow(() -> new BadRequestException("El usuario no pertenece a una entidad receptora"));
     }
 
-    private ActividadEstudiante newActividadEstudiante(Actividad actividad, UUID estudianteId) {
+    private ActividadEstudiante newActividadEstudiante(Actividad actividad, Usuario estudiante) {
         return ActividadEstudiante.builder()
                 .actividad(actividad)
-                .estudiante(usuarioRepository.getReferenceById(estudianteId))
+                .estudiante(estudiante)
                 .build();
     }
 

@@ -59,8 +59,10 @@ public class DashboardCoordinadorController {
     }
 
     @GetMapping("/estudiante/{id}/detalle")
-    public DetalleEstudianteDTO getDetalleEstudiante(@PathVariable UUID id) {
-        return dashboardService.getDetalleEstudiante(id);
+    public DetalleEstudianteDTO getDetalleEstudiante(
+            @PathVariable UUID id,
+            JwtAuthenticationToken token) {
+        return dashboardService.getDetalleEstudianteDeInstitucion(id, currentUserService.getUserId(token));
     }
 
     @PutMapping("/configuracion")

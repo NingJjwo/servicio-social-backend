@@ -13,6 +13,8 @@ import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,9 +37,10 @@ public class AdelantoHorasController {
     @Operation(summary = "Registrar adelanto de horas", description = "Registra horas adelantadas de actividades internas para un estudiante.")
     @PostMapping("/registrar")
     @PreAuthorize("hasAnyRole('Coordinador','Admin')")
-    public GenericResponse registrar(@Valid @RequestBody AdelantoHorasRequestDTO dto) {
+    public ResponseEntity<GenericResponse> registrar(@Valid @RequestBody AdelantoHorasRequestDTO dto) {
         adelantoHorasService.registrarAdelanto(dto);
-        return GenericResponse.builder().mensaje("Adelanto de horas registrado exitosamente").build();
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(GenericResponse.builder().mensaje("Adelanto de horas registrado exitosamente").build());
     }
 
     @Operation(summary = "Listar adelantos por estudiante", description = "Obtiene todos los registros de adelanto de horas de un estudiante especifico.")
