@@ -1,6 +1,8 @@
 package com.mgj.servicio_social.dto.ActividadDTO;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -23,6 +25,7 @@ public record ActividadRequestDTO(
         String tipo,
 
         @NotNull(message = "El valor de horas es obligatorio")
+        @DecimalMin(value = "0.01", message = "El valor de horas debe ser mayor a 0")
         BigDecimal valorHoras,
 
         @NotNull(message = "La hora de inicio es obligatoria")
@@ -35,4 +38,11 @@ public record ActividadRequestDTO(
         @JsonAlias({"idOfertaEntidad", "idOfertaEntSs", "ofertaEntidadId"})
         UUID ofertaEntidad
 ) {
+    @AssertTrue(message = "La hora de fin debe ser posterior a la hora de inicio")
+    public boolean isHorarioValido() {
+        if (horaInicio == null || horaFin == null) {
+            return true;
+        }
+        return horaFin.isAfter(horaInicio);
+    }
 }

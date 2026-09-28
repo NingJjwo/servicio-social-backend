@@ -132,7 +132,7 @@ public class Usuario implements ModeloGenerico {
 
     private <T> void aplicarCambio(List<CambioAplicado> cambios, String label,
             String antes, String despues, T valorNuevo, Consumer<T> setter) {
-        if (valorNuevo == null || Objects.equals(antes, despues)) {
+        if (Objects.equals(antes, despues)) {
             return;
         }
         cambios.add(new CambioAplicado(label, antes, despues));

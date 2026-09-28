@@ -5,6 +5,7 @@ import com.mgj.servicio_social.event.CertificadoDisponibleEvent;
 import com.mgj.servicio_social.event.NuevaEvidenciaActividadEvent;
 import com.mgj.servicio_social.event.NuevaPlazaPublicadaEvent;
 import com.mgj.servicio_social.event.PostulacionEstadoChangedEvent;
+import com.mgj.servicio_social.event.UsuarioRegistradoEvent;
 import com.mgj.servicio_social.model.Actividad;
 import com.mgj.servicio_social.model.ActividadEstudiante;
 import com.mgj.servicio_social.model.Entidad;
@@ -202,6 +203,23 @@ public class NotificacionEventListener {
             }
         } catch (Exception e) {
             log.error("[Notificaciones] Error al procesar evento NuevaEvidenciaActividadEvent: {}", e.getMessage(), e);
+        }
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleUsuarioRegistrado(UsuarioRegistradoEvent event) {
+        try {
+            Usuario usuario = event.getUsuario();
+            if (usuario == null) return;
+
+            log.info("[Notificaciones] Enviando correo de registro a usuario={}", usuario.getCorreo());
+            emailService.sendStudentCredentials(
+                    usuario.getCorreo(),
+                    UserNameFormatter.format(usuario),
+                    event.getClave());
+        } catch (Exception e) {
+            log.error("[Notificaciones] Error al procesar evento UsuarioRegistradoEvent: {}", e.getMessage(), e);
         }
     }
 

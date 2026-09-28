@@ -14,6 +14,8 @@ import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -51,8 +53,9 @@ public class AnuncioController {
     @Operation(summary = "Crear un nuevo anuncio")
     @PostMapping
     @PreAuthorize("hasRole('Coordinador')")
-    public GenericData<AnuncioResponse> crearAnuncio(@Valid @RequestBody AnuncioRequest request) {
-        return GenericData.<AnuncioResponse>builder().data(anuncioService.crearAnuncio(request)).build();
+    public ResponseEntity<GenericData<AnuncioResponse>> crearAnuncio(@Valid @RequestBody AnuncioRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(GenericData.<AnuncioResponse>builder().data(anuncioService.crearAnuncio(request)).build());
     }
 
     @Operation(summary = "Marcar un anuncio como leído")

@@ -19,13 +19,16 @@ import com.mgj.servicio_social.repository.EntidadRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -85,33 +88,25 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public DetalleEstudianteDTO getDetalleEstudiante(UUID id) {
+        return construirDetalleEstudiante(usuarioRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado con ID: " + id)));
+    }
+
+    @Transactional(readOnly = true)
+    public DetalleEstudianteDTO getDetalleEstudianteDeInstitucion(UUID id, UUID coordinadorId) {
         Usuario estudiante = usuarioRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado con ID: " + id));
-        List<ActividadEstudiante> activities = actividadEstudianteRepository.findByEstudiante_Id(id);
-
-        DetalleEstudianteDTO.Perfil perfil = new DetalleEstudianteDTO.Perfil(estudiante.getIdentificacion(), estudiante.getCorreo(), estudiante.getTelefono());
-        DetalleEstudianteDTO.EntidadInfo entidad = estudiante.getEntidadSs() != null
-                ? new DetalleEstudianteDTO.EntidadInfo(estudiante.getEntidadSs().getNombre(), "Pendiente")
-                : null;
-
-        return DetalleEstudianteDTO.builder()
-                .perfil(perfil)
-                .entidad(entidad)
-                .bitacoraReciente(mapBitacora(activities))
-                .build();
+        validarPertenenciaInstitucion(coordinadorId, estudiante);
+        return construirDetalleEstudiante(estudiante);
     }
 
     @Transactional
-    public void updateMetaHoras(UUID coordinadorId, String valor) {
+    public void updateMetaHoras(UUID coordinadorId, BigDecimal valor) {
         UUID idEntEdu = getEntidadEduId(coordinadorId);
         Entidad entidad = entidadRepository.findById(idEntEdu)
                 .orElseThrow(() -> new ResourceNotFoundException("Entidad no encontrada con ID: " + idEntEdu));
-        try {
-            entidad.setMetaHoras(Double.parseDouble(valor));
-            entidadRepository.save(entidad);
-        } catch (NumberFormatException e) {
-            throw new BadRequestException("El valor de la meta debe ser un número válido: " + valor);
-        }
+        entidad.setMetaHoras(valor.doubleValue());
+        entidadRepository.save(entidad);
     }
 
     @Transactional(readOnly = true)
@@ -238,5 +233,34 @@ public class DashboardService {
                 .orElseThrow(() -> new BadRequestException("Usuario no encontrado en base de datos"));
         return usuario.idEntidadEducativa()
                 .orElseThrow(() -> new BadRequestException("El usuario no tiene una institución educativa asignada"));
+    }
+
+    private DetalleEstudianteDTO construirDetalleEstudiante(Usuario estudiante) {
+        List<ActividadEstudiante> activities = actividadEstudianteRepository.findByEstudiante_Id(estudiante.getId());
+
+        DetalleEstudianteDTO.Perfil perfil = new DetalleEstudianteDTO.Perfil(estudiante.getIdentificacion(), estudiante.getCorreo(), estudiante.getTelefono());
+        DetalleEstudianteDTO.EntidadInfo entidad = estudiante.getEntidadSs() != null
+                ? new DetalleEstudianteDTO.EntidadInfo(estudiante.getEntidadSs().getNombre(), "Pendiente")
+                : null;
+
+        return DetalleEstudianteDTO.builder()
+                .perfil(perfil)
+                .entidad(entidad)
+                .bitacoraReciente(mapBitacora(activities))
+                .build();
+    }
+
+    private void validarPertenenciaInstitucion(UUID coordinadorId, Usuario estudiante) {
+        Optional<UUID> institucionDelCoordinador = findEntidadEduId(coordinadorId);
+        Optional<UUID> institucionDelEstudiante = Optional.ofNullable(estudiante.getEntidadEducativa())
+                .map(Entidad::getId);
+        if (institucionDelCoordinador.isPresent()
+                && !institucionDelCoordinador.equals(institucionDelEstudiante)) {
+            throw new AccessDeniedException("El estudiante pertenece a otra institución educativa");
+        }
+    }
+
+    private Optional<UUID> findEntidadEduId(UUID coordinadorId) {
+        return usuarioRepository.findById(coordinadorId).flatMap(Usuario::idEntidadEducativa);
     }
 }

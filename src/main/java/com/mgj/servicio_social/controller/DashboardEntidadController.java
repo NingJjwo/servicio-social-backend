@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,7 +42,20 @@ public class DashboardEntidadController {
                 .or(() -> Optional.ofNullable(token).map(currentUserService::getEntidadReceptoraId))
                 .orElseThrow(() -> new BadRequestException("No se pudo identificar la entidad receptora."));
 
+        validarEntidadPropia(token, idEntidad);
+
         DashboardEntidadDTO resumen = dashboardEntidadService.getResumen(idEntidad);
         return ResponseEntity.ok(resumen);
+    }
+
+    private void validarEntidadPropia(JwtAuthenticationToken token, UUID idEntidad) {
+        if (token == null) {
+            return;
+        }
+        currentUserService.findEntidadReceptoraId(currentUserService.getUserId(token))
+                .filter(propia -> !propia.equals(idEntidad))
+                .ifPresent(propia -> {
+                    throw new AccessDeniedException("La entidad solicitada no pertenece al usuario autenticado");
+                });
     }
 }

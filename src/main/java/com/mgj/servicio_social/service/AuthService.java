@@ -2,6 +2,7 @@ package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.dto.RegisterRequestDTO;
 import com.mgj.servicio_social.dto.usuarioDTO.AdminUserCreateRequestDTO;
+import com.mgj.servicio_social.event.UsuarioRegistradoEvent;
 import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Entidad;
@@ -26,6 +27,7 @@ import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,6 +58,7 @@ public class AuthService {
     private final EntidadRepository entidadRepository;
     private final GradoRepository gradoRepository;
     private final PasswordResetTokenRepository tokenRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${keycloak.realm}")
     private String realm;
@@ -106,11 +109,12 @@ public class AuthService {
         Grado grado = resolve(request.idGrado(), gradoRepository::findById, "Grado no encontrado");
 
         UUID officialId = UUID.randomUUID();
-        usuarioRepository.save(buildUsuario(request, correoLimpio, tipoIdentificacion, entidadEducativa, entidadSs, grado, officialId));
+        Usuario usuario = usuarioRepository.save(buildUsuario(request, correoLimpio, tipoIdentificacion, entidadEducativa, entidadSs, grado, officialId));
         registrarConsentimientoSiAcepta(officialId, request);
         auditoriaService.registrar(officialId, "CREACION",
                 "Usuario registrado: correo=" + correoLimpio + ", id=" + officialId);
         createUserInKeycloak(request, correoLimpio, officialId, rolKeycloak);
+        eventPublisher.publishEvent(new UsuarioRegistradoEvent(this, usuario, request.clave()));
     }
 
     @Transactional

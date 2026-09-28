@@ -10,4 +10,6 @@ import java.util.UUID;
 public interface ActividadRepository extends JpaRepository<Actividad, UUID> {
 
     List<Actividad> findByOfertaEntidad_Id(UUID ofertaEntidadId);
+
+    List<Actividad> findByOfertaEntidad_Entidad_Id(UUID entidadId);
 }
