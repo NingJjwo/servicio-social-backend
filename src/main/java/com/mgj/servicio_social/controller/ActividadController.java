@@ -62,8 +62,8 @@ public class ActividadController {
     @Operation(summary = "Registrar nueva actividad", description = "Crea una nueva actividad asignada a una oferta existente.")
     @PostMapping
     @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
-    public ResponseEntity<Actividad> create(@Valid @RequestBody ActividadRequestDTO dto) {
-        return new ResponseEntity<>(service.save(dto), HttpStatus.CREATED);
+    public ResponseEntity<Actividad> create(@Valid @RequestBody ActividadRequestDTO dto, JwtAuthenticationToken token) {
+        return new ResponseEntity<>(service.save(dto, token), HttpStatus.CREATED);
     }
 
     @Operation(summary = "Actualizar actividad", description = "Modifica los detalles (título, fechas, descripción) de una actividad existente.")

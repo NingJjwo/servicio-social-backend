@@ -50,8 +50,9 @@ public class ActividadService {
     }
 
     @Transactional
-    public Actividad save(ActividadRequestDTO dto) {
+    public Actividad save(ActividadRequestDTO dto, JwtAuthenticationToken token) {
         OfertaEntidad oferta = loadOferta(dto.ofertaEntidad());
+        validateOfertaOwnership(oferta, token);
 
         Actividad entity = Actividad.builder()
                 .titulo(dto.titulo())
