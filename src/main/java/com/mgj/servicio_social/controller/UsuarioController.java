@@ -79,7 +79,6 @@ public class UsuarioController {
 
     @Operation(summary = "Reemplazo total del perfil", description = "Reemplaza el estado completo del perfil: los campos obligatorios no pueden omitirse y los campos opcionales (entidadEducativa, entidadSs, grado) enviados como null se limpian.")
     @PutMapping("/{id}")
-    @PreAuthorize("isAuthenticated()")
     public UsuarioResponseDTO update(
             @Parameter(description = "UUID personal referenciado a cambiar") @PathVariable UUID id,
             @Valid @RequestBody UsuarioUpdateRequest request) {
