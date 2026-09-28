@@ -43,14 +43,15 @@ public class ActividadService {
     }
 
     @Transactional(readOnly = true)
-    public List<Actividad> findByOfertaEntidadId(UUID ofertaId) {
+    public List<Actividad> findByOfertaEntidadId(UUID ofertaId, JwtAuthenticationToken token) {
+        OfertaEntidad oferta = loadOferta(ofertaId);
+        validateOfertaOwnership(oferta, token);
         return repository.findByOfertaEntidad_Id(ofertaId);
     }
 
     @Transactional
     public Actividad save(ActividadRequestDTO dto) {
-        OfertaEntidad oferta = ofertaEntidadRepository.findById(dto.ofertaEntidad())
-                .orElseThrow(() -> new ResourceNotFoundException("Oferta de entidad no encontrada con ID: " + dto.ofertaEntidad()));
+        OfertaEntidad oferta = loadOferta(dto.ofertaEntidad());
 
         Actividad entity = Actividad.builder()
                 .titulo(dto.titulo())
@@ -75,8 +76,7 @@ public class ActividadService {
         String tituloAnterior = existing.getTitulo();
 
         if (dto.ofertaEntidad() != null) {
-            OfertaEntidad oferta = ofertaEntidadRepository.findById(dto.ofertaEntidad())
-                    .orElseThrow(() -> new ResourceNotFoundException("Oferta de entidad no encontrada con ID: " + dto.ofertaEntidad()));
+            OfertaEntidad oferta = loadOferta(dto.ofertaEntidad());
             validateOfertaOwnership(oferta, token);
             existing.setOfertaEntidad(oferta);
         }
@@ -121,6 +121,11 @@ public class ActividadService {
     private UUID receptoraEntityIdOf(JwtAuthenticationToken token) {
         return currentUserService.findEntidadReceptoraId(currentUserService.getUserId(token))
                 .orElse(null);
+    }
+
+    private OfertaEntidad loadOferta(UUID ofertaId) {
+        return ofertaEntidadRepository.findById(ofertaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Oferta de entidad no encontrada con ID: " + ofertaId));
     }
 }
 

@@ -54,8 +54,9 @@ public class ActividadController {
     @Operation(summary = "Listar actividades por oferta", description = "Recupera todas las actividades asociadas a una Oferta de Servicio Social en particular.")
     @GetMapping("/oferta/{ofertaId}")
     @PreAuthorize("isAuthenticated()")
-    public GenericListData<Actividad> findByOfertaEntidad(@Parameter(description = "Identificador de la oferta") @PathVariable UUID ofertaId) {
-        return GenericListData.<Actividad>builder().data(service.findByOfertaEntidadId(ofertaId)).build();
+    public GenericListData<Actividad> findByOfertaEntidad(@Parameter(description = "Identificador de la oferta") @PathVariable UUID ofertaId,
+            JwtAuthenticationToken token) {
+        return GenericListData.<Actividad>builder().data(service.findByOfertaEntidadId(ofertaId, token)).build();
     }
 
     @Operation(summary = "Registrar nueva actividad", description = "Crea una nueva actividad asignada a una oferta existente.")
