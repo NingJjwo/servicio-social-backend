@@ -22,6 +22,4 @@ public interface PostulacionEstudianteRepository extends JpaRepository<Postulaci
 
     @EntityGraph(attributePaths = {"ofertaEntidad.entidad"})
     List<PostulacionEstudiante> findByEstudiante_IdAndEstado(UUID estudianteId, Boolean estado);
-
-    List<PostulacionEstudiante> findByOfertaEntidad_Entidad_IdAndEstadoTrueAndRechazadoFalse(UUID entidadId);
 }

@@ -18,6 +18,7 @@ import com.mgj.servicio_social.util.SecurityUtils;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,13 +44,19 @@ public class AsistenciaService {
 
     @Transactional(readOnly = true)
     public List<StudentAttendanceResponse> getAssignedStudents(UUID idActividad) {
+        Actividad actividad = actividadRepository.findById(idActividad)
+                .orElseThrow(() -> new ResourceNotFoundException("Actividad no encontrada"));
+
         UUID entidadId = resolveEntidadSsId();
+        if (!actividad.getOfertaEntidad().getEntidad().getId().equals(entidadId)) {
+            throw new AccessDeniedException("No tiene acceso a los estudiantes de esta actividad");
+        }
 
         List<ActividadEstudiante> actividadEstudiantes = actividadEstudianteRepository.findByActividad_Id(idActividad);
         Map<UUID, ActividadEstudiante> actividadEstudianteMap = actividadEstudiantes.stream()
                 .collect(Collectors.toMap(registro -> registro.getEstudiante().getId(), registro -> registro));
 
-        return postulacionRepository.findByOfertaEntidad_Entidad_IdAndEstadoTrueAndRechazadoFalse(entidadId).stream()
+        return postulacionesAceptadasEnOferta(actividad).stream()
                 .map(postulacion -> {
                     ActividadEstudiante registro = actividadEstudianteMap.get(postulacion.getEstudiante().getId());
                     return StudentAttendanceResponse.from(postulacion, registro);
@@ -110,10 +117,15 @@ public class AsistenciaService {
     }
 
     private Set<UUID> estudiantesAceptadosEnOferta(Actividad actividad) {
-        return postulacionRepository.findByOfertaEntidadId(actividad.getOfertaEntidad().getId()).stream()
-                .filter(PostulacionEstudiante::esAceptada)
+        return postulacionesAceptadasEnOferta(actividad).stream()
                 .map(postulacion -> postulacion.getEstudiante().getId())
                 .collect(Collectors.toSet());
+    }
+
+    private List<PostulacionEstudiante> postulacionesAceptadasEnOferta(Actividad actividad) {
+        return postulacionRepository.findByOfertaEntidadId(actividad.getOfertaEntidad().getId()).stream()
+                .filter(PostulacionEstudiante::esAceptada)
+                .toList();
     }
 
     private void publishAbsenceEvents(List<ActividadEstudiante> registros) {

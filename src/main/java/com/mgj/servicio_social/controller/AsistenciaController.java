@@ -31,7 +31,7 @@ public class AsistenciaController {
 
     private final AsistenciaService asistenciaService;
 
-    @Operation(summary = "Listar estudiantes asignados", description = "Obtiene los estudiantes aceptados en la entidad del usuario actual.")
+    @Operation(summary = "Listar estudiantes asignados", description = "Obtiene los estudiantes aceptados en la oferta de la actividad indicada.")
     @GetMapping("/estudiantes/{idActividad}")
     @PreAuthorize("hasAnyRole('Entidad', 'Coordinador', 'Admin')")
     public GenericListData<StudentAttendanceResponse> getEstudiantes(@PathVariable UUID idActividad) {
