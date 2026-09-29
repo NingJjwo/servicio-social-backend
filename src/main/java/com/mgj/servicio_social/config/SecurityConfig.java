@@ -43,6 +43,9 @@ public class SecurityConfig {
     @Value("${keycloak.server-url}")
     private String keycloakServerUrl;
 
+    @Value("${keycloak.jwk-set-uri}")
+    private String jwkSetUri;
+
     @Value("${springdoc.api-docs.enabled:true}")
     private boolean swaggerEnabled;
 
@@ -67,7 +70,7 @@ public class SecurityConfig {
         RestTemplate restTemplate = new RestTemplate(factory);
 
         NimbusJwtDecoder decoder = NimbusJwtDecoder
-                .withJwkSetUri(keycloakServerUrl + "/realms/servicio-social-realm/protocol/openid-connect/certs")
+                .withJwkSetUri(jwkSetUri)
                 .restOperations(restTemplate)
                 .build();
 
