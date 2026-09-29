@@ -2,6 +2,8 @@ package com.mgj.servicio_social.service;
 
 import com.mgj.servicio_social.dto.dashboard.DashboardEntidadDTO;
 import com.mgj.servicio_social.dto.dashboard.ResumenColegioDTO;
+import com.mgj.servicio_social.exception.BadRequestException;
+import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.ActividadEstudiante;
 import com.mgj.servicio_social.model.OfertaEntidad;
 import com.mgj.servicio_social.model.PostulacionEstudiante;
@@ -10,9 +12,11 @@ import com.mgj.servicio_social.model.enums.EstadoPostulacion;
 import com.mgj.servicio_social.repository.ActividadEstudianteRepository;
 import com.mgj.servicio_social.repository.OfertaEntidadRepository;
 import com.mgj.servicio_social.repository.PostulacionEstudianteRepository;
+import com.mgj.servicio_social.util.TokenPrincipalExtractor;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,22 +35,40 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class DashboardEntidadService {
 
+    private final CurrentUserService currentUserService;
+    private final TokenPrincipalExtractor tokenPrincipalExtractor;
+
     private final OfertaEntidadRepository ofertaEntidadRepository;
     private final PostulacionEstudianteRepository postulacionRepository;
     private final ActividadEstudianteRepository actividadEstudianteRepository;
 
     @Transactional(readOnly = true)
-    public DashboardEntidadDTO getResumen(UUID entidadId) {
-        if (entidadId == null) {
-            return resumenVacio();
-        }
+    public DashboardEntidadDTO getResumen(UUID entidadId, JwtAuthenticationToken token) {
+        UUID idEntidad = resolverEntidadPermitida(entidadId, token);
 
-        List<OfertaEntidad> ofertas = resolverOfertas(entidadId);
+        List<OfertaEntidad> ofertas = resolverOfertas(idEntidad);
         if (ofertas.isEmpty()) {
             return resumenVacio();
         }
 
-        return construirResumen(ofertas, entidadId);
+        return construirResumen(ofertas, idEntidad);
+    }
+
+    private UUID resolverEntidadPermitida(UUID entidadId, JwtAuthenticationToken token) {
+        if (tokenPrincipalExtractor.isAdmin(token) && entidadId != null) {
+            return entidadId;
+        }
+        UUID entidadDelCaller = currentUserService.resolveEntidadReceptoraId(token).orElse(null);
+        if (entidadId == null) {
+            if (entidadDelCaller == null) {
+                throw new BadRequestException("No se pudo identificar la entidad receptora.");
+            }
+            return entidadDelCaller;
+        }
+        if (!entidadId.equals(entidadDelCaller)) {
+            throw new ResourceNotFoundException("Entidad no encontrada con ID: " + entidadId);
+        }
+        return entidadId;
     }
 
     private DashboardEntidadDTO construirResumen(List<OfertaEntidad> ofertas, UUID entidadId) {

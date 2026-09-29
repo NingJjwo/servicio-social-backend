@@ -69,7 +69,7 @@ public class CurrentUserService {
         return usuario.getEntidadEducativa().getId();
     }
 
-    private Optional<UUID> resolveEntidadReceptoraId(JwtAuthenticationToken token) {
+    public Optional<UUID> resolveEntidadReceptoraId(JwtAuthenticationToken token) {
         UUID usuarioId = tokenPrincipalExtractor.extractUserId(token);
         Optional<UUID> fromUsuario = findEntidadReceptoraId(usuarioId);
         if (fromUsuario.isPresent()) {
