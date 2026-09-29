@@ -1,9 +1,10 @@
 package com.mgj.servicio_social.dto.usuarioDTO;
 
+import com.mgj.servicio_social.util.EmailNormalizer;
+
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-import java.util.Locale;
 import java.util.UUID;
 
 public record UsuarioUpdateRequest(
@@ -34,6 +35,6 @@ public record UsuarioUpdateRequest(
         Boolean activo) {
 
     public String correoNormalizado() {
-        return correo == null ? null : correo.trim().toLowerCase(Locale.ROOT);
+        return EmailNormalizer.normalize(correo);
     }
 }

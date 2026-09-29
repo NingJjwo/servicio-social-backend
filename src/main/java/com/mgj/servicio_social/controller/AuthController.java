@@ -35,7 +35,7 @@ public class AuthController {
     @Operation(summary = "Registrar nuevo usuario", description = "Creacion de un nuevo usuario en la plataforma.")
     public GenericResponse register(@Valid @RequestBody RegisterRequestDTO request) {
         authService.registrarEstudiante(request);
-        return GenericResponse.builder().mensaje("Usuario registrado exitosamente con el correo: " + request.correo()).build();
+        return GenericResponse.builder().mensaje("Usuario registrado exitosamente con el correo: " + request.correoNormalizado()).build();
     }
 
     @PostMapping("/forgot-password")

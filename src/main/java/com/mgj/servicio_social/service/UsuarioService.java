@@ -14,6 +14,7 @@ import com.mgj.servicio_social.repository.EntidadRepository;
 import com.mgj.servicio_social.repository.GradoRepository;
 import com.mgj.servicio_social.repository.TipoIdentificacionRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
+import com.mgj.servicio_social.util.EmailNormalizer;
 import com.mgj.servicio_social.util.SecurityUtils;
 
 import lombok.RequiredArgsConstructor;
@@ -54,8 +55,9 @@ public class UsuarioService {
 
     @Transactional(readOnly = true)
     public Usuario findByCorreo(String correo) {
-        return repository.findByCorreo(correo)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con correo: " + correo));
+        String correoNormalizado = EmailNormalizer.normalize(correo);
+        return repository.findByCorreo(correoNormalizado)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con correo: " + correoNormalizado));
     }
 
     @Transactional(readOnly = true)
@@ -77,17 +79,6 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public List<UsuarioResponseDTO> findByEntidadSsId(UUID entidadId) {
         return repository.findByEntidadSs_Id(entidadId).stream().map(UsuarioResponseDTO::from).toList();
-    }
-
-    @Transactional
-    public Usuario save(Usuario entity) {
-        if (repository.existsByCorreo(entity.getCorreo())) {
-            throw new BadRequestException("El correo ya está registrado: " + entity.getCorreo());
-        }
-        Usuario saved = repository.save(entity);
-        auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "CREACION",
-                "Usuario creado: correo=" + saved.getCorreo());
-        return saved;
     }
 
     @Transactional
