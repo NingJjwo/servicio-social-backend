@@ -18,7 +18,6 @@ import com.mgj.servicio_social.util.SecurityUtils;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,12 +44,8 @@ public class AsistenciaService {
     @Transactional(readOnly = true)
     public List<StudentAttendanceResponse> getAssignedStudents(UUID idActividad) {
         Actividad actividad = actividadRepository.findById(idActividad)
+                .filter(a -> a.getOfertaEntidad().getEntidad().getId().equals(resolveEntidadSsId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Actividad no encontrada"));
-
-        UUID entidadId = resolveEntidadSsId();
-        if (!actividad.getOfertaEntidad().getEntidad().getId().equals(entidadId)) {
-            throw new AccessDeniedException("No tiene acceso a los estudiantes de esta actividad");
-        }
 
         List<ActividadEstudiante> actividadEstudiantes = actividadEstudianteRepository.findByActividad_Id(idActividad);
         Map<UUID, ActividadEstudiante> actividadEstudianteMap = actividadEstudiantes.stream()

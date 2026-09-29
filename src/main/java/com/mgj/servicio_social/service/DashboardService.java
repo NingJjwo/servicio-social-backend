@@ -19,7 +19,6 @@ import com.mgj.servicio_social.repository.EntidadRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -95,8 +94,8 @@ public class DashboardService {
     @Transactional(readOnly = true)
     public DetalleEstudianteDTO getDetalleEstudianteDeInstitucion(UUID id, UUID coordinadorId) {
         Usuario estudiante = usuarioRepository.findById(id)
+                .filter(u -> perteneceAInstitucionDelCaller(u, coordinadorId))
                 .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado con ID: " + id));
-        validarPertenenciaInstitucion(coordinadorId, estudiante);
         return construirDetalleEstudiante(estudiante);
     }
 
@@ -250,14 +249,12 @@ public class DashboardService {
                 .build();
     }
 
-    private void validarPertenenciaInstitucion(UUID coordinadorId, Usuario estudiante) {
+    private boolean perteneceAInstitucionDelCaller(Usuario estudiante, UUID coordinadorId) {
         Optional<UUID> institucionDelCoordinador = findEntidadEduId(coordinadorId);
         Optional<UUID> institucionDelEstudiante = Optional.ofNullable(estudiante.getEntidadEducativa())
                 .map(Entidad::getId);
-        if (institucionDelCoordinador.isPresent()
-                && !institucionDelCoordinador.equals(institucionDelEstudiante)) {
-            throw new AccessDeniedException("El estudiante pertenece a otra institución educativa");
-        }
+        return !institucionDelCoordinador.isPresent()
+                || institucionDelCoordinador.equals(institucionDelEstudiante);
     }
 
     private Optional<UUID> findEntidadEduId(UUID coordinadorId) {

@@ -20,7 +20,6 @@ import com.mgj.servicio_social.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -86,11 +85,10 @@ public class ChatService {
         validarContenidoMensaje(requestDTO);
 
         UUID currentUserId = SecurityUtils.getCurrentUserId();
-        SalaDeChat sala = salaRepository.findById(salaId)
-                .orElseThrow(() -> new ResourceNotFoundException("Sala de chat no encontrada"));
         Usuario currentUser = resolveUsuario(currentUserId);
+        SalaDeChat sala = loadSalaVisible(salaId, currentUser);
 
-        boolean esEstudiante = validarPerteneceASala(currentUser, sala);
+        boolean esEstudiante = sala.esEstudiante(currentUserId);
 
         String archivoNombre = resolverArchivo(salaId, requestDTO);
 
@@ -105,11 +103,8 @@ public class ChatService {
     @Transactional
     public List<MensajeResponseDTO> getMensajesPorSala(UUID salaId) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
-        SalaDeChat sala = salaRepository.findById(salaId)
-                .orElseThrow(() -> new ResourceNotFoundException("Sala de chat no encontrada"));
         Usuario currentUser = resolveUsuario(currentUserId);
-
-        validarPerteneceASala(currentUser, sala);
+        loadSalaVisible(salaId, currentUser);
 
         mensajeRepository.marcarMensajesComoLeidos(salaId, currentUserId);
 
@@ -182,11 +177,10 @@ public class ChatService {
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario actual no encontrado"));
     }
 
-    private boolean validarPerteneceASala(Usuario currentUser, SalaDeChat sala) {
-        if (!sala.pertenece(currentUser)) {
-            throw new AccessDeniedException("No perteneces a esta sala de chat");
-        }
-        return sala.esEstudiante(currentUser.getId());
+    private SalaDeChat loadSalaVisible(UUID salaId, Usuario currentUser) {
+        return salaRepository.findById(salaId)
+                .filter(sala -> sala.pertenece(currentUser))
+                .orElseThrow(() -> new ResourceNotFoundException("Sala de chat no encontrada"));
     }
 
     private boolean tienePostulacionAceptadaAEntidad(UUID estudianteId, UUID entidadId) {

@@ -48,9 +48,7 @@ public class GradoService {
 
     @Transactional
     public Grado update(UUID id, String nombre, JwtAuthenticationToken token) {
-        Grado grado = gradoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Grado no encontrado con ID: " + id));
-        validarPertenencia(grado, token);
+        Grado grado = loadGradoVisible(id, token);
         String nombreAnterior = grado.getNombre();
         grado.setNombre(nombre);
         Grado saved = gradoRepository.save(grado);
@@ -61,21 +59,22 @@ public class GradoService {
 
     @Transactional
     public void delete(UUID id, JwtAuthenticationToken token) {
-        Grado grado = gradoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Grado no encontrado con ID: " + id));
-        validarPertenencia(grado, token);
+        Grado grado = loadGradoVisible(id, token);
         gradoRepository.delete(grado);
         auditoriaService.registrar(SecurityUtils.getCurrentUserId(), "ELIMINACION",
                 "Grado eliminado id=" + id);
     }
 
-    private void validarPertenencia(Grado grado, JwtAuthenticationToken token) {
+    private Grado loadGradoVisible(UUID id, JwtAuthenticationToken token) {
+        return gradoRepository.findById(id)
+                .filter(grado -> esDeEntidadEducativaDelCaller(grado, token))
+                .orElseThrow(() -> new ResourceNotFoundException("Grado no encontrado con ID: " + id));
+    }
+
+    private boolean esDeEntidadEducativaDelCaller(Grado grado, JwtAuthenticationToken token) {
         if (tokenExtractor.isAdmin(token)) {
-            return;
+            return true;
         }
-        UUID idEntEduDelUsuario = currentUserService.getEntidadEducativaId(token);
-        if (!grado.getEntidadEducativa().getId().equals(idEntEduDelUsuario)) {
-            throw new ResourceNotFoundException("Grado no encontrado con ID: " + grado.getId());
-        }
+        return grado.getEntidadEducativa().getId().equals(currentUserService.getEntidadEducativaId(token));
     }
 }
