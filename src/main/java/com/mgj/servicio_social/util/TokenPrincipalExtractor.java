@@ -14,6 +14,7 @@ import java.util.UUID;
 public class TokenPrincipalExtractor {
 
     private static final String ADMIN_AUTHORITY = "ROLE_Admin";
+    private static final String ESTUDIANTE_AUTHORITY = "ROLE_Estudiante";
 
     public UUID extractUserId(JwtAuthenticationToken token) {
         return extract(token.getTokenAttributes().get("ss-id"));
@@ -54,5 +55,11 @@ public class TokenPrincipalExtractor {
         return token.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .anyMatch(ADMIN_AUTHORITY::equals);
+    }
+
+    public boolean isEstudiante(JwtAuthenticationToken token) {
+        return token.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(ESTUDIANTE_AUTHORITY::equals);
     }
 }

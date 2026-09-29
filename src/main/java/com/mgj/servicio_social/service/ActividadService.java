@@ -4,8 +4,10 @@ import com.mgj.servicio_social.dto.ActividadDTO.ActividadRequestDTO;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Actividad;
 import com.mgj.servicio_social.model.OfertaEntidad;
+import com.mgj.servicio_social.model.PostulacionEstudiante;
 import com.mgj.servicio_social.repository.ActividadRepository;
 import com.mgj.servicio_social.repository.OfertaEntidadRepository;
+import com.mgj.servicio_social.repository.PostulacionEstudianteRepository;
 import com.mgj.servicio_social.util.SecurityUtils;
 import com.mgj.servicio_social.util.TokenPrincipalExtractor;
 
@@ -30,6 +32,7 @@ public class ActividadService {
 
     private final ActividadRepository repository;
     private final OfertaEntidadRepository ofertaEntidadRepository;
+    private final PostulacionEstudianteRepository postulacionRepository;
 
     @Transactional(readOnly = true)
     public List<Actividad> findAll(JwtAuthenticationToken token) {
@@ -53,7 +56,9 @@ public class ActividadService {
     @Transactional(readOnly = true)
     public List<Actividad> findByOfertaEntidadId(UUID ofertaId, JwtAuthenticationToken token) {
         OfertaEntidad oferta = loadOferta(ofertaId);
-        validateOfertaOwnership(oferta, token);
+        if (!puedeLeerOfertaDeEstudiante(oferta, token)) {
+            validateOfertaOwnership(oferta, token);
+        }
         return repository.findByOfertaEntidad_Id(ofertaId);
     }
 
@@ -124,6 +129,16 @@ public class ActividadService {
         if (!oferta.getEntidad().getId().equals(receptoraEntityIdOf(token))) {
             throw new AccessDeniedException(SIN_PERMISOS);
         }
+    }
+
+    private boolean puedeLeerOfertaDeEstudiante(OfertaEntidad oferta, JwtAuthenticationToken token) {
+        if (!tokenExtractor.isEstudiante(token)) {
+            return false;
+        }
+        UUID estudianteId = currentUserService.getUserId(token);
+        return postulacionRepository.findByEstudiante_IdAndOfertaEntidad_Id(estudianteId, oferta.getId())
+                .stream()
+                .anyMatch(p -> p.esVigenteParaOferta(oferta.getId()));
     }
 
     private UUID receptoraEntityIdOf(JwtAuthenticationToken token) {

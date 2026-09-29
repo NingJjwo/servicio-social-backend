@@ -12,7 +12,6 @@ import com.mgj.servicio_social.repository.OfertaEntidadRepository;
 import com.mgj.servicio_social.model.Entidad;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.model.OfertaEntidad;
-import com.mgj.servicio_social.model.enums.EstadoPostulacion;
 import com.mgj.servicio_social.util.SecurityUtils;
 
 import lombok.RequiredArgsConstructor;
@@ -114,7 +113,7 @@ public class PostulacionEstudianteService {
 
     private void validarNoDuplicada(PostulacionRequestDTO dto) {
         boolean yaPostulado = repository.findByEstudianteId(dto.idEstudiante()).stream()
-                .anyMatch(p -> esPostulacionActivaAOferta(p, dto.idOfertaEntSs()));
+                .anyMatch(p -> p.esVigenteParaOferta(dto.idOfertaEntSs()));
         if (yaPostulado) {
             throw new BadRequestException("El estudiante ya se encuentra postulado a esta oferta");
         }
@@ -134,11 +133,6 @@ public class PostulacionEstudianteService {
                 .orElseThrow(() -> new ResourceNotFoundException("Oferta no encontrada con ID: " + dto.idOfertaEntSs()));
         entity.setOfertaEntidad(oferta);
         return entity;
-    }
-
-    private boolean esPostulacionActivaAOferta(PostulacionEstudiante postulacion, UUID ofertaId) {
-        return postulacion.getOfertaEntidad().getId().equals(ofertaId)
-                && postulacion.estadoActual() != EstadoPostulacion.RECHAZADA;
     }
 
     private void decrementarCupo(OfertaEntidad oferta) {

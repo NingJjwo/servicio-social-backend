@@ -51,7 +51,7 @@ public class ActividadController {
         return service.findById(id, token);
     }
 
-    @Operation(summary = "Listar actividades por oferta", description = "Recupera todas las actividades asociadas a una Oferta de Servicio Social en particular.")
+    @Operation(summary = "Listar actividades por oferta", description = "Recupera todas las actividades asociadas a una Oferta de Servicio Social en particular. Estudiantes solo pueden acceder si tienen una postulación activa a esa oferta.")
     @GetMapping("/oferta/{ofertaId}")
     @PreAuthorize("isAuthenticated()")
     public GenericListData<Actividad> findByOfertaEntidad(@Parameter(description = "Identificador de la oferta") @PathVariable UUID ofertaId,

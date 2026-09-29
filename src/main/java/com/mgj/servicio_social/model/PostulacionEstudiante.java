@@ -89,6 +89,10 @@ public class PostulacionEstudiante {
         return EstadoPostulacion.PENDIENTE;
     }
 
+    public boolean esVigenteParaOferta(UUID ofertaId) {
+        return !esRechazada() && ofertaEntidad != null && ofertaId.equals(ofertaEntidad.getId());
+    }
+
     public void rechazar() {
         this.rechazado = true;
         this.estado = false;
