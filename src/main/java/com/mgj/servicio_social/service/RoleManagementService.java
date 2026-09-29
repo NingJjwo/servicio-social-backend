@@ -6,6 +6,7 @@ import com.mgj.servicio_social.exception.BadRequestException;
 import com.mgj.servicio_social.exception.ResourceNotFoundException;
 import com.mgj.servicio_social.model.Usuario;
 import com.mgj.servicio_social.repository.UsuarioRepository;
+import com.mgj.servicio_social.util.EmailNormalizer;
 import com.mgj.servicio_social.util.SecurityUtils;
 
 import lombok.RequiredArgsConstructor;
@@ -165,7 +166,8 @@ public class RoleManagementService {
     }
 
     private String normalizarCorreo(String correo) {
-        return correo == null ? "" : correo.trim().toLowerCase(Locale.ROOT);
+        String normalizado = EmailNormalizer.normalize(correo);
+        return normalizado == null ? "" : normalizado;
     }
 
     private void validateRoleConflicts(List<String> roles) {

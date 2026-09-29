@@ -1,12 +1,13 @@
 package com.mgj.servicio_social.dto;
 
+import com.mgj.servicio_social.util.EmailNormalizer;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
-import java.util.Locale;
 import java.util.UUID;
 
 public record RegisterRequestDTO(
@@ -40,7 +41,7 @@ public record RegisterRequestDTO(
 
 ) {
     public String correoNormalizado() {
-        return correo.trim().toLowerCase(Locale.ROOT);
+        return EmailNormalizer.normalize(correo);
     }
 
     public boolean aceptaConsentimiento() {

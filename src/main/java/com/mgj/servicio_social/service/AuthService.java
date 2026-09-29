@@ -16,6 +16,7 @@ import com.mgj.servicio_social.repository.GradoRepository;
 import com.mgj.servicio_social.repository.PasswordResetTokenRepository;
 import com.mgj.servicio_social.repository.TipoIdentificacionRepository;
 import com.mgj.servicio_social.repository.UsuarioRepository;
+import com.mgj.servicio_social.util.EmailNormalizer;
 
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +35,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -119,7 +119,7 @@ public class AuthService {
 
     @Transactional
     public void forgotPassword(String correo) {
-        String correoLimpio = correo.trim().toLowerCase(Locale.ROOT);
+        String correoLimpio = EmailNormalizer.normalize(correo);
         log.info("Iniciando recuperación de contraseña en Keycloak para: {}", correoLimpio);
 
         UsersResource usersResource = keycloakAdminClient.realm(realm).users();
