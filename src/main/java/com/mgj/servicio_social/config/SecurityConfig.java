@@ -67,7 +67,7 @@ public class SecurityConfig {
         RestTemplate restTemplate = new RestTemplate(factory);
 
         NimbusJwtDecoder decoder = NimbusJwtDecoder
-                .withJwkSetUri(keycloakServerUrl)
+                .withJwkSetUri(keycloakServerUrl + "/realms/servicio-social-realm/protocol/openid-connect/certs")
                 .restOperations(restTemplate)
                 .build();
 
