@@ -2,6 +2,7 @@ package com.mgj.servicio_social.model;
 
 import com.mgj.servicio_social.dto.usuarioDTO.CambioAplicado;
 import com.mgj.servicio_social.dto.usuarioDTO.UsuarioUpdateValues;
+import com.mgj.servicio_social.util.EmailNormalizer;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
@@ -42,7 +43,7 @@ public class Usuario implements ModeloGenerico {
     @Column(name = "apellidos", nullable = false)
     private String apellidos;
 
-    @Column(name = "correo", nullable = false)
+    @Column(name = "correo", nullable = false, unique = true)
     private String correo;
 
     @Column(name = "telefono", nullable = false)
@@ -203,6 +204,12 @@ public class Usuario implements ModeloGenerico {
         this.telefono = "0000000000";
         this.direccion = "N/A";
         this.activo = false;
+    }
+
+    @PrePersist
+    @PreUpdate
+    void normalizarCorreo() {
+        this.correo = EmailNormalizer.normalize(this.correo);
     }
 
     private static String tipoDe(TipoIdentificacion tipo) {
